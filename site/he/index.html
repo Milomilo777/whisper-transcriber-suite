@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "אפליקציית שולחן עבודה שמריצה את מודל Whisper של OpenAI מקומית דרך faster-whisper, whisper.cpp או NVIDIA Parakeet. מתמללת שמע ווידאו ל־SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ו־PDF. השמע שלך נשאר על המחשב שלך ולא נדרש חשבון.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "הכתבה לתוכנות אחרות",
+        "מהיר יותר על שבבי Apple",
+        "תרגום כתוביות ללא חיבור לרשת",
+        "Kirinki לתשע שפות",
+        "חיפוש בהקלטות שלכם",
+        "שימוש במחשב מהיר יותר בבית",
+        "תזמן טקסט מוכן",
+        "צור עריכה ראשונית",
+        "זיהוי דוברים שחוזרים",
         "עקוב אחר הטקסט",
         "תקן לפי השמיעה",
         "TinyASR ל-63 שפות",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "האם אפשר להכתיב לתוכנות אחרות?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "כן, ב-Windows. הפעילו את ״הכתבה בלחיצה ארוכה״ בלשונית ״תמלול בזמן אמת״, החזיקו את F9 ודברו. הטקסט מופיע במיקום הסמן, ללא חיבור לרשת."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "האם הוא יכול להוריד ולתמלל סרטונים מקוונים, למשל מ־YouTube?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "כיצד זה שונה מקריאה ישירות ל־Whisper API?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "הוא מפעיל את המודל מקומית דרך faster-whisper כברירת מחדל, כך שאין עלות API לדקה ואף אודיו לא עוזב את המחשב שלך — אלא אם כן תבחרו במפורש באחד משני backends הענן."
+        "text": "הוא מפעיל את המודל מקומית דרך faster-whisper כברירת מחדל, כך שאין עלות API לדקה ואף אודיו לא עוזב את המחשב שלך — אלא אם כן תבחרו במפורש ב-backend ענן."
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>חינמי וקוד פתוח · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>חינמי וקוד פתוח · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">תמלול עם Whisper</span></span> <span class="line"><span class="headline">בחינם וללא חיבור לרשת</span></span> <span class="line"><span class="headline grad-text">במחשב שלכם</span></span>
         </h1>
         <p class="hero-lede">המירו שמע ווידאו לטקסט ולכתוביות SRT ב־Windows, ב־macOS או ב־Linux. תמלול מקומי לא דורש חשבון ולא מעלה שמע.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>הורדה ל־Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">צפו בתוצאה לדוגמה</a> <a class="try-link" href="/he/try/">נסו בדפדפן</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>הורדה ל־Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">צפו בתוצאה לדוגמה</a> <a class="try-link" href="/he/try/">נסו בדפדפן</a>
         </div>
-        <p class="installer-note" data-installer-note>מתקין <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · מודל דיבור יורד פעם אחת, בשימוש הראשון</p>
+        <p class="installer-note" data-installer-note>מתקין <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · מודל דיבור יורד פעם אחת, בשימוש הראשון</p>
         <ul class="proof" aria-label="במבט ראשון">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>הגרסה שב־Microsoft Store מאושרת על ידי Microsoft. יש בה פחות תכונות מאשר בגרסה המלאה.</span></li>
           <li><strong data-auto="downloads">29,800+</strong> הורדות</li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/he/features/#new-title">כל התכונות</a></div>
       <div><a class="history-target" id="previous-release-title" href="/he/features/#previous-release-title">כל התכונות</a></div>
       <div><a class="history-target" id="release-history-title" href="/he/features/#release-history-title">כל התכונות</a></div>
+      <div><a class="history-target" id="v2-9" href="/he/features/#v2-9">כל התכונות</a></div>
       <div><a class="history-target" id="v2-8" href="/he/features/#v2-8">כל התכונות</a></div>
       <div><a class="history-target" id="v2-7" href="/he/features/#v2-7">כל התכונות</a></div>
       <div><a class="history-target" id="v2-6" href="/he/features/#v2-6">כל התכונות</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">הורדת <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">הורדת <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">כל מה שהיישום צריך כלול. רק מודל הדיבור יורד בשימוש הראשון.</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>מומלץ עבורך</span></p>
           <h3>תוכנית התקנה <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">המתקין מוסיף קיצור דרך לתפריט „התחל” ומעדכן את ההתקנה בתיקייה הקיימת. אין לו חתימה דיגיטלית, ולכן SmartScreen של Windows עשוי להציג אזהרה. כדי להמשיך, לחצו על „מידע נוסף” ואז על „הפעל בכל זאת”.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>קבל את תוכנית ההתקנה</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>קבל את תוכנית ההתקנה</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows נייד</p>
           <h3>גרסה ניידת <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">חלצו והפעילו. אין צורך בהתקנה או בהרשאות מנהל, ואפשר להפעיל גם מכונן USB. גם לגרסה זו אין חתימה דיגיטלית.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">קבל את ה-ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">קבל את ה-ZIP</a>
         </article>
         <p class="usage-note">הגרסה המלאה שולחת סטטיסטיקת שימוש כברירת מחדל. הנתונים האלה לעולם לא כוללים שמע או תמלילים. אפשר לכבות את השליחה תחת עזרה ← סטטיסטיקת שימוש.</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>הפקודה מורידה את היישום מ־GitHub Releases, מעתיקה אותו לתיקיית היישומים ופותחת אותו. <a href="/install-mac.sh">עיינו בקוד של פקודת ההתקנה</a>. גרסאות חדשות יותר של macOS עשויות להציג אזהרה כשתדביקו פקודה ב־Terminal.</p>
           <h3>קובץ דמות כונן <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple לא בדקה ולא אישרה את היישום, ולכן macOS חוסמת את הפתיחה הראשונה לאחר התקנה מקובץ תמונת הדיסק (DMG).</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">איך לפתוח את היישום ב־Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux וקוד מקור <span class="dl-badge" data-rec-badge hidden>מומלץ עבורך</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">למחשבי x86_64 עם glibc 2.35 ומעלה, כגון Ubuntu 22.04. פועל על המעבד (CPU). לחצו על הקובץ בלחצן הימני, פתחו את המאפיינים, אפשרו להריץ אותו כתוכנית ואז פתחו אותו.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">מדריך ל־Linux ומה נבדק</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">הורדת AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">הורדת AppImage</a>
           <h3>בנייה מקוד מקור</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">מחיר, רישיון</th><td>חינמי, BSD-3-Clause</td><td>חינמי, MIT</td><td>חינמי, MIT</td><td>חינמי, MIT</td></tr>
             <tr><th scope="row">הורדות</th><td>תוכנית התקנה ל-Windows ו-ZIP נייד, macOS (Apple silicon, Intel); Linux עם AppImage או מקוד מקור</td><td>Windows: מתקין ו-ZIP · macOS · Linux</td><td>Windows: מתקין · macOS · Linux</td><td>Windows: מתקין · macOS · Linux</td></tr>
-            <tr><th scope="row">האצת GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">האצת GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">תוויות דוברים</th><td>כן</td><td>תלוי במנוע</td><td>כן</td><td>כן</td></tr>
             <tr><th scope="row">YouTube כמקור</th><td>הורדה ותמלול</td><td>הזרמה מקישור</td><td>תמלול מקישור</td><td>תמלול מקישור</td></tr>
             <tr><th scope="row">פורמטים לייצוא</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>אילו פורמטי תמלול הוא יכול לייצר?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ו־PDF, בתוספת oTranscribe, ELAN, InqScribe ו־Express Scribe.</p></div></details>
         <details><summary>האם הוא יכול לתייג מי מדבר?</summary><div class="faq-a"><p>כן. סמנו „זהה דוברים” לסימון דוברים (דיאריזציה), עם חותמות זמן לכל מילה ואפשרות לחיתוך לפי טווח זמן.</p></div></details>
         <details><summary>האם הוא יכול לתמלל מיקרופון חי או שמע מערכת?</summary><div class="faq-a"><p>כן, מלשונית ״תמלול בזמן אמת״ — מיקרופון, אודיו מערכת או שניהם יחד ב-Windows, והכול מתומלל בזמן אמת.</p></div></details>
+        <details><summary>האם אפשר להכתיב לתוכנות אחרות?</summary><div class="faq-a"><p>כן, ב-Windows. הפעילו את ״הכתבה בלחיצה ארוכה״ בלשונית ״תמלול בזמן אמת״, החזיקו את F9 ודברו. הטקסט מופיע במיקום הסמן, ללא חיבור לרשת.</p></div></details>
         <details><summary>האם הוא יכול להוריד ולתמלל סרטונים מקוונים, למשל מ־YouTube?</summary><div class="faq-a"><p>כן, כל אתר ש־yt-dlp תומך בו, עם שלב תמלול אופציונלי בסיום ההורדה.</p></div></details>
         <details><summary>האם הוא יכול לסכם תמלול, לחלץ פריטי פעולה, או לענות על שאלות לגביו?</summary><div class="faq-a"><p>כן, דרך לשונית כלי בינה מלאכותית האופציונלית במציג התמלול: סיכום, פריטי פעולה, שאל שאלה, ומעבר תרגום לכל קטע שכותב SRT דו־לשוני. הוא כבוי כברירת מחדל.</p></div></details>
         <details><summary>האם הוא יכול לשבט קול ולגרום לו לומר טקסט חדש?</summary><div class="faq-a"><p>כן, דרך הלשונית האופציונלית ״קול״, באמצעות OmniVoice (Apache-2.0) לחלוטין במחשב שלכם. כבוי כברירת מחדל; בחרו להפעיל בזמן ההתקנה, ועליכם לאשר שיש לכם הרשאה לשכפל את הקול המקורי.</p></div></details>
-        <details><summary>כיצד זה שונה מקריאה ישירות ל־Whisper API?</summary><div class="faq-a"><p>הוא מפעיל את המודל מקומית דרך faster-whisper כברירת מחדל, כך שאין עלות API לדקה ואף אודיו לא עוזב את המחשב שלך — אלא אם כן תבחרו במפורש באחד משני backends הענן.</p></div></details>
+        <details><summary>כיצד זה שונה מקריאה ישירות ל־Whisper API?</summary><div class="faq-a"><p>הוא מפעיל את המודל מקומית דרך faster-whisper כברירת מחדל, כך שאין עלות API לדקה ואף אודיו לא עוזב את המחשב שלך — אלא אם כן תבחרו במפורש ב-backend ענן.</p></div></details>
         <details><summary>האם מספר אנשים באותה רשת יכולים להשתמש בו מבלי להתקין אותו על כל מכשיר?</summary><div class="faq-a"><p>כן — ״גישה מהטלפון״ הופכת את המחשב הזה לדף תמלול שבו יכולים להשתמש שאר המכשירים ברשת.</p></div></details>
         <details><summary>האם הוא יכול להפוך קישור וידאו לווידאו עם כתוביות?</summary><div class="faq-a"><p>כן. בלשונית ״הורד״, פתחו את ״<b>אפשרויות נוספות</b>״ וסמנו את ״<b>צור וידאו עם כתוביות</b>״: האפליקציה מורידה את הסרטון, מתמללת אותו עם Whisper וצורבת את הכתוביות עם ffmpeg, ומייצרת קובץ בעל שם זהה לסרטון עם <code>-subbed.mp4</code>. ההורדה והתמליל נשמרים, וקובץ <code>-subbed.mp4</code> קיים לעולם לא מוחלף.</p></div></details>
         <details><summary>מה חוסמת האפשרות „עבודה ללא חיבור”?</summary><div class="faq-a"><p>האפשרות <b>קובץ ← עבודה ללא חיבור</b> חוסמת תכונות מקוונות ובדיקות אוטומטיות. כדי לוודא זאת, בחרו באפשרות <em>אמת מצב לא מקוון עכשיו</em>. השיתוף ברשת המקומית יכול להישאר פעיל. כשיש חיבור לאינטרנט, היישום המלא גם בודק הגדרות ועדכונים ושולח נתוני שימוש סטטיסטיים כברירת מחדל (עזרה ← סטטיסטיקת שימוש). מהדורת Microsoft Store אינה מבצעת בעצמה בדיקות של הגדרות או עדכונים. עד גרסה 2.6.0 ועד בכלל היא שולחת נתוני שימוש סטטיסטיים רק אם תפעילו את שליחתם. החל מגרסה 2.7.0 השליחה פועלת מההתחלה, ואם כבר כיביתם אותה, היא נשארת כבויה.</p></div></details>

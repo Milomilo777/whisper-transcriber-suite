@@ -272,7 +272,7 @@
         <div><a href="#voice">Valgfrie stemmeverktøy</a></div>
         <div><a href="#comfort">Verktøy til daglig bruk</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Slik har appen utviklet seg</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Slik har appen utviklet seg</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">«Bare i fullversjonen» betyr at funksjonen mangler i <a href="/store/#editions">utgaven i Microsoft Store</a>.</p>
     <p class="film-note">Videoer på engelsk med undertekster. YouTube lastes inn når du trykker på spill av.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Sjekk kvaliteten på undertekstene</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Juster linjeskift i undertekster</a></li>
     <li><a href="#translate-subtitles">Oversett undertekster</a></li>
+    <li><a href="#translate-subtitles-offline">Oversett undertekster uten nett</a> <small>Bare i fullversjonen</small></li>
     <li><a href="#fix-the-timing">Juster når undertekstene vises</a></li>
+    <li><a href="#time-a-script">Sett tider på et manus</a> <small>Bare i fullversjonen</small></li>
     <li>Brenn undertekster inn i en kopi av videoen.</li>
     <li>Eksporter til SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX eller PDF.</li>
     <li>Eksporter til oTranscribe, ELAN, InqScribe eller Express Scribe.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Se hvorfor en linje er merket.</a></li>
     <li>Se på fargen hvor sikker modellen er på hvert ord.</li>
     <li><a href="#correct-by-ear">Rett etter gehør</a></li>
+    <li><a href="#check-for-missing-words">Se etter manglende ord</a> <small>Bare i fullversjonen</small></li>
     <li>Finn og erstatt tekst.</li>
     <li>Fjern fyllord.</li>
+    <li><a href="#make-a-rough-cut">Lag et grovklipp</a> <small>Bare i fullversjonen</small></li>
     <li>Rett tidsstempler.</li>
     <li>Del eller slå sammen undertekstblokker.</li>
     <li>Åpne undertekster i Subtitle Edit (valgfritt, Windows). <small>Bare i fullversjonen</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Identifiser uten nett hvem som snakker i opptak.</li>
     <li>Finn antall talere automatisk, eller velg fra 2 til 10.</li>
+    <li><a href="#recognize-returning-speakers">Kjenn igjen talere fra før</a></li>
     <li>Endre navnet på en taler i hele transkripsjonen.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Lag undertekster i sanntid fra mikrofonen.</li>
     <li>Lag undertekster i sanntid fra lyden på datamaskinen i Windows.</li>
     <li><a href="#show-on-phones">Vis på telefoner</a></li>
+    <li><a href="#dictate-into-other-programs">Dikter i andre programmer</a> <small>Bare i fullversjonen</small></li>
     <li>Velg en egen modell for transkribering i sanntid.</li>
     <li>Lagre tekst eller behold lyden som WAV.</li>
     <li><a href="#interrupted-recordings">Gjenopprett avbrutte opptak</a></li>
@@ -362,6 +368,7 @@
   <h2>Finn og del</h2>
   <ul>
     <li>Søk i alle lagrede transkripsjoner.</li>
+    <li><a href="#search-your-recordings">Søk i opptakene dine</a> <small>Bare i fullversjonen</small></li>
     <li>Hopp til automatisk opprettede kapitler.</li>
     <li><a href="#read-and-export-paragraphs">Les og eksporter avsnitt</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Del en transkripsjon som én nettside</a></li>
@@ -401,6 +408,7 @@
     <li>Kjør faster-whisper på CPU.</li>
     <li>Bruk CUDA på NVIDIA-GPU-er eller MLX på Apple silicon. <small>Bare i fullversjonen</small></li>
     <li>Prøv whisper.cpp eller Parakeet som valgfrie alternativer utenfor den ferdigpakkede Mac-appen. <small>Bare i fullversjonen</small></li>
+    <li><a href="#kirinki">Kirinki for ni språk</a> <small>Bare i fullversjonen</small></li>
     <li><a href="#tinyasr">TinyASR for 63 språk</a></li>
     <li><a href="/nb/try/">Prøv TinyASR i nettleseren</a>: tale til tekst på 63 språk, en nedlasting på 33 til 42 MB, ingenting å installere.</li>
     <li>Finjuster tidsstempler per ord (valgfritt, på Windows eller ved kjøring fra kildekode). <small>Bare i fullversjonen</small></li>
@@ -412,7 +420,7 @@
     <li>Kjør uten nett når modellen er klar.</li>
     <li>Sjekk nettverksaktiviteten.</li>
     <li>Slå av bruksstatistikk (allerede av i Store-utgaven til og med versjon 2.6).</li>
-    <li>Valgfri transkribering med Gemini eller Google Cloud laster opp lyd. <small>Bare i fullversjonen</small></li>
+    <li>Valgfri transkribering med Gemini, Google Cloud eller ElevenLabs laster opp lyd. <small>Bare i fullversjonen</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Bare i fullversjonen</small>
   <ul>
     <li>Send filer via QR-kode på et Wi-Fi-nett du stoler på.</li>
+    <li><a href="#use-a-faster-computer-at-home">Bruk en raskere datamaskin hjemme</a></li>
     <li>Aktiver passord eller HTTPS.</li>
     <li>Bruk API-et for jobbstyring eller OpenAI-kompatibel transkribering.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transkriber med en KI-assistent</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Slik har appen utviklet seg</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Hva er nytt i 2.9? <span class="h2-soft">Snakk, søk og oversett uten nett.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">13 feil er rettet.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Dikter i andre programmer</h3>
+            <p>På Windows holder du inne F9 og snakker. Teksten vises ved markøren. Det fungerer uten nett.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Raskere på Apple silicon</h3>
+            <p>Appen bruker nå GPU-en i Mac-en. På en M2 Pro trengte Turbo omtrent 15 sekunder på 4 minutter tale. Prosessoren brukte omtrent 2 minutter.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Oversett undertekster uten nett</h3>
+            <p>TinyTranslate, en liten modell fra Telegram, lager et første utkast til oversettelse av de tomme linjene. Du sjekker og retter dem.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki for ni språk</h3>
+            <p>En liten modell fra Feanor Labs som fungerer uten nett, for engelsk, spansk, fransk, tysk, italiensk, portugisisk, polsk, japansk og koreansk. Én nedlasting på 133 MB dekker alle sammen.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Søk i opptakene dine</h3>
+            <p>Finn et ord som er sagt, i en hel mappe og åpne opptaket på den linjen.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Bruk en raskere datamaskin hjemme</h3>
+            <p>Koble sammen to datamaskiner én gang, og la den raskeste gjøre jobben i hjemmenettverket ditt.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Sett tider på et manus</h3>
+            <p>Gjør en tekst du allerede har, om til undertekster som passer til opptaket.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Lag et grovklipp</h3>
+            <p>Utelat ord, fyllord eller lange pauser, og lagre et nytt opptak. Originalen forblir som den er.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Kjenn igjen talere fra før</h3>
+            <p>Appen foreslår navn den kjenner fra prosjektet ditt. Du bekrefter dem.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Se etter manglende ord</h3>
+            <p>Appen lytter på nytt til tale som mangler tekst. Spill av hvert forslag før du godtar det.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Hva er nytt i 2.8? <span class="h2-soft">Les, rett og del mens appen jobber.</span></h2>
+          <h2 id="previous-release-title">Hva er nytt i 2.8? <span class="h2-soft">Les, rett og del mens appen jobber.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Over 300 feil er rettet.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Følg teksten</h3>
             <p>Kopier de første linjene mens appen skriver ned resten. Klikk på <b>Følg teksten</b> mens appen jobber.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Rett etter gehør</h3>
             <p>Spill av en linje på nytt, rett ordene og gå videre med tastaturet. Hvis appen krasjer, kan du gjenopprette lagrede rettelser.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Vis på telefoner</h3>
             <p>På fanen <b>Direkte</b> kan andre skanne en QR-kode og følge med på undertekstene. Alle med lenken kan lese dem, så bruk et Wi-Fi-nettverk du stoler på.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Hva er nytt i 2.7? <span class="h2-soft">Enklere faner og mer hjelp med språket ditt.</span></h2>
+          <h2>Hva er nytt i 2.7? <span class="h2-soft">Enklere faner og mer hjelp med språket ditt.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

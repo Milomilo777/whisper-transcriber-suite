@@ -272,7 +272,7 @@
         <div><a href="#voice">Pasirenkami balso įrankiai</a></div>
         <div><a href="#comfort">Kasdieniai įrankiai</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Versijų istorija</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Versijų istorija</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Žyma „Tik pilnojoje versijoje“ reiškia, kad funkcijos nėra <a href="/store/#editions">„Microsoft Store“ versijoje</a>.</p>
     <p class="film-note">Vaizdo įrašai anglų kalba su subtitrais. „YouTube“ įkeliama paspaudus paleidimo mygtuką.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Patikrinkite subtitrų kokybę</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Keiskite subtitrų eilučių skaidymą</a></li>
     <li><a href="#translate-subtitles">Versti subtitrus</a></li>
+    <li><a href="#translate-subtitles-offline">Versti subtitrus be interneto</a> <small>Tik pilnojoje versijoje</small></li>
     <li><a href="#fix-the-timing">Pataisykite subtitrų rodymo laiką</a></li>
+    <li><a href="#time-a-script">Nustatyti scenarijaus laiką</a> <small>Tik pilnojoje versijoje</small></li>
     <li>Įdeginkite subtitrus į vaizdo įrašo kopiją.</li>
     <li>Eksportuokite SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX arba PDF formatu.</li>
     <li>Eksportuokite į oTranscribe, ELAN, InqScribe ar Express Scribe tinkamą formatą.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Sužinokite, kodėl eilutė pažymėta.</a></li>
     <li>Pagal spalvą įvertinkite žodžių atpažinimo patikimumą.</li>
     <li><a href="#correct-by-ear">Taisyti iš klausos</a></li>
+    <li><a href="#check-for-missing-words">Ieškoti praleistų žodžių</a> <small>Tik pilnojoje versijoje</small></li>
     <li>Raskite ir pakeiskite tekstą.</li>
     <li>Pašalinkite kalbos užpildus.</li>
+    <li><a href="#make-a-rough-cut">Sukurti pirminį montažą</a> <small>Tik pilnojoje versijoje</small></li>
     <li>Taisykite laiko žymas.</li>
     <li>Skaidykite arba junkite subtitrų blokus.</li>
     <li>Atverkite subtitrus su Subtitle Edit (pasirenkama, „Windows“). <small>Tik pilnojoje versijoje</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Atskirkite kalbėtojus įrašuose be interneto.</li>
     <li>Aptikite kalbėtojų skaičių arba nurodykite nuo 2 iki 10.</li>
+    <li><a href="#recognize-returning-speakers">Atpažinti jau girdėtus kalbėtojus</a></li>
     <li>Pervadinkite kalbėtoją visoje transkripcijoje.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Kurkite tiesioginius subtitrus iš mikrofono garso.</li>
     <li>Kurkite subtitrus iš kompiuterio garso „Windows“ sistemoje.</li>
     <li><a href="#show-on-phones">Rodyti telefonuose</a></li>
+    <li><a href="#dictate-into-other-programs">Diktuoti į kitas programas</a> <small>Tik pilnojoje versijoje</small></li>
     <li>Pasirinkite atskirą modelį tiesioginei transkripcijai.</li>
     <li>Išsaugokite tekstą arba WAV įrašą.</li>
     <li><a href="#interrupted-recordings">Atkurkite nutrūkusius įrašus</a></li>
@@ -362,6 +368,7 @@
   <h2>Paieška ir bendrinimas</h2>
   <ul>
     <li>Ieškokite išsaugotose transkripcijose.</li>
+    <li><a href="#search-your-recordings">Ieškoti savo įrašuose</a> <small>Tik pilnojoje versijoje</small></li>
     <li>Pereikite prie automatiškai sukurtų skyrių.</li>
     <li><a href="#read-and-export-paragraphs">Skaitykite ir eksportuokite pastraipas</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Bendrinkite transkripciją kaip vieną žiniatinklio puslapį</a></li>
@@ -401,6 +408,7 @@
     <li>Paleiskite faster-whisper naudodami CPU.</li>
     <li>Naudokite CUDA su NVIDIA GPU arba MLX su „Apple silicon“. <small>Tik pilnojoje versijoje</small></li>
     <li>Išbandykite pasirenkamą whisper.cpp arba Parakeet (paruoštoje „Mac“ programoje nepasiekiama). <small>Tik pilnojoje versijoje</small></li>
+    <li><a href="#kirinki">„Kirinki“ devynioms kalboms</a> <small>Tik pilnojoje versijoje</small></li>
     <li><a href="#tinyasr">TinyASR 63 kalboms</a></li>
     <li><a href="/lt/try/">Išbandykite „TinyASR“ naršyklėje</a>: kalba paverčiama tekstu 63 kalbomis, atsisiunčiama nuo 33 iki 42 MB, nieko diegti nereikia.</li>
     <li>Patikslinkite žodžių laiko žymas (pasirenkama, „Windows“ arba paleidus iš pirminio kodo). <small>Tik pilnojoje versijoje</small></li>
@@ -412,7 +420,7 @@
     <li>Paruošę modelį, dirbkite be interneto.</li>
     <li>Patikrinkite tinklo veiklą.</li>
     <li>Išjunkite naudojimo statistiką („Microsoft Store“ leidime iki 2.6 versijos imtinai ji jau išjungta).</li>
-    <li>Pasirinkus transkribuoti su „Gemini“ ar „Google Cloud“, įkeliamas garsas. <small>Tik pilnojoje versijoje</small></li>
+    <li>Pasirinkus transkribuoti su „Gemini“, „Google Cloud“ ar „ElevenLabs“, įkeliamas garsas. <small>Tik pilnojoje versijoje</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Tik pilnojoje versijoje</small>
   <ul>
     <li>Siųskite failus per QR kodo nuorodą patikimame Wi-Fi tinkle.</li>
+    <li><a href="#use-a-faster-computer-at-home">Naudoti greitesnį namų kompiuterį</a></li>
     <li>Įjunkite apsaugą slaptažodžiu arba HTTPS.</li>
     <li>Naudokite užduočių API arba su „OpenAI“ suderinamą transkripciją.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transkribuokite su DI asistentu</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Versijų istorija</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Kas naujo 2.9 versijoje. <span class="h2-soft">Kalbėkite, ieškokite ir verskite be interneto.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">Ištaisyta 13 klaidų.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Diktuoti į kitas programas</h3>
+            <p>Sistemoje „Windows“ laikykite nuspaudę F9 ir kalbėkite. Tekstas atsiras ties žymekliu. Tai veikia be interneto.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Greičiau su „Apple silicon“</h3>
+            <p>Dabar programa naudoja „Mac“ kompiuterio GPU. Kompiuteryje su „M2 Pro“ modeliui „Turbo“ 4 minučių kalbai prireikė apie 15 sekundžių. Procesorius užtruko apie 2 minutes.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Versti subtitrus be interneto</h3>
+            <p>„TinyTranslate“, mažas „Telegram“ modelis, parengia pirminį tuščių eilučių vertimą. Jūs jį patikrinate ir pataisote.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>„Kirinki“ devynioms kalboms</h3>
+            <p>Mažas be interneto veikiantis „Feanor Labs“ modelis anglų, ispanų, prancūzų, vokiečių, italų, portugalų, lenkų, japonų ir korėjiečių kalboms. Visoms joms pakanka vieno 133 MB atsisiuntimo.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Ieškoti savo įrašuose</h3>
+            <p>Raskite ištartą žodį visame aplanke ir atverkite įrašą ties ta eilute.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Naudoti greitesnį namų kompiuterį</h3>
+            <p>Vieną kartą susiekite du kompiuterius ir leiskite greitesniajam atlikti darbą jūsų namų tinkle.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Nustatyti scenarijaus laiką</h3>
+            <p>Jau turimą tekstą paverskite subtitrais, kurie atitinka įrašą.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Sukurti pirminį montažą</h3>
+            <p>Praleiskite žodžius, pertarus ar ilgas pauzes ir išsaugokite naują įrašą. Originalas lieka toks, koks yra.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Atpažinti jau girdėtus kalbėtojus</h3>
+            <p>Programa siūlo vardus, kuriuos žino iš jūsų projekto. Jūs juos patvirtinate.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Ieškoti praleistų žodžių</h3>
+            <p>Programa dar kartą išklauso kalbą, kuriai trūksta teksto. Prieš priimdami kiekvieną pasiūlymą, jį perklausykite.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Kas naujo 2.8 versijoje. <span class="h2-soft">Skaitykite, taisykite ir dalykitės, kol programa dar perrašo įrašą.</span></h2>
+          <h2 id="previous-release-title">Kas naujo 2.8 versijoje. <span class="h2-soft">Skaitykite, taisykite ir dalykitės, kol programa dar perrašo įrašą.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Ištaisyta daugiau nei 300 klaidų.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Sekti tekstą</h3>
             <p>Nukopijuokite pirmąsias eilutes, kol programa dar perrašo likusią įrašo dalį. Kol užduotis vykdoma, spustelėkite <b>Sekti tekstą</b>.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Taisyti iš klausos</h3>
             <p>Dar kartą perklausykite eilutę, pataisykite žodžius ir klaviatūra pereikite prie kitos eilutės. Jei programa netikėtai užsidarys, galėsite atkurti išsaugotus pataisymus.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Rodyti telefonuose</h3>
             <p>Skiltyje <b>Tiesiogiai</b> kiti gali nuskaityti QR kodą ir sekti subtitrus. Juos gali skaityti bet kas, kas turi nuorodą, todėl naudokitės patikimu Wi-Fi tinklu.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Kas naujo 2.7 versijoje. <span class="h2-soft">Paprastesni skirtukai ir daugiau pagalbos jūsų kalbai.</span></h2>
+          <h2>Kas naujo 2.7 versijoje. <span class="h2-soft">Paprastesni skirtukai ir daugiau pagalbos jūsų kalbai.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

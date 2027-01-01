@@ -131,13 +131,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Työpöytäsovellus, joka ajaa OpenAI:n Whisper-mallia paikallisesti faster-whisper-, whisper.cpp- tai NVIDIA Parakeet -moottorilla. Litteroi ääntä ja videota muotoihin SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ja PDF. Äänesi pysyy omalla tietokoneellasi, eikä tiliä tarvita.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Sanele muihin ohjelmiin",
+        "Nopeampi Apple Siliconilla",
+        "Käännä tekstityksiä offline-tilassa",
+        "Kirinki yhdeksälle kielelle",
+        "Hae tallenteistasi",
+        "Käytä kodin nopeampaa tietokonetta",
+        "Ajoita käsikirjoitus",
+        "Tee raakaleikkaus",
+        "Tunnista tutut puhujat",
         "Lue mukana",
         "Korjaa korvakuulolta",
         "TinyASR 63 kielelle",
@@ -178,7 +187,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -313,6 +322,14 @@
     },
     {
       "@type": "Question",
+      "name": "Voinko sanella muihin ohjelmiin?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Kyllä, Windowsissa. Ota Reaaliaikainen-välilehdellä käyttöön ”Sanele näppäin pohjassa”, pidä F9 painettuna ja puhu. Teksti ilmestyy kohdistimen kohdalle ilman internetyhteyttä."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Voiko se ladata ja litteroida verkkovideoita, esimerkiksi YouTubesta?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -340,7 +357,7 @@
       "name": "Miten tämä eroaa suorasta Whisper API -kutsusta?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Se suorittaa mallia oletuksena paikallisesti faster-whisperin avulla, joten minuuttikohtaisia API-maksuja ei ole eikä ääni poistu koneeltasi — ellet nimenomaisesti ota käyttöön jompaakumpaa kahdesta pilvitaustajärjestelmästä."
+        "text": "Se suorittaa mallia oletuksena paikallisesti faster-whisperin avulla, joten minuuttikohtaisia API-maksuja ei ole eikä ääni poistu koneeltasi — ellet nimenomaisesti ota käyttöön pilvitaustajärjestelmää."
       }
     },
     {
@@ -582,15 +599,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ilmainen &amp; avoin lähdekoodi · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ilmainen &amp; avoin lähdekoodi · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Litteroi Whisperillä</span></span> <span class="line"><span class="headline">ilmaiseksi ilman nettiä</span></span> <span class="line"><span class="headline grad-text">omalla tietokoneellasi</span></span>
         </h1>
         <p class="hero-lede">Muunna ääni ja video tekstiksi ja SRT-tekstityksiksi Windowsissa, macOS:ssä tai Linuxissa. Paikallinen litterointi ei vaadi käyttäjätiliä, eikä ääntä lähetetä verkkoon.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Lataa Windowsille</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Katso valmis esimerkki</a> <a class="try-link" href="/fi/try/">Kokeile selaimessa</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Lataa Windowsille</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Katso valmis esimerkki</a> <a class="try-link" href="/fi/try/">Kokeile selaimessa</a>
         </div>
-        <p class="installer-note" data-installer-note>Asennusohjelma <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · puhemalli ladataan kerran ensimmäisellä käyttökerralla</p>
+        <p class="installer-note" data-installer-note>Asennusohjelma <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · puhemalli ladataan kerran ensimmäisellä käyttökerralla</p>
         <ul class="proof" aria-label="Yhdellä silmäyksellä">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft on sertifioinut Microsoft Store -version. Siinä on vähemmän ominaisuuksia kuin täysversiossa.</span></li>
           <li>Latauksia <strong data-auto="downloads">29,800+</strong></li>
@@ -829,6 +846,7 @@
       <div><a class="history-target" id="new-title" href="/fi/features/#new-title">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="previous-release-title" href="/fi/features/#previous-release-title">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="release-history-title" href="/fi/features/#release-history-title">Kaikki ominaisuudet</a></div>
+      <div><a class="history-target" id="v2-9" href="/fi/features/#v2-9">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="v2-8" href="/fi/features/#v2-8">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="v2-7" href="/fi/features/#v2-7">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="v2-6" href="/fi/features/#v2-6">Kaikki ominaisuudet</a></div>
@@ -883,7 +901,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Lataa <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Lataa <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Paketissa on kaikki, mitä sovellus tarvitsee. Ensimmäisellä käyttökerralla ladataan vain puhemalli.</p>
       </header>
 
@@ -891,16 +909,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Suositeltu sinulle</span></p>
           <h3>Asennusohjelma <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Lisää pikakuvakkeen Käynnistä-valikkoon ja päivittää vanhan asennuksen samaan kansioon. Asennusohjelmaa ei ole allekirjoitettu digitaalisesti, joten Windows SmartScreen saattaa näyttää varoituksen. Jatka valitsemalla ”Lisätietoja” ja sitten ”Suorita joka tapauksessa”.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa asennusohjelma</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa asennusohjelma</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Pura ja käynnistä. Ei asennusta eikä järjestelmänvalvojan oikeuksia. Toimii USB-tikulta. Myöskään tätä versiota ei ole allekirjoitettu digitaalisesti.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Lataa ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Lataa ZIP</a>
         </article>
         <p class="usage-note">Täysversio lähettää oletuksena käyttötilastoja. Ne eivät koskaan sisällä ääntä tai litterointeja. Poista tilastojen lähetys käytöstä kohdassa Ohje → Käyttötilastot.</p>
         <div class="store-edition">
@@ -917,18 +935,18 @@
           </div>
           <p>Komento lataa sovelluksen GitHub Releases -sivulta, kopioi sen Apit-kansioon ja avaa sen. <a href="/install-mac.sh">Katso komennon lähdekoodi</a>. Uudemmissa macOS-versioissa voi näkyä varoitus, kun liität komennon Päätteeseen.</p>
           <h3>Levykuva <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple ei ole tarkistanut eikä hyväksynyt sovellusta, joten macOS estää ensimmäisen käynnistyksen levykuvasta asentamisen jälkeen.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Näin avaat sovelluksen Macilla</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; lähdekoodi <span class="dl-badge" data-rec-badge hidden>Suositeltu sinulle</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">x86_64-tietokoneille, joissa on glibc 2.35 tai uudempi, esimerkiksi Ubuntu 22.04. Toimii suorittimella. Napsauta tiedostoa hiiren oikealla painikkeella, avaa Ominaisuudet, salli tiedoston suorittaminen ohjelmana ja avaa se.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux-ohje ja mitä on testattu</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Lataa AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Lataa AppImage</a>
           <h3>Käännä lähdekoodista</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -975,7 +993,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Hinta, lisenssi</th><td>Ilmainen, BSD-3-Clause</td><td>Ilmainen, MIT</td><td>Ilmainen, MIT</td><td>Ilmainen, MIT</td></tr>
             <tr><th scope="row">Lataukset</th><td>Windows-asennusohjelma ja siirrettävä ZIP, macOS (Apple silicon, Intel); Linux AppImagena tai lähdekoodista</td><td>Windows: asennusohjelma ja ZIP · macOS · Linux</td><td>Windows: asennusohjelma · macOS · Linux</td><td>Windows: asennusohjelma · macOS · Linux</td></tr>
-            <tr><th scope="row">GPU-kiihdytys</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">GPU-kiihdytys</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Puhujatunnisteet</th><td>Kyllä</td><td>Moottorin mukaan</td><td>Kyllä</td><td>Kyllä</td></tr>
             <tr><th scope="row">YouTube-lähde</th><td>Lataa ja litteroi</td><td>Toista URL-osoitteesta</td><td>Litteroi URL-osoitteesta</td><td>Litteroi URL-osoitteesta</td></tr>
             <tr><th scope="row">Vientimuodot</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1008,10 +1026,11 @@ python gui.py</code></pre>
         <details><summary>Mitä litterointimuotoja se voi tuottaa?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ja PDF sekä oTranscribe, ELAN, InqScribe ja Express Scribe.</p></div></details>
         <details><summary>Voiko se merkitä, kuka puhuu?</summary><div class="faq-a"><p>Kyllä. Valitse ”Tunnista puhujat”, niin saat puhujatunnisteet (diarisaatio). Käytössäsi ovat myös sanakohtaiset aikaleimat ja leikkaus aikavälin mukaan.</p></div></details>
         <details><summary>Voiko se litteroida suoraa mikrofoni- tai järjestelmä-ääntä?</summary><div class="faq-a"><p>Kyllä, Reaaliaikainen-välilehdeltä — mikrofoni, järjestelmän ääni tai Windowsissa molemmat yhdessä, litteroituna reaaliajassa.</p></div></details>
+        <details><summary>Voinko sanella muihin ohjelmiin?</summary><div class="faq-a"><p>Kyllä, Windowsissa. Ota Reaaliaikainen-välilehdellä käyttöön ”Sanele näppäin pohjassa”, pidä F9 painettuna ja puhu. Teksti ilmestyy kohdistimen kohdalle ilman internetyhteyttä.</p></div></details>
         <details><summary>Voiko se ladata ja litteroida verkkovideoita, esimerkiksi YouTubesta?</summary><div class="faq-a"><p>Kyllä, miltä tahansa yt-dlp:n tukemalta sivustolta, valinnaisella litteroinnilla heti latauksen valmistuttua.</p></div></details>
         <details><summary>Voiko se tiivistää litteroinnin, poimia toimenpiteet tai vastata sitä koskeviin kysymyksiin?</summary><div class="faq-a"><p>Kyllä, litterointinäkymän valinnaiselta Tekoälytyökalut-välilehdeltä: tiivistäminen, toimenpiteet, kysymysten esittäminen sekä segmenttikohtainen käännösajo, joka luo kaksikielisen SRT-tiedoston. Se on oletuksena pois päältä.</p></div></details>
         <details><summary>Voiko se kloonata äänen ja saada sen puhumaan uutta tekstiä?</summary><div class="faq-a"><p>Kyllä, valinnaiselta Ääni-välilehdeltä OmniVoicen (Apache-2.0) avulla täysin omalla koneellasi. Oletuksena pois päältä; valittavissa asennuksen yhteydessä, ja sinun on vahvistettava, että sinulla on lupa referenssiäänen kloonaamiseen.</p></div></details>
-        <details><summary>Miten tämä eroaa suorasta Whisper API -kutsusta?</summary><div class="faq-a"><p>Se suorittaa mallia oletuksena paikallisesti faster-whisperin avulla, joten minuuttikohtaisia API-maksuja ei ole eikä ääni poistu koneeltasi — ellet nimenomaisesti ota käyttöön jompaakumpaa kahdesta pilvitaustajärjestelmästä.</p></div></details>
+        <details><summary>Miten tämä eroaa suorasta Whisper API -kutsusta?</summary><div class="faq-a"><p>Se suorittaa mallia oletuksena paikallisesti faster-whisperin avulla, joten minuuttikohtaisia API-maksuja ei ole eikä ääni poistu koneeltasi — ellet nimenomaisesti ota käyttöön pilvitaustajärjestelmää.</p></div></details>
         <details><summary>Voivatko useat samassa verkossa olevat käyttää sitä asentamatta sitä jokaiseen koneeseen?</summary><div class="faq-a"><p>Kyllä — Puhelinkäyttö muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää.</p></div></details>
         <details><summary>Voiko se muuttaa videolinkin tekstitetyksi videoksi?</summary><div class="faq-a"><p>Kyllä. Avaa Lataa-välilehdellä ”<b>Lisää vaihtoehtoja</b>” ja valitse ”<b>Tee tekstitetty video</b>”: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla. Tuloksena on videon mukaan nimetty tiedosto, jonka lopussa on <code>-subbed.mp4</code>. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa <code>-subbed.mp4</code> koskaan korvata.</p></div></details>
         <details><summary>Mitä ”Työskentele offline” estää?</summary><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovelluksen täysversio tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot). Microsoft Store -versio ei tee omia asetus- tai päivitystarkistuksia. Versioon 2.6.0 asti se lähettää käyttötilastoja vain, jos otat ne käyttöön. Versiosta 2.7.0 lähtien tilastot ovat käytössä alusta alkaen, ja jos olet jo poistanut ne käytöstä, ne pysyvät poissa käytöstä.</p></div></details>

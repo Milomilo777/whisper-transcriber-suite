@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "OpenAI के Whisper मॉडल को faster-whisper, whisper.cpp या NVIDIA Parakeet के ज़रिए लोकल चलाने वाला डेस्कटॉप ऐप। ऑडियो और वीडियो को SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX और PDF में ट्रांसक्राइब करता है। आपका ऑडियो आपके कंप्यूटर पर ही रहता है और किसी अकाउंट की ज़रूरत नहीं है।",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "दूसरे प्रोग्राम में बोलकर लिखें",
+        "Apple चिप पर ज़्यादा तेज़",
+        "सबटाइटल का ऑफ़लाइन अनुवाद",
+        "नौ भाषाओं के लिए Kirinki",
+        "अपनी रिकॉर्डिंग में खोजें",
+        "घर के तेज़ कंप्यूटर से काम लें",
+        "स्क्रिप्ट की पंक्तियों का समय तय करें",
+        "रफ़ कट बनाएँ",
+        "दोबारा आए वक्ताओं को पहचानें",
         "साथ पढ़ें",
         "सुनकर सुधारें",
         "63 भाषाओं के लिए TinyASR",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "क्या दूसरे प्रोग्राम में बोलकर लिखा जा सकता है?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "हाँ, Windows पर। ‘लाइव’ टैब में ‘बोलकर लिखने के लिए कुंजी दबाए रखें’ चालू करें, F9 दबाए रखें और बोलें। टेक्स्ट कर्सर की जगह पर आता है, वह भी ऑफ़लाइन।"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "क्या यह ऑनलाइन वीडियो डाउनलोड और ट्रांसक्राइब कर सकता है, जैसे YouTube से?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "यह सीधे Whisper API को कॉल करने से कैसे अलग है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता — जब तक कि आप स्पष्ट रूप से दो क्लाउड बैकएंड में से किसी एक को ऑप्ट-इन नहीं करते।"
+        "text": "यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता — जब तक कि आप स्पष्ट रूप से किसी क्लाउड बैकएंड को ऑप्ट-इन नहीं करते।"
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>मुफ़्त और ओपन सोर्स · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>मुफ़्त और ओपन सोर्स · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">अपने कंप्यूटर पर</span></span> <span class="line"><span class="headline">Whisper से मुफ़्त में</span></span> <span class="line"><span class="headline grad-text">ऑफ़लाइन ट्रांसक्राइब करें</span></span>
         </h1>
         <p class="hero-lede">Windows, macOS या Linux पर ऑडियो और वीडियो से टेक्स्ट और SRT सबटाइटल बनाएँ। अपने कंप्यूटर पर ट्रांसक्रिप्शन के लिए अकाउंट की ज़रूरत नहीं और ऑडियो अपलोड नहीं होता।</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows के लिए डाउनलोड करें</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">तैयार नमूना देखें</a> <a class="try-link" href="/hi/try/">ब्राउज़र में आज़माएँ</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows के लिए डाउनलोड करें</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">तैयार नमूना देखें</a> <a class="try-link" href="/hi/try/">ब्राउज़र में आज़माएँ</a>
         </div>
-        <p class="installer-note" data-installer-note>इंस्टॉलर <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · आवाज़ पहचानने वाला मॉडल पहली बार इस्तेमाल पर एक बार डाउनलोड होता है</p>
+        <p class="installer-note" data-installer-note>इंस्टॉलर <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · आवाज़ पहचानने वाला मॉडल पहली बार इस्तेमाल पर एक बार डाउनलोड होता है</p>
         <ul class="proof" aria-label="एक नज़र में">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store संस्करण Microsoft से प्रमाणित है। इसमें पूरे ऐप से कम सुविधाएँ हैं।</span></li>
           <li><strong data-auto="downloads">29,800+</strong> डाउनलोड</li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/hi/features/#new-title">सभी विशेषताएँ</a></div>
       <div><a class="history-target" id="previous-release-title" href="/hi/features/#previous-release-title">सभी विशेषताएँ</a></div>
       <div><a class="history-target" id="release-history-title" href="/hi/features/#release-history-title">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="v2-9" href="/hi/features/#v2-9">सभी विशेषताएँ</a></div>
       <div><a class="history-target" id="v2-8" href="/hi/features/#v2-8">सभी विशेषताएँ</a></div>
       <div><a class="history-target" id="v2-7" href="/hi/features/#v2-7">सभी विशेषताएँ</a></div>
       <div><a class="history-target" id="v2-6" href="/hi/features/#v2-6">सभी विशेषताएँ</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title"><span data-auto="version">v2.8.0</span> डाउनलोड करें</h2>
+        <h2 id="download-title"><span data-auto="version">v2.9.0</span> डाउनलोड करें</h2>
         <p class="section-lede">ऐप चलाने की सारी ज़रूरी चीज़ें शामिल हैं। पहली बार सिर्फ़ आवाज़ पहचानने वाला मॉडल डाउनलोड होता है।</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>आपके लिए सुझाया गया</span></p>
           <h3>इंस्टॉलर <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">स्टार्ट मेनू में शॉर्टकट जोड़ता है और मौजूदा इंस्टॉलेशन को उसी जगह अपडेट करता है। इस इंस्टॉलर पर डिजिटल हस्ताक्षर नहीं हैं, इसलिए Windows SmartScreen चेतावनी दिखा सकता है। आगे बढ़ने के लिए “अधिक जानकारी” और फिर “फिर भी चलाएँ” पर क्लिक करें।</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>इंस्टॉलर प्राप्त करें</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>इंस्टॉलर प्राप्त करें</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows पोर्टेबल</p>
           <h3>पोर्टेबल <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">ZIP खोलें और ऐप चलाएँ। इंस्टॉल करने या एडमिन अधिकारों की ज़रूरत नहीं। USB स्टिक से भी चलता है। इस पर भी डिजिटल हस्ताक्षर नहीं हैं।</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">ZIP प्राप्त करें</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">ZIP प्राप्त करें</a>
         </article>
         <p class="usage-note">पूरा ऐप डिफ़ॉल्ट रूप से इस्तेमाल के आँकड़े भेजता है। इनमें कभी ऑडियो या ट्रांसक्रिप्ट शामिल नहीं होते। इन्हें सहायता → इस्तेमाल के आँकड़े में बंद करें।</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>यह कमांड GitHub Releases से ऐप डाउनलोड करती है, उसे Applications फ़ोल्डर में कॉपी करती है और खोलती है। <a href="/install-mac.sh">स्क्रिप्ट का कोड पढ़ें</a>। macOS के नए संस्करणों में टर्मिनल में कमांड चिपकाने पर चेतावनी दिख सकती है।</p>
           <h3>डिस्क इमेज <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple ने इस ऐप की जाँच करके इसे मंज़ूरी नहीं दी है। इसलिए डिस्क इमेज से इंस्टॉल करने के बाद macOS इसे पहली बार खुलने से रोकता है।</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Mac पर ऐप कैसे खोलें</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux और सोर्स <span class="dl-badge" data-rec-badge hidden>आपके लिए सुझाया गया</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">glibc 2.35 या उससे नए संस्करण वाले x86_64 कंप्यूटरों के लिए, जैसे Ubuntu 22.04। यह CPU पर चलता है। फ़ाइल पर राइट-क्लिक करें, Properties खोलें, उसे प्रोग्राम के रूप में चलाने की अनुमति दें और फिर फ़ाइल खोलें।</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux गाइड और क्या-क्या जाँचा गया</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">AppImage डाउनलोड करें</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">AppImage डाउनलोड करें</a>
           <h3>सोर्स से बिल्ड करें</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">मूल्य, लाइसेंस</th><td>मुफ़्त, BSD-3-Clause</td><td>मुफ़्त, MIT</td><td>मुफ़्त, MIT</td><td>मुफ़्त, MIT</td></tr>
             <tr><th scope="row">डाउनलोड</th><td>Windows इंस्टॉलर और पोर्टेबल ZIP, macOS (Apple silicon, Intel); Linux के लिए AppImage या सोर्स से</td><td>Windows: इंस्टॉलर और ZIP · macOS · Linux</td><td>Windows: इंस्टॉलर · macOS · Linux</td><td>Windows: इंस्टॉलर · macOS · Linux</td></tr>
-            <tr><th scope="row">GPU त्वरण</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">GPU त्वरण</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">वक्ता लेबल</th><td>हाँ</td><td>इंजन पर निर्भर</td><td>हाँ</td><td>हाँ</td></tr>
             <tr><th scope="row">YouTube स्रोत</th><td>डाउनलोड करें और लिखित रूप में बदलें</td><td>URL से स्ट्रीम करें</td><td>URL से लिखित रूप में बदलें</td><td>URL से लिखित रूप में बदलें</td></tr>
             <tr><th scope="row">निर्यात फ़ॉर्मेट</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>यह कौन से ट्रांसक्रिप्ट फ़ॉर्मेट बना सकता है?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX और PDF, साथ ही oTranscribe, ELAN, InqScribe और Express Scribe।</p></div></details>
         <details><summary>क्या यह लेबल कर सकता है कि कौन बोल रहा है?</summary><div class="faq-a"><p>हाँ। वक्ताओं की पहचान (speaker diarization) के लिए “वक्ताओं की पहचान करें” पर टिक लगाएँ। हर शब्द के टाइमस्टैम्प और चुने हुए हिस्से को काटने की सुविधा भी है।</p></div></details>
         <details><summary>क्या यह लाइव माइक्रोफ़ोन या सिस्टम ऑडियो को ट्रांसक्राइब कर सकता है?</summary><div class="faq-a"><p>हाँ, “लाइव” टैब से — माइक्रोफ़ोन, सिस्टम ऑडियो या Windows पर दोनों एक साथ, और ट्रांसक्रिप्शन साथ-साथ होता जाता है।</p></div></details>
+        <details><summary>क्या दूसरे प्रोग्राम में बोलकर लिखा जा सकता है?</summary><div class="faq-a"><p>हाँ, Windows पर। ‘लाइव’ टैब में ‘बोलकर लिखने के लिए कुंजी दबाए रखें’ चालू करें, F9 दबाए रखें और बोलें। टेक्स्ट कर्सर की जगह पर आता है, वह भी ऑफ़लाइन।</p></div></details>
         <details><summary>क्या यह ऑनलाइन वीडियो डाउनलोड और ट्रांसक्राइब कर सकता है, जैसे YouTube से?</summary><div class="faq-a"><p>हाँ, yt-dlp द्वारा समर्थित कोई भी साइट, वैकल्पिक ट्रांसक्राइब-ऑन-फिनिश चरण के साथ।</p></div></details>
         <details><summary>क्या यह ट्रांसक्रिप्ट को संक्षिप्त कर सकता है, एक्शन आइटम निकाल सकता है, या इसके बारे में सवालों के जवाब दे सकता है?</summary><div class="faq-a"><p>हाँ, ट्रांसक्रिप्ट व्यूअर में वैकल्पिक AI टूल टैब के माध्यम से: संक्षिप्त करें, एक्शन आइटम, एक-प्रश्न-पूछें, और एक प्रति-सेगमेंट अनुवाद पास जो एक द्विभाषी SRT लिखता है। यह डिफ़ॉल्ट रूप से बंद रहता है।</p></div></details>
         <details><summary>क्या यह किसी आवाज़ को क्लोन कर सकता है और उससे नया टेक्स्ट बोलवा सकता है?</summary><div class="faq-a"><p>हाँ, वैकल्पिक “आवाज़” टैब के माध्यम से, OmniVoice (Apache-2.0) का उपयोग करके, पूरी तरह से आपकी मशीन पर। यह डिफ़ॉल्ट रूप से बंद है; इसे इंस्टॉल के समय चुनें, और आपको पुष्टि करनी होगी कि आपके पास संदर्भ आवाज़ को क्लोन करने की अनुमति है।</p></div></details>
-        <details><summary>यह सीधे Whisper API को कॉल करने से कैसे अलग है?</summary><div class="faq-a"><p>यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता — जब तक कि आप स्पष्ट रूप से दो क्लाउड बैकएंड में से किसी एक को ऑप्ट-इन नहीं करते।</p></div></details>
+        <details><summary>यह सीधे Whisper API को कॉल करने से कैसे अलग है?</summary><div class="faq-a"><p>यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता — जब तक कि आप स्पष्ट रूप से किसी क्लाउड बैकएंड को ऑप्ट-इन नहीं करते।</p></div></details>
         <details><summary>क्या एक ही नेटवर्क पर कई लोग इसका उपयोग हर मशीन पर इसे इंस्टॉल किए बिना कर सकते हैं?</summary><div class="faq-a"><p>हाँ — “फ़ोन एक्सेस” इस मशीन को एक ट्रांसक्रिप्शन पेज में बदल देता है जिसका उपयोग नेटवर्क पर अन्य डिवाइस कर सकते हैं।</p></div></details>
         <details><summary>क्या यह वीडियो लिंक को सबटाइटल वाले वीडियो में बदल सकता है?</summary><div class="faq-a"><p>हाँ। “डाउनलोड करें” टैब पर “<b>अधिक विकल्प</b>” खोलें और “<b>सबटाइटल वाला वीडियो बनाएं</b>” पर टिक करें: ऐप वीडियो डाउनलोड करता है, उसे Whisper से ट्रांसक्राइब करता है और ffmpeg से सबटाइटल को वीडियो की तस्वीर में जोड़ देता है। नई फ़ाइल का नाम वीडियो के नाम पर होता है, जिसके अंत में <code>-subbed.mp4</code> लगा होता है। डाउनलोड और ट्रांसक्रिप्ट रखे जाते हैं, और किसी मौजूदा <code>-subbed.mp4</code> को कभी नहीं बदला जाता।</p></div></details>
         <details><summary>“ऑफ़लाइन काम करें” क्या रोकता है?</summary><div class="faq-a"><p><b>फ़ाइल → ऑफ़लाइन काम करें</b> चुनने से ऑनलाइन सुविधाएँ और अपने आप होने वाली जाँचें बंद हो जाती हैं। पुष्टि के लिए <em>अभी ऑफ़लाइन सत्यापित करें</em> चुनें। स्थानीय नेटवर्क पर शेयर करना चालू रह सकता है। ऑनलाइन होने पर सभी सुविधाओं वाला ऐप डिफ़ॉल्ट रूप से सेटिंग और अपडेट की जाँच भी करता है और इस्तेमाल के आँकड़े भेजता है (सहायता → इस्तेमाल के आँकड़े)। Microsoft Store वाला एडिशन खुद सेटिंग या अपडेट की जाँच नहीं करता। वर्शन 2.6.0 तक यह इस्तेमाल के आँकड़े तभी भेजता है, जब आप उन्हें चालू करते हैं। वर्शन 2.7.0 से आँकड़े शुरू से ही चालू रहते हैं, और अगर आपने उन्हें पहले बंद किया है, तो वे बंद ही रहते हैं।</p></div></details>

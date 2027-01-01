@@ -124,7 +124,7 @@
           "name": "Vai Whisper darbināšanai operētājsistēmā Windows ir vajadzīga NVIDIA grafikas karte?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nē. Visi lokālie Whisper modeļi darbojas ar 64 bitu CPU (faster-whisper pēc noklusējuma izmanto int8). CUDA paātrinājums nav obligāts, un tam vajadzīgs saderīgs NVIDIA GPU. Ja datoram ir AMD vai Intel grafikas karte, lietotne izmanto CPU."
+            "text": "Nē. Visi lokālie Whisper modeļi darbojas ar 64 bitu CPU (faster-whisper pēc noklusējuma izmanto int8). CUDA paātrinājums nav obligāts, un tam vajadzīgs saderīgs NVIDIA GPU. Ja datoram ir AMD vai Intel grafikas karte, lietotne izmanto CPU, ja vien neieslēdzat eksperimentālo whisper.cpp grafikas kartes opciju."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Vai Whisper darbināšanai operētājsistēmā Windows ir vajadzīga NVIDIA grafikas karte?</h3>
-        <div class="faq-a"><p>Nē. Visi lokālie Whisper modeļi darbojas ar 64 bitu CPU (faster-whisper pēc noklusējuma izmanto int8). CUDA paātrinājums nav obligāts, un tam vajadzīgs saderīgs NVIDIA GPU. Ja datoram ir AMD vai Intel grafikas karte, lietotne izmanto CPU.</p></div>
+        <div class="faq-a"><p>Nē. Visi lokālie Whisper modeļi darbojas ar 64 bitu CPU (faster-whisper pēc noklusējuma izmanto int8). CUDA paātrinājums nav obligāts, un tam vajadzīgs saderīgs NVIDIA GPU. Ja datoram ir AMD vai Intel grafikas karte, lietotne izmanto CPU, ja vien neieslēdzat eksperimentālo whisper.cpp grafikas kartes opciju.</p></div>
       </article>
       <article class="qa">
         <h3>Cik daudz vietas diskā nepieciešams Windows lietotnei un modeļiem?</h3>

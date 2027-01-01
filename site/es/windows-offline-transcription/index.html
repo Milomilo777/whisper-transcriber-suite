@@ -124,7 +124,7 @@
           "name": "¿Necesito una tarjeta gráfica NVIDIA para usar Whisper en Windows?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Todos los modelos locales de Whisper funcionan con una CPU de 64 bits (faster-whisper usa int8 de forma predeterminada). La aceleración mediante CUDA es opcional y requiere una GPU NVIDIA compatible. Si tienes una tarjeta gráfica AMD o Intel, la aplicación usa la CPU."
+            "text": "No. Todos los modelos locales de Whisper funcionan con una CPU de 64 bits (faster-whisper usa int8 de forma predeterminada). La aceleración mediante CUDA es opcional y requiere una GPU NVIDIA compatible. Si tienes una tarjeta gráfica AMD o Intel, la aplicación usa la CPU, a menos que actives la opción gráfica experimental de whisper.cpp."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>¿Necesito una tarjeta gráfica NVIDIA para usar Whisper en Windows?</h3>
-        <div class="faq-a"><p>No. Todos los modelos locales de Whisper funcionan con una CPU de 64 bits (faster-whisper usa int8 de forma predeterminada). La aceleración mediante CUDA es opcional y requiere una GPU NVIDIA compatible. Si tienes una tarjeta gráfica AMD o Intel, la aplicación usa la CPU.</p></div>
+        <div class="faq-a"><p>No. Todos los modelos locales de Whisper funcionan con una CPU de 64 bits (faster-whisper usa int8 de forma predeterminada). La aceleración mediante CUDA es opcional y requiere una GPU NVIDIA compatible. Si tienes una tarjeta gráfica AMD o Intel, la aplicación usa la CPU, a menos que actives la opción gráfica experimental de whisper.cpp.</p></div>
       </article>
       <article class="qa">
         <h3>¿Cuánto espacio en disco necesitan la aplicación para Windows y los modelos?</h3>

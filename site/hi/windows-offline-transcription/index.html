@@ -124,7 +124,7 @@
           "name": "क्या Windows पर Whisper चलाने के लिए NVIDIA ग्राफ़िक्स कार्ड की ज़रूरत है?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "नहीं। सभी लोकल Whisper मॉडल 64-बिट CPU पर चलते हैं (faster-whisper डिफ़ॉल्ट रूप से int8 का उपयोग करता है)। CUDA एक्सेलरेशन वैकल्पिक है और इसके लिए संगत NVIDIA GPU चाहिए। AMD या Intel ग्राफ़िक्स वाले सिस्टम पर ऐप CPU का उपयोग करता है।"
+            "text": "नहीं। सभी लोकल Whisper मॉडल 64-बिट CPU पर चलते हैं (faster-whisper डिफ़ॉल्ट रूप से int8 का उपयोग करता है)। CUDA एक्सेलरेशन वैकल्पिक है और इसके लिए संगत NVIDIA GPU चाहिए। AMD या Intel ग्राफ़िक्स वाले सिस्टम पर ऐप CPU का उपयोग करता है, जब तक कि आप whisper.cpp वाला प्रायोगिक ग्राफ़िक्स विकल्प चालू न करें।"
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>क्या Windows पर Whisper चलाने के लिए NVIDIA ग्राफ़िक्स कार्ड की ज़रूरत है?</h3>
-        <div class="faq-a"><p>नहीं। सभी लोकल Whisper मॉडल 64-बिट CPU पर चलते हैं (faster-whisper डिफ़ॉल्ट रूप से int8 का उपयोग करता है)। CUDA एक्सेलरेशन वैकल्पिक है और इसके लिए संगत NVIDIA GPU चाहिए। AMD या Intel ग्राफ़िक्स वाले सिस्टम पर ऐप CPU का उपयोग करता है।</p></div>
+        <div class="faq-a"><p>नहीं। सभी लोकल Whisper मॉडल 64-बिट CPU पर चलते हैं (faster-whisper डिफ़ॉल्ट रूप से int8 का उपयोग करता है)। CUDA एक्सेलरेशन वैकल्पिक है और इसके लिए संगत NVIDIA GPU चाहिए। AMD या Intel ग्राफ़िक्स वाले सिस्टम पर ऐप CPU का उपयोग करता है, जब तक कि आप whisper.cpp वाला प्रायोगिक ग्राफ़िक्स विकल्प चालू न करें।</p></div>
       </article>
       <article class="qa">
         <h3>Windows ऐप और मॉडल के लिए कितनी डिस्क स्पेस चाहिए?</h3>

@@ -124,7 +124,7 @@
           "name": "Am nevoie de o placă video NVIDIA pentru a folosi Whisper pe Windows?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nu. Toate modelele Whisper locale rulează pe un CPU pe 64 de biți (faster-whisper folosește implicit int8). Accelerarea CUDA este opțională și necesită un GPU NVIDIA compatibil. Dacă aveți o placă video AMD sau Intel, aplicația folosește CPU."
+            "text": "Nu. Toate modelele Whisper locale rulează pe un CPU pe 64 de biți (faster-whisper folosește implicit int8). Accelerarea CUDA este opțională și necesită un GPU NVIDIA compatibil. Dacă aveți o placă video AMD sau Intel, aplicația folosește CPU, cu excepția cazului în care activați opțiunea experimentală whisper.cpp pentru placa video."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Am nevoie de o placă video NVIDIA pentru a folosi Whisper pe Windows?</h3>
-        <div class="faq-a"><p>Nu. Toate modelele Whisper locale rulează pe un CPU pe 64 de biți (faster-whisper folosește implicit int8). Accelerarea CUDA este opțională și necesită un GPU NVIDIA compatibil. Dacă aveți o placă video AMD sau Intel, aplicația folosește CPU.</p></div>
+        <div class="faq-a"><p>Nu. Toate modelele Whisper locale rulează pe un CPU pe 64 de biți (faster-whisper folosește implicit int8). Accelerarea CUDA este opțională și necesită un GPU NVIDIA compatibil. Dacă aveți o placă video AMD sau Intel, aplicația folosește CPU, cu excepția cazului în care activați opțiunea experimentală whisper.cpp pentru placa video.</p></div>
       </article>
       <article class="qa">
         <h3>De cât spațiu pe disc au nevoie aplicația pentru Windows și modelele?</h3>

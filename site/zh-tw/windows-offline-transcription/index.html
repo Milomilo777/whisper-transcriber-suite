@@ -124,7 +124,7 @@
           "name": "在 Windows 上執行 Whisper 需要 NVIDIA 顯示卡嗎？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不需要。所有本機 Whisper 模型都能在 64 位元 CPU 上執行（faster-whisper 預設使用 int8）。CUDA 加速為選用功能，需要相容的 NVIDIA GPU。使用 AMD 或 Intel 顯示晶片時，應用程式會使用 CPU。"
+            "text": "不需要。所有本機 Whisper 模型都能在 64 位元 CPU 上執行（faster-whisper 預設使用 int8）。CUDA 加速為選用功能，需要相容的 NVIDIA GPU。使用 AMD 或 Intel 顯示晶片時，應用程式會使用 CPU，除非您開啟實驗性的 whisper.cpp 顯示晶片選項。"
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>在 Windows 上執行 Whisper 需要 NVIDIA 顯示卡嗎？</h3>
-        <div class="faq-a"><p>不需要。所有本機 Whisper 模型都能在 64 位元 CPU 上執行（faster-whisper 預設使用 int8）。CUDA 加速為選用功能，需要相容的 NVIDIA GPU。使用 AMD 或 Intel 顯示晶片時，應用程式會使用 CPU。</p></div>
+        <div class="faq-a"><p>不需要。所有本機 Whisper 模型都能在 64 位元 CPU 上執行（faster-whisper 預設使用 int8）。CUDA 加速為選用功能，需要相容的 NVIDIA GPU。使用 AMD 或 Intel 顯示晶片時，應用程式會使用 CPU，除非您開啟實驗性的 whisper.cpp 顯示晶片選項。</p></div>
       </article>
       <article class="qa">
         <h3>Windows 版應用程式和模型需要多少磁碟空間？</h3>

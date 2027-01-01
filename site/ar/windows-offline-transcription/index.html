@@ -124,7 +124,7 @@
           "name": "هل أحتاج إلى بطاقة رسومات NVIDIA لتشغيل Whisper على Windows؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "لا. تعمل جميع نماذج Whisper المحلية باستخدام CPU ‏64 بت (يستخدم faster-whisper دقة int8 افتراضيًا). تسريع CUDA اختياري ويتطلب بطاقة NVIDIA GPU متوافقة. أما مع بطاقات رسومات AMD أو Intel فيستخدم التطبيق CPU."
+            "text": "لا. تعمل جميع نماذج Whisper المحلية باستخدام CPU ‏64 بت (يستخدم faster-whisper دقة int8 افتراضيًا). تسريع CUDA اختياري ويتطلب بطاقة NVIDIA GPU متوافقة. أما مع بطاقات رسومات AMD أو Intel فيستخدم التطبيق CPU، إلا إذا فعّلت خيار whisper.cpp التجريبي لبطاقات الرسومات."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>هل أحتاج إلى بطاقة رسومات NVIDIA لتشغيل Whisper على Windows؟</h3>
-        <div class="faq-a"><p>لا. تعمل جميع نماذج Whisper المحلية باستخدام CPU ‏64 بت (يستخدم faster-whisper دقة int8 افتراضيًا). تسريع CUDA اختياري ويتطلب بطاقة NVIDIA GPU متوافقة. أما مع بطاقات رسومات AMD أو Intel فيستخدم التطبيق CPU.</p></div>
+        <div class="faq-a"><p>لا. تعمل جميع نماذج Whisper المحلية باستخدام CPU ‏64 بت (يستخدم faster-whisper دقة int8 افتراضيًا). تسريع CUDA اختياري ويتطلب بطاقة NVIDIA GPU متوافقة. أما مع بطاقات رسومات AMD أو Intel فيستخدم التطبيق CPU، إلا إذا فعّلت خيار whisper.cpp التجريبي لبطاقات الرسومات.</p></div>
       </article>
       <article class="qa">
         <h3>ما مساحة القرص التي يحتاج إليها تطبيق Windows والنماذج؟</h3>

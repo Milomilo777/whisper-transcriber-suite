@@ -124,7 +124,7 @@
           "name": "Tarvitsenko NVIDIA-näytönohjaimen, jotta voin käyttää Whisper-malleja Windowsissa?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Et. Kaikki paikalliset Whisper-mallit toimivat 64-bittisellä CPU:lla (faster-whisper käyttää oletuksena int8-tarkkuutta). CUDA-kiihdytys on valinnainen ja vaatii yhteensopivan NVIDIA GPU:n. Jos käytössä on AMD:n tai Intelin näytönohjain, sovellus käyttää CPU:ta."
+            "text": "Et. Kaikki paikalliset Whisper-mallit toimivat 64-bittisellä CPU:lla (faster-whisper käyttää oletuksena int8-tarkkuutta). CUDA-kiihdytys on valinnainen ja vaatii yhteensopivan NVIDIA GPU:n. Jos käytössä on AMD:n tai Intelin näytönohjain, sovellus käyttää CPU:ta, ellet ota käyttöön kokeellista whisper.cpp-näytönohjainvaihtoehtoa."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Tarvitsenko NVIDIA-näytönohjaimen, jotta voin käyttää Whisper-malleja Windowsissa?</h3>
-        <div class="faq-a"><p>Et. Kaikki paikalliset Whisper-mallit toimivat 64-bittisellä CPU:lla (faster-whisper käyttää oletuksena int8-tarkkuutta). CUDA-kiihdytys on valinnainen ja vaatii yhteensopivan NVIDIA GPU:n. Jos käytössä on AMD:n tai Intelin näytönohjain, sovellus käyttää CPU:ta.</p></div>
+        <div class="faq-a"><p>Et. Kaikki paikalliset Whisper-mallit toimivat 64-bittisellä CPU:lla (faster-whisper käyttää oletuksena int8-tarkkuutta). CUDA-kiihdytys on valinnainen ja vaatii yhteensopivan NVIDIA GPU:n. Jos käytössä on AMD:n tai Intelin näytönohjain, sovellus käyttää CPU:ta, ellet ota käyttöön kokeellista whisper.cpp-näytönohjainvaihtoehtoa.</p></div>
       </article>
       <article class="qa">
         <h3>Paljonko levytilaa Windows-sovellus ja mallit tarvitsevat?</h3>

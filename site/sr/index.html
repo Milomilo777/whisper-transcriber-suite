@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Десктоп апликација која покреће OpenAI Whisper модел локално преко faster-whisper, whisper.cpp или NVIDIA Parakeet. Транскрибује аудио и видео у SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX и PDF. Ваш аудио остаје на вашем рачунару и налог није потребан.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Диктирај у друге програме",
+        "Брже на Apple чиповима",
+        "Преводи титлове ван мреже",
+        "Kirinki за девет језика",
+        "Претражи своје снимке",
+        "Користи бржи рачунар код куће",
+        "Одреди времена за текст",
+        "Направи грубу монтажу",
+        "Препознај познате говорнике",
         "Прати текст",
         "Исправи по слуху",
         "TinyASR за 63 језика",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "Могу ли да диктирам у друге програме?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Да, на Windows-у. Укључите „Држи тастер за диктирање“ на картици „Уживо“, држите F9 и говорите. Текст се појављује код курсора, без интернета."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Може ли да преузима и транскрибује онлајн видео-записе, нпр. са YouTube-а?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "По чему се ово разликује од директног позивања Whisper API-ја?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Подразумевано покреће модел локално путем faster-whisper-а, тако да нема трошкова за API по минуту и ниједан аудио-запис не напушта ваш рачунар — осим ако изричито не одаберете један од два позадинска система у облаку."
+        "text": "Подразумевано покреће модел локално путем faster-whisper-а, тако да нема трошкова за API по минуту и ниједан аудио-запис не напушта ваш рачунар — осим ако изричито не одаберете позадински систем у облаку."
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Бесплатно и отвореног кода · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Бесплатно и отвореног кода · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Бесплатна транскрипција</span></span> <span class="line"><span class="headline">уз Whisper ван мреже</span></span> <span class="line"><span class="headline grad-text">на вашем рачунару</span></span>
         </h1>
         <p class="hero-lede">Претворите аудио и видео записе у текст и SRT титлове на Windows, macOS или Linux. За локалну транскрипцију није потребан налог и звук се не отпрема.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Преузмите за Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Погледајте готов пример</a> <a class="try-link" href="/sr/try/">Испробајте у прегледачу</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Преузмите за Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Погледајте готов пример</a> <a class="try-link" href="/sr/try/">Испробајте у прегледачу</a>
         </div>
-        <p class="installer-note" data-installer-note>Инсталатер <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · модел за препознавање говора преузима се само при првом коришћењу</p>
+        <p class="installer-note" data-installer-note>Инсталатер <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · модел за препознавање говора преузима се само при првом коришћењу</p>
         <ul class="proof" aria-label="На први поглед">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Издање у Microsoft Store има сертификат компаније Microsoft. Има мање функција од пуне верзије.</span></li>
           <li>Број преузимања: <strong data-auto="downloads">29,800+</strong></li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/sr/features/#new-title">Све функције</a></div>
       <div><a class="history-target" id="previous-release-title" href="/sr/features/#previous-release-title">Све функције</a></div>
       <div><a class="history-target" id="release-history-title" href="/sr/features/#release-history-title">Све функције</a></div>
+      <div><a class="history-target" id="v2-9" href="/sr/features/#v2-9">Све функције</a></div>
       <div><a class="history-target" id="v2-8" href="/sr/features/#v2-8">Све функције</a></div>
       <div><a class="history-target" id="v2-7" href="/sr/features/#v2-7">Све функције</a></div>
       <div><a class="history-target" id="v2-6" href="/sr/features/#v2-6">Све функције</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Преузмите <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Преузмите <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Све што је апликацији потребно већ је укључено. При првом коришћењу преузима се само модел за препознавање говора.</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Препоручено за вас</span></p>
           <h3>Инсталациони програм <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Додаје пречицу у мени Старт и ажурира постојећу инсталацију на истом месту. Овај инсталатер нема дигитални потпис, па Windows SmartScreen може да прикаже упозорење. Да бисте наставили, кликните на „Више информација“, па на „Ипак покрени“.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Преузми инсталатер</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Преузми инсталатер</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows портабл</p>
           <h3>Портабл <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Распакујте и покрените. Ради и са USB меморије, без инсталације и администраторских права. Ни ова верзија нема дигитални потпис.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Преузми ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Преузми ZIP</a>
         </article>
         <p class="usage-note">Пуна верзија апликације подразумевано шаље статистику коришћења. Она никада не садржи звук ни транскрипте. Искључите је преко Помоћ → Статистика коришћења.</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>Команда преузима апликацију са GitHub Releases, копира је у фасциклу Applications и отвара је. <a href="/install-mac.sh">Прочитајте код скрипте</a>. Новије верзије macOS могу да прикажу упозорење кад налепите команду у Терминал.</p>
           <h3>Слика диска <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple није проверио ни одобрио апликацију, па macOS блокира прво покретање после инсталације са слике диска.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Како да је отворите на Mac рачунару</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; изворни код <span class="dl-badge" data-rec-badge hidden>Препоручено за вас</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">За рачунаре x86_64 са glibc 2.35 или новијим, на пример Ubuntu 22.04. Ради на процесору. Кликните на датотеку десним тастером, отворите Својства, дозволите њено покретање као програма, па је отворите.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Водич за Linux и шта је тестирано</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Преузми AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Преузми AppImage</a>
           <h3>Изградите из изворног кода</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Цена, лиценца</th><td>Бесплатно, BSD-3-Clause</td><td>Бесплатно, MIT</td><td>Бесплатно, MIT</td><td>Бесплатно, MIT</td></tr>
             <tr><th scope="row">Преузимања</th><td>Windows инсталатер и преносиви ZIP, macOS (Apple silicon, Intel); Linux као AppImage или из изворног кода</td><td>Windows: инсталатер и ZIP · macOS · Linux</td><td>Windows: инсталатер · macOS · Linux</td><td>Windows: инсталатер · macOS · Linux</td></tr>
-            <tr><th scope="row">GPU убрзање</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">GPU убрзање</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Ознаке говорника</th><td>Да</td><td>Зависи од механизма</td><td>Да</td><td>Да</td></tr>
             <tr><th scope="row">YouTube као извор</th><td>Преузми и препиши</td><td>Пусти са URL-а</td><td>Препиши са URL-а</td><td>Препиши са URL-а</td></tr>
             <tr><th scope="row">Формати извоза</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>Које формате транскрипта може да направи?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX и PDF, плус oTranscribe, ELAN, InqScribe и Express Scribe.</p></div></details>
         <details><summary>Може ли да означи ко говори?</summary><div class="faq-a"><p>Да. Означите „Препознај говорнике“ за означавање говорника (дијаризацију), уз временске ознаке по речи и исецање по временском опсегу.</p></div></details>
         <details><summary>Може ли да транскрибује микрофон или системски звук уживо?</summary><div class="faq-a"><p>Да, са картице „Уживо“ — микрофон, системски звук или, на Windows-у, обоје заједно, уз транскрипцију у реалном времену.</p></div></details>
+        <details><summary>Могу ли да диктирам у друге програме?</summary><div class="faq-a"><p>Да, на Windows-у. Укључите „Држи тастер за диктирање“ на картици „Уживо“, држите F9 и говорите. Текст се појављује код курсора, без интернета.</p></div></details>
         <details><summary>Може ли да преузима и транскрибује онлајн видео-записе, нпр. са YouTube-а?</summary><div class="faq-a"><p>Да, са било ког сајта који yt-dlp подржава, уз опциони корак транскрипције по завршетку.</p></div></details>
         <details><summary>Може ли да сажме транскрипт, издвоји ставке за акцију или одговори на питања о њему?</summary><div class="faq-a"><p>Да, преко опционе картице AI алати у прегледачу транскрипта: сажетак, ставке за акцију, постављање питања и корак превођења по сегментима који креира двојезични SRT. Подразумевано је искључено.</p></div></details>
         <details><summary>Може ли да клонира глас и учини да изговори нови текст?</summary><div class="faq-a"><p>Да, преко опционе картице „Глас“, користећи OmniVoice (Apache-2.0) у потпуности на вашем рачунару. Подразумевано је искључено; одаберите га приликом инсталације и морате потврдити да имате дозволу за клонирање референтног гласа.</p></div></details>
-        <details><summary>По чему се ово разликује од директног позивања Whisper API-ја?</summary><div class="faq-a"><p>Подразумевано покреће модел локално путем faster-whisper-а, тако да нема трошкова за API по минуту и ниједан аудио-запис не напушта ваш рачунар — осим ако изричито не одаберете један од два позадинска система у облаку.</p></div></details>
+        <details><summary>По чему се ово разликује од директног позивања Whisper API-ја?</summary><div class="faq-a"><p>Подразумевано покреће модел локално путем faster-whisper-а, тако да нема трошкова за API по минуту и ниједан аудио-запис не напушта ваш рачунар — осим ако изричито не одаберете позадински систем у облаку.</p></div></details>
         <details><summary>Може ли више људи на истој мрежи да користи апликацију без инсталирања на сваком рачунару?</summary><div class="faq-a"><p>Да — „Приступ са телефона“ претвара овај рачунар у страницу за транскрипцију коју други уређаји на мрежи могу користити.</p></div></details>
         <details><summary>Може ли да претвори видео линк у видео са титловима?</summary><div class="faq-a"><p>Да. На картици „Преузми“ отворите „<b>Више опција</b>“ и означите „<b>Направи видео са титловима</b>“: апликација преузима видео, транскрибује га помоћу Whisper-а и уграђује титлове помоћу ffmpeg-а, стварајући датотеку названу по видеу са <code>-subbed.mp4</code>. Преузети видео и транскрипт се чувају, а постојећа <code>-subbed.mp4</code> се никада не замењује.</p></div></details>
         <details><summary>Шта блокира „Рад ван мреже“?</summary><div class="faq-a"><p>Опција <b>Датотека → Рад ван мреже</b> блокира функције које користе интернет и аутоматске провере. Да бисте то потврдили, изаберите <em>Провери офлајн сада</em>. Дељење у локалној мрежи може да остане укључено. Када сте на мрежи, апликација са свим функцијама подразумевано проверава и подешавања и ажурирања и шаље статистику коришћења (Помоћ → Статистика коришћења). Издање из продавнице Microsoft Store не обавља сопствене провере подешавања ни ажурирања. Закључно са верзијом 2.6.0 шаље статистику коришћења само ако је укључите. Од верзије 2.7.0 статистика је укључена од самог почетка, а ако сте је већ искључили, остаје искључена.</p></div></details>

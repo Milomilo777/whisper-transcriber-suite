@@ -272,7 +272,7 @@
         <div><a href="#voice">Valfria röstverktyg</a></div>
         <div><a href="#comfort">Vardagsverktyg</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Appens utveckling</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Appens utveckling</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">”Endast i fullversionen” betyder att funktionen saknas i <a href="/store/#editions">Microsoft Store-versionen</a>.</p>
     <p class="film-note">Engelska videor med undertexter. YouTube laddas när du trycker på spela upp.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Kontrollera undertexternas kvalitet</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Justera radbrytningar i undertexter</a></li>
     <li><a href="#translate-subtitles">Översätt undertexter</a></li>
+    <li><a href="#translate-subtitles-offline">Översätt undertexter offline</a> <small>Endast i fullversionen</small></li>
     <li><a href="#fix-the-timing">Rätta till när undertexterna visas</a></li>
+    <li><a href="#time-a-script">Tidsätt ett manus</a> <small>Endast i fullversionen</small></li>
     <li>Bränn in undertexter i en kopia av videon.</li>
     <li>Exportera till SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX eller PDF.</li>
     <li>Exportera för oTranscribe, ELAN, InqScribe eller Express Scribe.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Se varför en rad är markerad.</a></li>
     <li>Se på färgen hur säker modellen är på varje ord.</li>
     <li><a href="#correct-by-ear">Rätta efter gehör</a></li>
+    <li><a href="#check-for-missing-words">Sök efter saknade ord</a> <small>Endast i fullversionen</small></li>
     <li>Sök och ersätt text.</li>
     <li>Ta bort utfyllnadsord.</li>
+    <li><a href="#make-a-rough-cut">Gör en grovklippning</a> <small>Endast i fullversionen</small></li>
     <li>Korrigera tidsstämplar.</li>
     <li>Dela eller slå ihop undertextblock.</li>
     <li>Öppna undertexter i Subtitle Edit (valfritt, Windows). <small>Endast i fullversionen</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Identifiera talare offline i inspelningar.</li>
     <li>Identifiera antalet talare automatiskt eller ange 2 till 10.</li>
+    <li><a href="#recognize-returning-speakers">Känn igen återkommande talare</a></li>
     <li>Byt namn på en talare i hela transkriptionen.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Texta mikrofonljud i realtid.</li>
     <li>Texta datorns ljud på Windows.</li>
     <li><a href="#show-on-phones">Visa på telefoner</a></li>
+    <li><a href="#dictate-into-other-programs">Diktera i andra program</a> <small>Endast i fullversionen</small></li>
     <li>Välj en separat modell för realtid.</li>
     <li>Spara texten eller behåll ljudet som WAV.</li>
     <li><a href="#interrupted-recordings">Återställ avbrutna inspelningar</a></li>
@@ -362,6 +368,7 @@
   <h2>Hitta och dela</h2>
   <ul>
     <li>Sök i sparade transkriptioner.</li>
+    <li><a href="#search-your-recordings">Sök i dina inspelningar</a> <small>Endast i fullversionen</small></li>
     <li>Hoppa till automatiskt skapade kapitel.</li>
     <li><a href="#read-and-export-paragraphs">Läs och exportera stycken</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Dela en transkription som en webbsida</a></li>
@@ -401,6 +408,7 @@
     <li>Kör faster-whisper på CPU.</li>
     <li>Använd CUDA på NVIDIA-GPU:er eller MLX på Apple silicon. <small>Endast i fullversionen</small></li>
     <li>Prova tillvalen whisper.cpp eller Parakeet utanför den paketerade Mac-appen. <small>Endast i fullversionen</small></li>
+    <li><a href="#kirinki">Kirinki för nio språk</a> <small>Endast i fullversionen</small></li>
     <li><a href="#tinyasr">TinyASR för 63 språk</a></li>
     <li><a href="/sv/try/">Prova TinyASR i webbläsaren</a>: tal till text på 63 språk, en nedladdning på 33 till 42 MB, inget att installera.</li>
     <li>Finjustera ordens tidsstämplar (valfritt, på Windows eller vid körning från källkod). <small>Endast i fullversionen</small></li>
@@ -412,7 +420,7 @@
     <li>Arbeta offline när modellen är klar att använda.</li>
     <li>Kontrollera nätverksaktiviteten.</li>
     <li>Stäng av användningsstatistiken (redan avstängd i Microsoft Store-utgåvan till och med version 2.6).</li>
-    <li>Ljud laddas upp om du väljer att transkribera med Gemini eller Google Cloud. <small>Endast i fullversionen</small></li>
+    <li>Ljud laddas upp om du väljer att transkribera med Gemini, Google Cloud eller ElevenLabs. <small>Endast i fullversionen</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Endast i fullversionen</small>
   <ul>
     <li>Skicka filer via en länk i en QR-kod på ett betrott Wi-Fi-nätverk.</li>
+    <li><a href="#use-a-faster-computer-at-home">Använd en snabbare dator hemma</a></li>
     <li>Aktivera lösenordsskydd eller HTTPS.</li>
     <li>Använd API:et för jobbhantering eller ett OpenAI-kompatibelt gränssnitt för transkribering.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transkribera med en AI-assistent</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Appens utveckling</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Vad är nytt i 2.9? <span class="h2-soft">Tala, sök och översätt offline.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">Vi har rättat 13 fel.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Diktera i andra program</h3>
+            <p>I Windows håller du ned F9 och talar. Texten visas vid markören. Det fungerar offline.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Snabbare på Apple silicon</h3>
+            <p>Appen använder nu Mac-datorns GPU. På en M2 Pro behövde Turbo ungefär 15 sekunder för 4 minuters tal. Processorn behövde ungefär 2 minuter.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Översätt undertexter offline</h3>
+            <p>TinyTranslate, en liten modell från Telegram, gör ett första översättningsutkast för de tomma raderna. Du kontrollerar och redigerar dem.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki för nio språk</h3>
+            <p>En liten offlinemodell från Feanor Labs för engelska, spanska, franska, tyska, italienska, portugisiska, polska, japanska och koreanska. En enda nedladdning på 133 MB räcker för alla.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Sök i dina inspelningar</h3>
+            <p>Hitta ett talat ord i en hel mapp och öppna inspelningen vid den raden.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Använd en snabbare dator hemma</h3>
+            <p>Parkoppla två datorer en gång och låt den snabbare göra jobbet i ditt hemnätverk.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Tidsätt ett manus</h3>
+            <p>Gör om en text du redan har till undertexter som passar inspelningen.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Gör en grovklippning</h3>
+            <p>Uteslut ord, utfyllnadsord eller långa pauser och spara en ny inspelning. Originalet förblir som det är.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Känn igen återkommande talare</h3>
+            <p>Appen föreslår namn som den känner till från ditt projekt. Du bekräftar dem.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Sök efter saknade ord</h3>
+            <p>Appen lyssnar igen på tal som saknar text. Spela upp varje förslag innan du godkänner det.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Vad är nytt i 2.8? <span class="h2-soft">Läs, rätta och dela medan transkriberingen pågår.</span></h2>
+          <h2 id="previous-release-title">Vad är nytt i 2.8? <span class="h2-soft">Läs, rätta och dela medan transkriberingen pågår.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Vi har rättat över 300 fel.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Följ texten</h3>
             <p>Kopiera de första raderna medan appen transkriberar resten. Klicka på <b>Följ texten</b> medan appen arbetar.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Rätta efter gehör</h3>
             <p>Spela upp en rad igen, rätta orden och gå vidare med tangentbordet. Om appen kraschar kan du återställa dina sparade rättningar.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Visa på telefoner</h3>
             <p>På fliken <b>Live</b> kan du låta andra skanna en QR-kod och följa undertexterna. Alla som har länken kan läsa dem, så använd ett Wi-Fi-nätverk du litar på.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Vad är nytt i 2.7? <span class="h2-soft">Enklare flikar och mer hjälp med ditt språk.</span></h2>
+          <h2>Vad är nytt i 2.7? <span class="h2-soft">Enklare flikar och mer hjälp med ditt språk.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

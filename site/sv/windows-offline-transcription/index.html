@@ -124,7 +124,7 @@
           "name": "Behöver jag ett grafikkort från NVIDIA för att köra Whisper på Windows?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nej. Alla lokala Whisper-modeller fungerar på en 64-bitars CPU (faster-whisper använder int8 som standard). CUDA-acceleration är valfri och kräver en kompatibel NVIDIA-GPU. Med grafik från AMD eller Intel använder appen CPU:n."
+            "text": "Nej. Alla lokala Whisper-modeller fungerar på en 64-bitars CPU (faster-whisper använder int8 som standard). CUDA-acceleration är valfri och kräver en kompatibel NVIDIA-GPU. Med grafik från AMD eller Intel använder appen CPU:n, om du inte slår på det experimentella grafikalternativet med whisper.cpp."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Behöver jag ett grafikkort från NVIDIA för att köra Whisper på Windows?</h3>
-        <div class="faq-a"><p>Nej. Alla lokala Whisper-modeller fungerar på en 64-bitars CPU (faster-whisper använder int8 som standard). CUDA-acceleration är valfri och kräver en kompatibel NVIDIA-GPU. Med grafik från AMD eller Intel använder appen CPU:n.</p></div>
+        <div class="faq-a"><p>Nej. Alla lokala Whisper-modeller fungerar på en 64-bitars CPU (faster-whisper använder int8 som standard). CUDA-acceleration är valfri och kräver en kompatibel NVIDIA-GPU. Med grafik från AMD eller Intel använder appen CPU:n, om du inte slår på det experimentella grafikalternativet med whisper.cpp.</p></div>
       </article>
       <article class="qa">
         <h3>Hur mycket diskutrymme behöver Windows-appen och modellerna?</h3>

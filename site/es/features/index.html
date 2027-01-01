@@ -272,7 +272,7 @@
         <div><a href="#voice">Herramientas de voz opcionales</a></div>
         <div><a href="#comfort">Herramientas de uso diario</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Cómo ha evolucionado</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Cómo ha evolucionado</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">«Solo en la aplicación completa» indica que la función no está disponible en la <a href="/store/#editions">edición de Microsoft Store</a>.</p>
     <p class="film-note">Vídeos en inglés con subtítulos. YouTube se carga al pulsar «Reproducir».</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Revisa la calidad de los subtítulos</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ajusta los saltos de línea de los subtítulos</a></li>
     <li><a href="#translate-subtitles">Traducir subtítulos</a></li>
+    <li><a href="#translate-subtitles-offline">Traducir subtítulos sin conexión</a> <small>Solo en la aplicación completa</small></li>
     <li><a href="#fix-the-timing">Ajusta cuándo aparecen los subtítulos</a></li>
+    <li><a href="#time-a-script">Sincronizar un guion</a> <small>Solo en la aplicación completa</small></li>
     <li>Incrusta subtítulos en una copia del vídeo.</li>
     <li>Exporta a SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX o PDF.</li>
     <li>Exporta en formatos de oTranscribe, ELAN, InqScribe o Express Scribe.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Consulta por qué se ha marcado una línea.</a></li>
     <li>Consulta por colores la confianza del modelo en cada palabra.</li>
     <li><a href="#correct-by-ear">Corregir de oído</a></li>
+    <li><a href="#check-for-missing-words">Buscar palabras que faltan</a> <small>Solo en la aplicación completa</small></li>
     <li>Busca y reemplaza texto.</li>
     <li>Elimina muletillas.</li>
+    <li><a href="#make-a-rough-cut">Hacer un primer montaje</a> <small>Solo en la aplicación completa</small></li>
     <li>Corrige las marcas de tiempo.</li>
     <li>Divide o une bloques de subtítulos.</li>
     <li>Abre subtítulos en Subtitle Edit (opcional, Windows). <small>Solo en la aplicación completa</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Identifica sin conexión a los hablantes de tus grabaciones.</li>
     <li>Detecta cuántos hablantes hay o indica un número del 2 al 10.</li>
+    <li><a href="#recognize-returning-speakers">Reconocer voces que se repiten</a></li>
     <li>Cambia el nombre de un hablante en toda la transcripción.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Subtitula el audio del micrófono en directo.</li>
     <li>Subtitula el audio del ordenador en Windows.</li>
     <li><a href="#show-on-phones">Mostrar en móviles</a></li>
+    <li><a href="#dictate-into-other-programs">Dictar en otros programas</a> <small>Solo en la aplicación completa</small></li>
     <li>Elige un modelo aparte para el directo.</li>
     <li>Guarda el texto o conserva el audio WAV.</li>
     <li><a href="#interrupted-recordings">Recupera grabaciones interrumpidas</a></li>
@@ -362,6 +368,7 @@
   <h2>Buscar y compartir</h2>
   <ul>
     <li>Busca en las transcripciones guardadas.</li>
+    <li><a href="#search-your-recordings">Buscar en tus grabaciones</a> <small>Solo en la aplicación completa</small></li>
     <li>Salta a capítulos automáticos.</li>
     <li><a href="#read-and-export-paragraphs">Lee y exporta párrafos</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Comparte una transcripción como una sola página web</a></li>
@@ -401,6 +408,7 @@
     <li>Ejecuta faster-whisper en la CPU.</li>
     <li>Usa CUDA en GPU NVIDIA o MLX en Apple silicon. <small>Solo en la aplicación completa</small></li>
     <li>Prueba los motores opcionales whisper.cpp o Parakeet fuera de la versión empaquetada para Mac. <small>Solo en la aplicación completa</small></li>
+    <li><a href="#kirinki">Kirinki para nueve idiomas</a> <small>Solo en la aplicación completa</small></li>
     <li><a href="#tinyasr">TinyASR para 63 idiomas</a></li>
     <li><a href="/es/try/">Prueba TinyASR en tu navegador</a>: de voz a texto en 63 idiomas, una descarga de 33 a 42 MB y nada que instalar.</li>
     <li>Afina las marcas de tiempo por palabra (opcional, en Windows o al ejecutar desde el código fuente). <small>Solo en la aplicación completa</small></li>
@@ -412,7 +420,7 @@
     <li>Funciona sin conexión tras configurar el modelo.</li>
     <li>Comprueba la actividad de red.</li>
     <li>Desactiva las estadísticas de uso (ya desactivadas en la edición de Microsoft Store hasta la versión 2.6).</li>
-    <li>La transcripción opcional con Gemini o Google Cloud sube el audio. <small>Solo en la aplicación completa</small></li>
+    <li>La transcripción opcional con Gemini, Google Cloud o ElevenLabs sube el audio. <small>Solo en la aplicación completa</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Solo en la aplicación completa</small>
   <ul>
     <li>Envía archivos con un enlace por código QR en una red Wi-Fi de confianza.</li>
+    <li><a href="#use-a-faster-computer-at-home">Usar un ordenador más rápido en casa</a></li>
     <li>Activa la protección con contraseña o HTTPS.</li>
     <li>Usa la API de tareas o la transcripción compatible con OpenAI.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transcribe con un asistente de IA</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Cómo ha evolucionado</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">¿Qué hay de nuevo en la versión 2.9? <span class="h2-soft">Habla, busca y traduce sin conexión.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">13 fallos corregidos.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Dictar en otros programas</h3>
+            <p>En Windows, mantén pulsada F9 y habla. El texto aparece donde está el cursor. Funciona sin conexión.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Más rápido en Apple silicon</h3>
+            <p>La aplicación ahora usa la GPU del Mac. En un M2 Pro, Turbo necesitó unos 15 segundos para 4 minutos de voz. El procesador tardó unos 2 minutos.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Traducir subtítulos sin conexión</h3>
+            <p>TinyTranslate, un pequeño modelo de Telegram, hace una primera traducción de las líneas vacías. Tú la revisas y la corriges.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki para nueve idiomas</h3>
+            <p>Un pequeño modelo sin conexión de Feanor Labs para inglés, español, francés, alemán, italiano, portugués, polaco, japonés y coreano. Una sola descarga de 133 MB sirve para todos.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Buscar en tus grabaciones</h3>
+            <p>Encuentra en toda una carpeta una palabra dicha y abre la grabación en esa línea.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Usar un ordenador más rápido en casa</h3>
+            <p>Vincula dos ordenadores una sola vez y deja que el más rápido haga el trabajo en tu red doméstica.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Sincronizar un guion</h3>
+            <p>Convierte un texto que ya tienes en subtítulos sincronizados con la grabación.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Hacer un primer montaje</h3>
+            <p>Quita palabras, muletillas o pausas largas y guarda una grabación nueva. La original queda como está.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Reconocer voces que se repiten</h3>
+            <p>La aplicación sugiere nombres que conoce por tu proyecto. Tú los confirmas.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Buscar palabras que faltan</h3>
+            <p>La aplicación vuelve a escuchar las partes habladas que no tienen texto. Escucha cada sugerencia antes de aceptarla.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">¿Qué hay de nuevo en la versión 2.8? <span class="h2-soft">Lee, corrige y comparte mientras se hace la transcripción.</span></h2>
+          <h2 id="previous-release-title">¿Qué hay de nuevo en la versión 2.8? <span class="h2-soft">Lee, corrige y comparte mientras se hace la transcripción.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Más de 300 fallos corregidos.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Seguir texto</h3>
             <p>Copia las primeras líneas mientras la aplicación transcribe el resto. Haz clic en <b>Seguir texto</b> durante la transcripción.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Corregir de oído</h3>
             <p>Vuelve a escuchar una línea, corrige las palabras y pasa a la siguiente con el teclado. Si la aplicación se cierra de golpe, puedes recuperar las correcciones guardadas.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Mostrar en móviles</h3>
             <p>En la pestaña <b>En directo</b>, otras personas pueden escanear un código QR y seguir los subtítulos. Cualquiera que tenga el enlace puede leerlos, así que usa una red Wi-Fi de confianza.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">¿Qué hay de nuevo en la versión 2.7? <span class="h2-soft">Pestañas más sencillas y más ayuda con tu idioma.</span></h2>
+          <h2>¿Qué hay de nuevo en la versión 2.7? <span class="h2-soft">Pestañas más sencillas y más ayuda con tu idioma.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

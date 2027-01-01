@@ -124,7 +124,7 @@
           "name": "Potrebujem na spustenie Whisper vo Windows grafickú kartu NVIDIA?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nie. Všetky lokálne modely Whisper fungujú na 64-bitovom CPU (faster-whisper predvolene používa int8). Zrýchlenie pomocou CUDA je voliteľné a vyžaduje kompatibilný GPU od NVIDIA. Pri grafických kartách AMD alebo Intel aplikácia používa CPU."
+            "text": "Nie. Všetky lokálne modely Whisper fungujú na 64-bitovom CPU (faster-whisper predvolene používa int8). Zrýchlenie pomocou CUDA je voliteľné a vyžaduje kompatibilný GPU od NVIDIA. Pri grafických kartách AMD alebo Intel aplikácia používa CPU, pokiaľ nezapnete experimentálnu podporu grafických kariet cez whisper.cpp."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Potrebujem na spustenie Whisper vo Windows grafickú kartu NVIDIA?</h3>
-        <div class="faq-a"><p>Nie. Všetky lokálne modely Whisper fungujú na 64-bitovom CPU (faster-whisper predvolene používa int8). Zrýchlenie pomocou CUDA je voliteľné a vyžaduje kompatibilný GPU od NVIDIA. Pri grafických kartách AMD alebo Intel aplikácia používa CPU.</p></div>
+        <div class="faq-a"><p>Nie. Všetky lokálne modely Whisper fungujú na 64-bitovom CPU (faster-whisper predvolene používa int8). Zrýchlenie pomocou CUDA je voliteľné a vyžaduje kompatibilný GPU od NVIDIA. Pri grafických kartách AMD alebo Intel aplikácia používa CPU, pokiaľ nezapnete experimentálnu podporu grafických kariet cez whisper.cpp.</p></div>
       </article>
       <article class="qa">
         <h3>Koľko miesta na disku potrebuje aplikácia pre Windows a jej modely?</h3>

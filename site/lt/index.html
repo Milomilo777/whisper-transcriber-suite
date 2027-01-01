@@ -131,13 +131,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Darbalaukio programa, paleidžianti OpenAI Whisper modelį vietoje per faster-whisper, whisper.cpp arba NVIDIA Parakeet. Transkribuoja garso ir vaizdo įrašus į SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ir PDF. Jūsų garso įrašai lieka jūsų kompiuteryje ir nereikia jokios paskyros.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Diktuoti į kitas programas",
+        "Greičiau su „Apple silicon“",
+        "Versti subtitrus be interneto",
+        "„Kirinki“ devynioms kalboms",
+        "Ieškoti savo įrašuose",
+        "Naudoti greitesnį namų kompiuterį",
+        "Nustatyti scenarijaus laiką",
+        "Sukurti pirminį montažą",
+        "Atpažinti jau girdėtus kalbėtojus",
         "Sekti tekstą",
         "Taisyti iš klausos",
         "TinyASR 63 kalboms",
@@ -178,7 +187,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -313,6 +322,14 @@
     },
     {
       "@type": "Question",
+      "name": "Ar galiu diktuoti į kitas programas?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Taip, sistemoje „Windows“. Kortelėje „Tiesiogiai“ įjunkite „Laikyti ir diktuoti“, laikykite nuspaudę F9 ir kalbėkite. Tekstas atsiras ties žymekliu, interneto nereikia."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Ar ji gali atsisiųsti ir transkribuoti internetinius vaizdo įrašus, pvz., iš YouTube?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -340,7 +357,7 @@
       "name": "Kuo tai skiriasi nuo tiesioginio Whisper API iškvietimo?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Pagal numatytuosius nustatymus modelis vykdomas vietiškai per faster-whisper, todėl nėra jokio minutinio API mokesčio ir joks garsas nepalieka jūsų kompiuterio — nebent patys aiškiai pasirinktumėte vieną iš dviejų debesijos posistemių."
+        "text": "Pagal numatytuosius nustatymus modelis vykdomas vietiškai per faster-whisper, todėl nėra jokio minutinio API mokesčio ir joks garsas nepalieka jūsų kompiuterio — nebent patys aiškiai pasirinktumėte debesijos posistemį."
       }
     },
     {
@@ -582,15 +599,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Nemokama ir atvirojo kodo · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Nemokama ir atvirojo kodo · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Nemokama transkripcija</span></span> <span class="line"><span class="headline">su „Whisper“ be interneto</span></span> <span class="line"><span class="headline grad-text">jūsų kompiuteryje</span></span>
         </h1>
         <p class="hero-lede">Paverskite garso ir vaizdo įrašus tekstu ir SRT subtitrais „Windows“, „macOS“ arba „Linux“ sistemose. Transkribuojant savo kompiuteryje nereikia paskyros, o garsas niekur neįkeliamas.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Atsisiųsti „Windows“ versiją</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Peržiūrėti pavyzdį</a> <a class="try-link" href="/lt/try/">Išbandyti naršyklėje</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Atsisiųsti „Windows“ versiją</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Peržiūrėti pavyzdį</a> <a class="try-link" href="/lt/try/">Išbandyti naršyklėje</a>
         </div>
-        <p class="installer-note" data-installer-note>Diegimo programa <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · kalbos atpažinimo modelis atsisiunčiamas vieną kartą, pradėjus naudoti</p>
+        <p class="installer-note" data-installer-note>Diegimo programa <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · kalbos atpažinimo modelis atsisiunčiamas vieną kartą, pradėjus naudoti</p>
         <ul class="proof" aria-label="Trumpai">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>„Microsoft Store“ versiją sertifikavo „Microsoft“. Ji turi mažiau funkcijų nei pilnoji versija.</span></li>
           <li>Atsisiuntimų: <strong data-auto="downloads">29,800+</strong></li>
@@ -829,6 +846,7 @@
       <div><a class="history-target" id="new-title" href="/lt/features/#new-title">Visos funkcijos</a></div>
       <div><a class="history-target" id="previous-release-title" href="/lt/features/#previous-release-title">Visos funkcijos</a></div>
       <div><a class="history-target" id="release-history-title" href="/lt/features/#release-history-title">Visos funkcijos</a></div>
+      <div><a class="history-target" id="v2-9" href="/lt/features/#v2-9">Visos funkcijos</a></div>
       <div><a class="history-target" id="v2-8" href="/lt/features/#v2-8">Visos funkcijos</a></div>
       <div><a class="history-target" id="v2-7" href="/lt/features/#v2-7">Visos funkcijos</a></div>
       <div><a class="history-target" id="v2-6" href="/lt/features/#v2-6">Visos funkcijos</a></div>
@@ -883,7 +901,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Atsisiųsti <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Atsisiųsti <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Pakete yra viskas, ko reikia programai. Pirmą kartą naudojant atsisiunčiamas tik kalbos atpažinimo modelis.</p>
       </header>
 
@@ -891,16 +909,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Rekomenduojama jums</span></p>
           <h3>Diegimo programa <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Prideda nuorodą meniu „Pradžia“ ir atnaujina programą esamame aplanke. Diegimo programa neturi skaitmeninio parašo, todėl „Windows SmartScreen“ gali parodyti įspėjimą. Norėdami tęsti, spustelėkite „Daugiau informacijos“, tada „Vis tiek vykdyti“.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Atsisiųsti diegimo programą</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Atsisiųsti diegimo programą</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows nešiojamoji versija</p>
           <h3>Nešiojamoji versija <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Išskleiskite ir paleiskite. Diegti nereikia, administratoriaus teisių nereikia, veikia iš USB atmintinės. Ši versija taip pat neturi skaitmeninio parašo.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Atsisiųsti ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Atsisiųsti ZIP</a>
         </article>
         <p class="usage-note">Pilnoji versija pagal numatytąsias nuostatas siunčia naudojimo statistiką. Joje niekada nėra garso ar transkripcijų. Ją išjunkite per „Žinynas → Naudojimo statistika“.</p>
         <div class="store-edition">
@@ -917,18 +935,18 @@
           </div>
           <p>Komanda atsisiunčia programą iš „GitHub Releases“, nukopijuoja į aplanką „Programos“ ir paleidžia. <a href="/install-mac.sh">Peržiūrėti diegimo scenarijaus kodą</a>. Naujesnės „macOS“ versijos gali parodyti įspėjimą įklijavus komandą į terminalą.</p>
           <h3>Disko atvaizdis <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">„Apple“ šios programos versijos nepatikrino ir nepatvirtino, todėl įdiegus iš disko atvaizdžio „macOS“ blokuoja pirmąjį paleidimą.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Kaip paleisti programą „Mac“</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux ir pirminis kodas <span class="dl-badge" data-rec-badge hidden>Rekomenduojama jums</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">x86_64 kompiuteriams su glibc 2.35 ar naujesne versija, pavyzdžiui, Ubuntu 22.04. Veikia procesoriuje. Spustelėkite failą dešiniuoju pelės mygtuku, atverkite „Savybės“, leiskite vykdyti jį kaip programą ir atverkite.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">„Linux“ vadovas ir kas išbandyta</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Atsisiųsti AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Atsisiųsti AppImage</a>
           <h3>Kompiliuoti iš pirminio kodo</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -975,7 +993,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Kaina, licencija</th><td>Nemokama, BSD-3-Clause</td><td>Nemokama, MIT</td><td>Nemokama, MIT</td><td>Nemokama, MIT</td></tr>
             <tr><th scope="row">Atsisiuntimai</th><td>Windows diegimo programa ir nešiojamasis ZIP, macOS (Apple silicon, Intel); Linux su AppImage arba iš pirminio kodo</td><td>Windows: diegimo programa ir ZIP · macOS · Linux</td><td>Windows: diegimo programa · macOS · Linux</td><td>Windows: diegimo programa · macOS · Linux</td></tr>
-            <tr><th scope="row">GPU spartinimas</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">GPU spartinimas</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Kalbėtojų etiketės</th><td>Taip</td><td>Priklauso nuo atpažinimo modulio</td><td>Taip</td><td>Taip</td></tr>
             <tr><th scope="row">„YouTube“ šaltinis</th><td>Atsisiųsti ir transkribuoti</td><td>Leisti iš URL</td><td>Transkribuoti iš URL</td><td>Transkribuoti iš URL</td></tr>
             <tr><th scope="row">Eksporto formatai</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1008,10 +1026,11 @@ python gui.py</code></pre>
         <details><summary>Kokius transkripcijos formatus ji gali sukurti?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ir PDF, taip pat oTranscribe, ELAN, InqScribe bei Express Scribe.</p></div></details>
         <details><summary>Ar ji gali nurodyti, kas kalba?</summary><div class="faq-a"><p>Taip. Pažymėkite „Atpažinti kalbėtojus“, kad programa atskirtų ir pažymėtų kalbėtojus (diarizacija). Taip pat galima pridėti žodžių laiko žymas ir iškirpti pasirinktą įrašo atkarpą.</p></div></details>
         <details><summary>Ar ji gali transkribuoti tiesioginį mikrofono ar sistemos garsą?</summary><div class="faq-a"><p>Taip, skirtuke „Tiesiogiai“ — mikrofono garsas, sistemos garsas arba, Windows sistemoje, abu kartu, transkribuojami realiuoju laiku.</p></div></details>
+        <details><summary>Ar galiu diktuoti į kitas programas?</summary><div class="faq-a"><p>Taip, sistemoje „Windows“. Kortelėje „Tiesiogiai“ įjunkite „Laikyti ir diktuoti“, laikykite nuspaudę F9 ir kalbėkite. Tekstas atsiras ties žymekliu, interneto nereikia.</p></div></details>
         <details><summary>Ar ji gali atsisiųsti ir transkribuoti internetinius vaizdo įrašus, pvz., iš YouTube?</summary><div class="faq-a"><p>Taip, iš bet kurios svetainės, kurią palaiko yt-dlp, su pasirinktiniu transkribavimo baigus atsisiuntimą žingsniu.</p></div></details>
         <details><summary>Ar ji gali apibendrinti transkripciją, išskirti veiksmų punktus arba atsakyti į klausimus apie ją?</summary><div class="faq-a"><p>Taip, per pasirinktinį skirtuką „DI įrankiai“ transkripcijos peržiūros priemonėje: apibendrinimas, veiksmų punktai, klausimo pateikimas ir segmentų vertimas, sukuriantis dvikalbį SRT. Pagal numatytuosius nustatymus ši funkcija yra išjungta.</p></div></details>
         <details><summary>Ar ji gali klonuoti balsą ir priversti jį ištarti naują tekstą?</summary><div class="faq-a"><p>Taip, per pasirinktinį skirtuką „Balsas“, naudojant OmniVoice (Apache-2.0) tik jūsų kompiuteryje. Pagal numatytuosius nustatymus ši funkcija išjungta; ją galima pasirinkti diegimo metu, be to, privalote patvirtinti, kad turite leidimą klonuoti pavyzdinį balsą.</p></div></details>
-        <details><summary>Kuo tai skiriasi nuo tiesioginio Whisper API iškvietimo?</summary><div class="faq-a"><p>Pagal numatytuosius nustatymus modelis vykdomas vietiškai per faster-whisper, todėl nėra jokio minutinio API mokesčio ir joks garsas nepalieka jūsų kompiuterio — nebent patys aiškiai pasirinktumėte vieną iš dviejų debesijos posistemių.</p></div></details>
+        <details><summary>Kuo tai skiriasi nuo tiesioginio Whisper API iškvietimo?</summary><div class="faq-a"><p>Pagal numatytuosius nustatymus modelis vykdomas vietiškai per faster-whisper, todėl nėra jokio minutinio API mokesčio ir joks garsas nepalieka jūsų kompiuterio — nebent patys aiškiai pasirinktumėte debesijos posistemį.</p></div></details>
         <details><summary>Ar keli žmonės tame pačiame tinkle gali ja naudotis neįdiegdami jos kiekviename kompiuteryje?</summary><div class="faq-a"><p>Taip — „Prieiga iš telefono“ paverčia šį kompiuterį transkripcijos puslapiu, kuriuo gali naudotis kiti tinkle esantys įrenginiai.</p></div></details>
         <details><summary>Ar programa gali paversti vaizdo įrašo nuorodą vaizdo įrašu su subtitrais?</summary><div class="faq-a"><p>Taip. Skirtuke „Atsisiųsti“ atidarykite „<b>Daugiau parinkčių</b>“ ir pažymėkite „<b>Sukurti vaizdo įrašą su subtitrais</b>“: programa atsisiunčia vaizdo įrašą, transkribuoja jį naudodama Whisper ir įdegina subtitrus į vaizdą su ffmpeg. Sukurtas failas pavadinamas pagal vaizdo įrašą, o jo pavadinimo gale yra <code>-subbed.mp4</code>. Atsisiųstas failas ir transkripcija yra išsaugomi, o esamas <code>-subbed.mp4</code> niekada neperrašomas.</p></div></details>
         <details><summary>Ką blokuoja „Dirbti neprisijungus“?</summary><div class="faq-a"><p>Pasirinkus <b>Failas → Dirbti neprisijungus</b>, blokuojamos internetinės funkcijos ir automatinės patikros. Norėdami įsitikinti, pasirinkite <em>Patikrinti neprisijungus dabar</em>. Bendrinimas vietiniame tinkle gali likti įjungtas. Kai yra interneto ryšys, visas funkcijas turinti programa pagal numatytąsias nuostatas taip pat tikrina nuostatas bei naujinius ir siunčia naudojimo statistiką (Žinynas → Naudojimo statistika). Microsoft Store leidimas pats netikrina nuostatų ar naujinių. Iki 2.6.0 versijos imtinai jis siunčia naudojimo statistiką tik jei ją įjungiate. Nuo 2.7.0 versijos statistika įjungta nuo pat pradžių, o jei ją jau buvote išjungę, ji lieka išjungta.</p></div></details>

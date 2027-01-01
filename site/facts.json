@@ -27,19 +27,19 @@
   },
   "files": {
     "installer": {
-      "bytes": 254258256
+      "bytes": 255442275
     },
     "portable": {
-      "bytes": 379529374
+      "bytes": 381232338
     },
     "mac-arm64": {
-      "bytes": 296841370
+      "bytes": 421203055
     },
     "mac-x64": {
-      "bytes": 323910276
+      "bytes": 325544314
     },
     "linux-x86_64": {
-      "bytes": 417749496
+      "bytes": 419998200
     }
   },
   "license": "BSD-3-Clause",

@@ -295,8 +295,8 @@
 
       <h2>Informazioni utili</h2>
       <ul class="know">
-        <li><b>Un'etichetta per segmento.</b> A ogni segmento della trascrizione viene assegnato il parlante la cui voce rilevata presenta la maggiore sovrapposizione temporale. Se due persone parlano all'interno dello stesso segmento o si sovrappongono, l'intero segmento riceverà un'unica etichetta. Un segmento privo di parlato rilevato sovrapposto non ne riceverà alcuna.</li>
-        <li><b>Correggere una singola riga.</b> La ridenominazione modifica simultaneamente tutte le righe associate a quell'etichetta. Il visualizzatore non consente di modificare il parlante di una sola riga, pertanto per correggere singole righe dovrai intervenire manualmente nel file Word o di testo esportato.</li>
+        <li><b>Un'etichetta per segmento.</b> A ogni segmento della trascrizione viene assegnato il parlante la cui voce rilevata presenta la maggiore sovrapposizione temporale. Con i tempi delle singole parole, un segmento lungo viene diviso nel punto in cui cambia il parlante. Se più persone parlano una sull'altra, il segmento riceverà un'unica etichetta. Un segmento privo di parlato rilevato sovrapposto non ne riceverà alcuna.</li>
+        <li><b>Correggere una singola riga.</b> La ridenominazione modifica simultaneamente tutte le righe associate a quell'etichetta. Per modificare una sola riga, fai clic con il tasto destro sulla riga e scegli <b>Cambia chi parla in questa riga…</b>.</li>
         <li><b>Nomi generici.</b> Le etichette sono numerate; la numerazione è coerente all'interno dello stesso file, ma non tra file diversi.</li>
         <li><b>Se il conteggio sembra errato,</b> imposta <b>Parlanti</b> sul numero effettivo di persone invece di lasciarlo su Auto.</li>
         <li><b>Offline, senza account Hugging Face.</b> Viene eseguito direttamente sul tuo computer e richiede ulteriore tempo oltre a quello della trascrizione.</li>
@@ -305,7 +305,7 @@
 
       <h2>Domande frequenti</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Assegna i nomi ai parlanti per me?</h3><div class="faq-a"><p>Non in automatico. Le etichette indicano Speaker 00, Speaker 01 e così via. Usa l'opzione di rinomina nel visualizzatore della trascrizione per trasformarle in nomi.</p></div></article>
+        <article class="qa"><h3>Assegna i nomi ai parlanti per me?</h3><div class="faq-a"><p>Non nella prima registrazione. Le etichette indicano Speaker 00, Speaker 01 e così via. Rinominale nel visualizzatore della trascrizione. Per le registrazioni successive dello stesso progetto, l'app può suggerire i nomi delle voci che le hai permesso di ricordare. Sei tu a confermarli.</p></div></article>
         <article class="qa"><h3>Quanti parlanti riesce a distinguere?</h3><div class="faq-a"><p>Lascia <b>Parlanti</b> su <b>Auto</b> e deciderà l'app, oppure forza un numero da 2 a 10 quando lo conosci.</p></div></article>
         <article class="qa"><h3>Riesce a separare le persone che parlano contemporaneamente?</h3><div class="faq-a"><p>No. Le voci sovrapposte non vengono separate: un segmento riceve una sola etichetta, quella del parlante che ne copre la maggior parte. Controlla quei passaggi ascoltandoli.</p></div></article>
         <article class="qa"><h3>Quali esportazioni mostrano le etichette dei parlanti?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON e la pagina web condivisibile.</p></div></article>

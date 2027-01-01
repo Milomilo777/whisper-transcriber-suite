@@ -124,7 +124,7 @@
           "name": "NVIDIA videokártya kell a Whisper futtatásához Windows alatt?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nem. Minden helyi Whisper modell fut 64 bites CPU-n (a faster-whisper alapértelmezésben int8-at használ). A CUDA-gyorsítás opcionális, és kompatibilis NVIDIA GPU szükséges hozzá. AMD vagy Intel grafikus vezérlő esetén az alkalmazás a CPU-t használja."
+            "text": "Nem. Minden helyi Whisper modell fut 64 bites CPU-n (a faster-whisper alapértelmezésben int8-at használ). A CUDA-gyorsítás opcionális, és kompatibilis NVIDIA GPU szükséges hozzá. AMD vagy Intel grafikus vezérlő esetén az alkalmazás a CPU-t használja, hacsak be nem kapcsolod a kísérleti whisper.cpp grafikus lehetőséget."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>NVIDIA videokártya kell a Whisper futtatásához Windows alatt?</h3>
-        <div class="faq-a"><p>Nem. Minden helyi Whisper modell fut 64 bites CPU-n (a faster-whisper alapértelmezésben int8-at használ). A CUDA-gyorsítás opcionális, és kompatibilis NVIDIA GPU szükséges hozzá. AMD vagy Intel grafikus vezérlő esetén az alkalmazás a CPU-t használja.</p></div>
+        <div class="faq-a"><p>Nem. Minden helyi Whisper modell fut 64 bites CPU-n (a faster-whisper alapértelmezésben int8-at használ). A CUDA-gyorsítás opcionális, és kompatibilis NVIDIA GPU szükséges hozzá. AMD vagy Intel grafikus vezérlő esetén az alkalmazás a CPU-t használja, hacsak be nem kapcsolod a kísérleti whisper.cpp grafikus lehetőséget.</p></div>
       </article>
       <article class="qa">
         <h3>Mennyi lemezterület kell a Windows-alkalmazáshoz és a modellekhez?</h3>

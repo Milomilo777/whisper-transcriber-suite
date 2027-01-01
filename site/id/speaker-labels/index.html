@@ -295,8 +295,8 @@
 
       <h2>Perlu diketahui</h2>
       <ul class="know">
-        <li><b>Satu label per segmen.</b> Setiap segmen transkrip diberi pembicara yang ucapannya terdeteksi paling tumpang tindih dengannya. Jika dua orang berbicara di dalam satu segmen, atau menutupi satu sama lain, seluruh segmen itu memiliki satu label. Segmen tanpa ucapan terdeteksi yang tumpang tindih tidak akan diberi label.</li>
-        <li><b>Memperbaiki satu baris.</b> Mengganti nama mengubah setiap baris dengan label tersebut sekaligus. Penampil tidak memiliki cara untuk mengubah pembicara di satu baris, jadi perbaiki baris secara manual di berkas Word atau teks yang diekspor.</li>
+        <li><b>Satu label per segmen.</b> Setiap segmen transkrip diberi pembicara yang ucapannya terdeteksi paling tumpang tindih dengannya. Jika ada waktu per kata, segmen yang panjang dibagi di tempat pembicaranya berganti. Jika orang-orang berbicara bersamaan, segmen itu memiliki satu label. Segmen tanpa ucapan terdeteksi yang tumpang tindih tidak akan diberi label.</li>
+        <li><b>Memperbaiki satu baris.</b> Mengganti nama mengubah setiap baris dengan label tersebut sekaligus. Untuk mengubah satu baris saja, klik kanan baris itu dan pilih <b>Ganti pembicara di baris ini…</b>.</li>
         <li><b>Nama generik.</b> Label diberi nomor, dan nomornya stabil di dalam satu berkas tetapi tidak antar berkas.</li>
         <li><b>Jika jumlahnya terlihat salah,</b> atur <b>Pembicara</b> ke jumlah orang yang sebenarnya alih-alih membiarkannya di Auto.</li>
         <li><b>Luring, tanpa akun Hugging Face.</b> Berjalan di komputer Anda sendiri, dan membutuhkan waktu tambahan di samping transkripsi.</li>
@@ -305,7 +305,7 @@
 
       <h2>Pertanyaan</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Apakah aplikasi ini menamai pembicara untuk saya?</h3><div class="faq-a"><p>Tidak langsung jadi. Label terbaca Pembicara 00, Pembicara 01 dan seterusnya. Gunakan opsi ganti nama di penampil transkrip untuk mengubahnya menjadi nama.</p></div></article>
+        <article class="qa"><h3>Apakah aplikasi ini menamai pembicara untuk saya?</h3><div class="faq-a"><p>Tidak pada rekaman pertama. Label terbaca Pembicara 00, Pembicara 01 dan seterusnya. Ganti namanya di penampil transkrip. Untuk rekaman berikutnya dalam proyek yang sama, aplikasi dapat menyarankan nama dari suara yang Anda izinkan untuk diingat. Anda yang mengonfirmasinya.</p></div></article>
         <article class="qa"><h3>Berapa banyak pembicara yang dapat ia bedakan?</h3><div class="faq-a"><p>Biarkan <b>Pembicara</b> pada opsi <b>Otomatis</b> dan biarkan aplikasi menentukannya, atau paksa angka dari 2 hingga 10 jika Anda sudah tahu.</p></div></article>
         <article class="qa"><h3>Apakah ia dapat memisahkan orang yang berbicara pada saat bersamaan?</h3><div class="faq-a"><p>Tidak. Percakapan tumpang tindih tidak dipisah: sebuah segmen mendapat satu label, yaitu pembicara yang paling banyak berbicara di dalamnya. Periksa bagian tersebut dengan mendengarkan.</p></div></article>
         <article class="qa"><h3>Ekspor mana yang menampilkan label pembicara?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON dan halaman web yang dapat dibagikan.</p></div></article>

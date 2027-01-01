@@ -23,11 +23,11 @@ SITE_VERSION = "2.9.0"
 SITE_RELEASED = "2027-01-01"
 FEATURES = ["dictate-into-other-programs", "faster-on-apple-silicon", "translate-subtitles-offline"]
 SITE_SIZES = {
-    "size-installer": "242 MB",
-    "size-portable": "362 MB",
-    "size-mac-arm64": "283 MB",
-    "size-mac-x64": "309 MB",
-    "size-linux-x86_64": "398 MB",
+    "size-installer": "244 MB",
+    "size-portable": "364 MB",
+    "size-mac-arm64": "402 MB",
+    "size-mac-x64": "310 MB",
+    "size-linux-x86_64": "401 MB",
 }
 RELEASE = "https://github.com/Milomilo777/whisper-transcriber-suite/releases/"
 BADGES = "https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/"

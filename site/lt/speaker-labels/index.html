@@ -295,8 +295,8 @@
 
       <h2>Naudinga žinoti</h2>
       <ul class="know">
-        <li><b>Viena etiketė vienam segmentui.</b> Kiekvienam transkripcijos segmentui priskiriamas kalbėtojas, kurio aptikta kalba labiausiai su juo sutampa. Jei viename segmente kalba du žmonės arba jie kalba vienas per kitą, visas segmentas gauna vieną etiketę. Segmentas, su kuriuo nesutampa jokia aptikta kalba, negauna jokios etiketės.</li>
-        <li><b>Vienos eilutės taisymas.</b> Pervardijimas pakeičia iškart visas eilutes su ta etikete. Peržiūros priemonėje nėra galimybės pakeisti kalbėtojo vienoje eilutėje, todėl pavienes eilutes pataisykite rankiniu būdu eksportuotame „Word“ arba tekstiniame faile.</li>
+        <li><b>Viena etiketė vienam segmentui.</b> Kiekvienam transkripcijos segmentui priskiriamas kalbėtojas, kurio aptikta kalba labiausiai su juo sutampa. Kai žinomi žodžių laikai, ilgas segmentas padalijamas ten, kur keičiasi kalbėtojas. Jei žmonės kalba vienas per kitą, segmentas gauna vieną etiketę. Segmentas, su kuriuo nesutampa jokia aptikta kalba, negauna jokios etiketės.</li>
+        <li><b>Vienos eilutės taisymas.</b> Pervardijimas pakeičia iškart visas eilutes su ta etikete. Jei norite pakeisti tik vieną eilutę, spustelėkite ją dešiniuoju pelės mygtuku ir pasirinkite <b>Keisti eilutės kalbėtoją…</b>.</li>
         <li><b>Bendriniai pavadinimai.</b> Žymos yra sunumeruotos, o numeriai išlieka pastovūs vieno failo ribose, bet ne tarp skirtingų failų.</li>
         <li><b>Jei skaičius atrodo neteisingas,</b> parinktyje <b>Kalbėtojai</b> nurodykite tikrąjį žmonių skaičių, užuot palikę Auto.</li>
         <li><b>Neprisijungus, be Hugging Face paskyros.</b> Programa veikia jūsų pačių kompiuteryje ir papildomai užtrunka šalia transkribavimo.</li>
@@ -305,7 +305,7 @@
 
       <h2>Klausimai</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ar programa pati nurodo kalbėtojų vardus?</h3><div class="faq-a"><p>Iškart – ne. Etiketėse rodoma „Speaker 00“, „Speaker 01“ ir taip toliau. Transkripcijos peržiūros lange naudokite pervardijimo parinktį, kad pakeistumėte jas į vardus.</p></div></article>
+        <article class="qa"><h3>Ar programa pati nurodo kalbėtojų vardus?</h3><div class="faq-a"><p>Pirmajame įraše – ne. Etiketėse rodoma „Speaker 00“, „Speaker 01“ ir taip toliau. Pervardykite jas transkripcijos peržiūros lange. Vėlesniems to paties projekto įrašams programa gali pasiūlyti vardus balsų, kuriuos leidote jai įsiminti. Jūs juos patvirtinate.</p></div></article>
         <article class="qa"><h3>Kiek kalbėtojų programa gali atskirti?</h3><div class="faq-a"><p>Palikite <b>Kalbėtojai</b> ties <b>Automatinis</b>, ir programa nuspręs pati, arba nurodykite skaičių nuo 2 iki 10, jei jį žinote.</p></div></article>
         <article class="qa"><h3>Ar programa gali atskirti vienu metu kalbančius žmones?</h3><div class="faq-a"><p>Ne. Persidengianti kalba nėra išskaidoma: segmentui priskiriama viena etiketė – to kalbėtojo, kuris užima didžiąją jo dalį. Patikrinkite šias vietas perklausydami.</p></div></article>
         <article class="qa"><h3>Kuriuose eksporto formatuose rodomos kalbėtojų etiketės?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON ir bendrinamas tinklalapis.</p></div></article>

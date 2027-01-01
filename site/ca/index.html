@@ -131,13 +131,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Aplicació d'escriptori que executa el Model de Whisper d'OpenAI localment a través de faster-whisper, whisper.cpp o NVIDIA Parakeet. Transcriu àudio i vídeo a SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX i PDF. El vostre àudio es queda al vostre ordinador i no cal cap compte.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Dicta en altres programes",
+        "Més ràpid amb Apple silicon",
+        "Tradueix subtítols sense connexió",
+        "Kirinki per a nou llengües",
+        "Cerca en els teus enregistraments",
+        "Fes servir un ordinador més ràpid a casa",
+        "Sincronitza un guió",
+        "Fes un premuntatge",
+        "Reconeix veus que tornen a sortir",
         "Llegir alhora",
         "Corregeix d’oïda",
         "TinyASR per a 63 llengües",
@@ -178,7 +187,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -313,6 +322,14 @@
     },
     {
       "@type": "Question",
+      "name": "Puc dictar en altres programes?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sí, al Windows. Activa «Mantén premuda la tecla per dictar» a la pestanya «En directe», mantén premuda F9 i parla. El text apareix on tens el cursor, sense connexió."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Pot baixar i transcriure vídeos en línia, per exemple, de YouTube?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -340,7 +357,7 @@
       "name": "En què es diferencia això de cridar directament l'API de Whisper?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desembossament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si en tries voluntàriament un dels dos rerefons que tenen suport al núvol."
+        "text": "L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desemborsament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si tries voluntàriament un rerefons al núvol."
       }
     },
     {
@@ -582,15 +599,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratuït i de codi obert · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratuït i de codi obert · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Transcriu amb Whisper</span></span> <span class="line"><span class="headline">al teu ordinador</span></span> <span class="line"><span class="headline grad-text">de franc i sense connexió</span></span>
         </h1>
         <p class="hero-lede">Converteix àudio i vídeo en text i subtítols SRT a Windows, macOS o Linux. La transcripció local no necessita cap compte ni puja l’àudio.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Baixa per a Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Mira un exemple acabat</a> <a class="try-link" href="/ca/try/">Prova-ho al navegador</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Baixa per a Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Mira un exemple acabat</a> <a class="try-link" href="/ca/try/">Prova-ho al navegador</a>
         </div>
-        <p class="installer-note" data-installer-note>Instal·lador <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · el model de veu es baixa un sol cop, en el primer ús</p>
+        <p class="installer-note" data-installer-note>Instal·lador <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · el model de veu es baixa un sol cop, en el primer ús</p>
         <ul class="proof" aria-label="D&#39;un cop d&#39;ull">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft certifica l’edició de Microsoft Store. Té menys funcions que la versió completa.</span></li>
           <li><strong data-auto="downloads">29,800+</strong> baixades</li>
@@ -829,6 +846,7 @@
       <div><a class="history-target" id="new-title" href="/ca/features/#new-title">Totes les funcions</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ca/features/#previous-release-title">Totes les funcions</a></div>
       <div><a class="history-target" id="release-history-title" href="/ca/features/#release-history-title">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-9" href="/ca/features/#v2-9">Totes les funcions</a></div>
       <div><a class="history-target" id="v2-8" href="/ca/features/#v2-8">Totes les funcions</a></div>
       <div><a class="history-target" id="v2-7" href="/ca/features/#v2-7">Totes les funcions</a></div>
       <div><a class="history-target" id="v2-6" href="/ca/features/#v2-6">Totes les funcions</a></div>
@@ -883,7 +901,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Baixa <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Baixa <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Inclou tot el que necessita l’aplicació. El primer cop només es baixa el model de veu.</p>
       </header>
 
@@ -891,16 +909,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Recomanat per a tu</span></p>
           <h3>Instal·lador <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Afegeix una drecera al menú Inici i actualitza l’aplicació al mateix lloc. L’instal·lador no té signatura digital i SmartScreen de Windows pot mostrar un avís. Per continuar, fes clic a «Més informació» i després a «Executa de totes maneres».</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Aconsegueix l'instal·lador</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Aconsegueix l'instal·lador</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Descomprimeix-lo i executa’l. No cal instal·lar-lo ni tenir permisos d’administrador. Funciona des d’una memòria USB. Tampoc té signatura digital.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Obtén el ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Obtén el ZIP</a>
         </article>
         <p class="usage-note">La versió completa envia estadístiques d’ús per defecte. Mai no inclouen àudio ni transcripcions. Desactiva-les a Ajuda → Estadístiques d'ús.</p>
         <div class="store-edition">
@@ -917,18 +935,18 @@
           </div>
           <p>L’ordre baixa l’aplicació de GitHub Releases, la copia a Aplicacions i l’obre. <a href="/install-mac.sh">Llegeix el codi de l’script</a>. Les versions més noves de macOS poden mostrar un avís quan enganxes una ordre al Terminal.</p>
           <h3>Imatge de disc <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple no ha verificat ni aprovat l’aplicació. Per això, macOS impedeix que l’obris per primer cop després d’instal·lar-la des de la imatge de disc.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Com obrir-la en un Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux i codi font <span class="dl-badge" data-rec-badge hidden>Recomanat per a tu</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">Per a ordinadors x86_64 amb glibc 2.35 o posterior, com ara Ubuntu 22.04. Funciona amb la CPU. Fes clic amb el botó dret al fitxer, obre Propietats, permet que s’executi com a programa i obre’l.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Guia per a Linux i què s’ha provat</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Baixa l’AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Baixa l’AppImage</a>
           <h3>Compila a partir del codi font</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -975,7 +993,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Preu i llicència</th><td>Gratuït, BSD-3-Clause</td><td>Gratuït, MIT</td><td>Gratuït, MIT</td><td>Gratuït, MIT</td></tr>
             <tr><th scope="row">Baixades</th><td>Instal·lador i ZIP portable de Windows, macOS (Apple silicon, Intel); Linux amb AppImage o a partir de codi font</td><td>Windows: instal·lador i ZIP · macOS · Linux</td><td>Windows: instal·lador · macOS · Linux</td><td>Windows: instal·lador · macOS · Linux</td></tr>
-            <tr><th scope="row">Acceleració GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">Acceleració GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Etiquetes de parlant</th><td>Sí</td><td>Segons el motor</td><td>Sí</td><td>Sí</td></tr>
             <tr><th scope="row">Font de YouTube</th><td>Baixar i transcriure</td><td>Reproduir des de l’URL</td><td>Transcriure des de l’URL</td><td>Transcriure des de l’URL</td></tr>
             <tr><th scope="row">Formats d’exportació</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1008,10 +1026,11 @@ python gui.py</code></pre>
         <details><summary>Quins formats de transcripció pot produir?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX i PDF, a més d'oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></details>
         <details><summary>Pot etiquetar qui està parlant?</summary><div class="faq-a"><p>Sí. Marca «Identifica els parlants» per etiquetar qui parla (diarització). També pots afegir marques de temps per paraula i retallar per interval de temps.</p></div></details>
         <details><summary>Pot transcriure un micròfon en directe o l'àudio del sistema?</summary><div class="faq-a"><p>Sí, des de la pestanya «En directe»: un micròfon, l'àudio del sistema o, a Windows, tots dos alhora, transcrits a mesura que se senten.</p></div></details>
+        <details><summary>Puc dictar en altres programes?</summary><div class="faq-a"><p>Sí, al Windows. Activa «Mantén premuda la tecla per dictar» a la pestanya «En directe», mantén premuda F9 i parla. El text apareix on tens el cursor, sense connexió.</p></div></details>
         <details><summary>Pot baixar i transcriure vídeos en línia, per exemple, de YouTube?</summary><div class="faq-a"><p>Sí, qualsevol lloc compatible amb yt-dlp, amb un pas opcional de transcriure en acabar.</p></div></details>
         <details><summary>Pot resumir una transcripció, extreure'n elements d'acció o respondre preguntes sobre ella?</summary><div class="faq-a"><p>Sí, a través de la pestanya opcional Eines d'IA al visualitzador de transcripcions: resumir, elements d'acció, fer una pregunta i un pas de traducció per segment que escriu un SRT bilingüe. Està desactivat per defecte.</p></div></details>
         <details><summary>Pot clonar una veu i fer que digui un text nou?</summary><div class="faq-a"><p>Sí, a través de la pestanya opcional «Veu», fent servir OmniVoice (Apache-2.0) completament al teu ordinador. Està desactivada per defecte; l'has de triar en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència.</p></div></details>
-        <details><summary>En què es diferencia això de cridar directament l'API de Whisper?</summary><div class="faq-a"><p>L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desembossament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si en tries voluntàriament un dels dos rerefons que tenen suport al núvol.</p></div></details>
+        <details><summary>En què es diferencia això de cridar directament l'API de Whisper?</summary><div class="faq-a"><p>L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desemborsament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si tries voluntàriament un rerefons al núvol.</p></div></details>
         <details><summary>Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?</summary><div class="faq-a"><p>Sí, «Des del mòbil» converteix aquest ordinador en una pàgina de transcripció que poden fer servir els altres dispositius de la xarxa.</p></div></details>
         <details><summary>Pot convertir un enllaç de vídeo en un vídeo amb subtítols?</summary><div class="faq-a"><p>Sí. A la pestanya «Baixa», obre <b>Més opcions</b> i marca <b>Crea un vídeo subtitulat</b>: l'aplicació baixa el vídeo, el transcriu amb Whisper i hi incrusta els subtítols amb ffmpeg, i en surt un fitxer amb el nom del vídeo acabat en <code>-subbed.mp4</code>. Es conserven la baixada i la transcripció, i mai no se substitueix un <code>-subbed.mp4</code> existent.</p></div></details>
         <details><summary>Què bloqueja «Treballa sense connexió»?</summary><div class="faq-a"><p><b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació completa també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús). L'edició de Microsoft Store no fa comprovacions pròpies de la configuració ni de les actualitzacions. Fins a la versió 2.6.0 només envia estadístiques d'ús si les actives. A partir de la versió 2.7.0 estan activades des del principi i, si ja les havies desactivat, continuen desactivades.</p></div></details>

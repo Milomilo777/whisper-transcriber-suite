@@ -131,8 +131,8 @@ notarized, so SmartScreen and Gatekeeper warn on first launch;
 [docs/INSTALL.md](docs/INSTALL.md) shows what to click. To update, run the
 newer installer over the old one; settings are kept.
 
-For version 2.8.0 the Windows installer is about 242 MB, the Portable ZIP about 362 MB and the Mac files about
-283 MB (Apple silicon) and 309 MB (Intel). The Linux AppImage is about 398 MB. The Apple-silicon `.dmg` is built and tested on GitHub's
+For version 2.9.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
+400 MB (Apple silicon) and 310 MB (Intel). The Linux AppImage is about 400 MB. The Apple-silicon `.dmg` is built and tested on GitHub's
 Apple-silicon machines, not yet by hand on a real Apple-silicon Mac; if it does not start, the Intel `.dmg`
 runs through Rosetta.
 

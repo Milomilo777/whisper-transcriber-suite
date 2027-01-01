@@ -295,8 +295,8 @@
 
       <h2>És bo saber-ho</h2>
       <ul class="know">
-        <li><b>Una etiqueta per segment.</b> Cada segment de transcripció obté el parlant el qual, si se li detecta la parla, se li superposa més. Si dues persones parlen durant el mateix segment o un sobre de l'altre, tot el segment pren una única etiqueta. Un segment sense parla detectada que se superposi no n'obté cap.</li>
-        <li><b>Correcció d'una sola línia.</b> Canviar de nom modificarà a la vegada totes les línies amb aquesta etiqueta. El visor no té manera d'editar el parlant d'una línia, per tant arregla les línies de forma individual a mà dins del fitxer Word o text exportat.</li>
+        <li><b>Una etiqueta per segment.</b> Cada segment de transcripció obté el parlant que hi té més parla detectada superposada. Amb els temps de cada paraula, un segment llarg es divideix allà on canvia el parlant. Si diverses persones parlen alhora, el segment pren una única etiqueta. Un segment sense parla detectada que se superposi no n'obté cap.</li>
+        <li><b>Correcció d'una sola línia.</b> Canviar de nom modificarà a la vegada totes les línies amb aquesta etiqueta. Per canviar una sola línia, fes-hi clic amb el botó dret i tria <b>Canvia el parlant d’aquesta línia…</b>.</li>
         <li><b>Noms genèrics.</b> Les etiquetes estan numerades, i aquests números són estables dins un arxiu, però no entre diferents arxius.</li>
         <li><b>Si el recompte no et sembla correcte,</b> estableix a <b>Parlants</b> el número real de persones en comptes de deixar-lo a Auto.</li>
         <li><b>Fora de línia, sense un compte a Hugging Face.</b> S'executa al teu propi ordinador i el temps es suma al de la transcripció.</li>
@@ -305,7 +305,7 @@
 
       <h2>Preguntes</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Nomina als parlants per mi?</h3><div class="faq-a"><p>De sèrie, no. Les etiquetes s'anomenen Parlant 00, Parlant 01 i successivament. Fes servir l'opció per canviar el nom des de l'interior del visor de transcripcions i posa'ls un nom.</p></div></article>
+        <article class="qa"><h3>Nomina als parlants per mi?</h3><div class="faq-a"><p>En el primer enregistrament, no. Les etiquetes s'anomenen Parlant 00, Parlant 01 i successivament. Canvia'ls el nom al visor de transcripcions. En els enregistraments posteriors del mateix projecte, l'aplicació pot suggerir els noms de les veus que li hagis deixat recordar. Tu els confirmes.</p></div></article>
         <article class="qa"><h3>Quants parlants sap diferenciar?</h3><div class="faq-a"><p>Deixa <b>Parlants</b> a <b>Auto</b> i l'aplicació decidirà per si mateixa, o obliga un número d'entre 2 a 10 si ja ho saps.</p></div></article>
         <article class="qa"><h3>Pot separar aquelles persones que xerren a la vegada?</h3><div class="faq-a"><p>No. Les interferències no s'esmenten: els segments reben una etiqueta en funció d'allò al que el parlant hagi ocupat la major part de temps. Comprova aquells retalls escoltant.</p></div></article>
         <article class="qa"><h3>Quines exportacions contenen les etiquetes dels parlants?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON i la pàgina web compatible.</p></div></article>

@@ -124,7 +124,7 @@
           "name": "Tôi có cần card đồ họa NVIDIA để chạy Whisper trên Windows không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Không. Mọi mô hình Whisper cục bộ đều chạy được trên CPU 64 bit (faster-whisper mặc định dùng int8). Tăng tốc bằng CUDA là tùy chọn và cần GPU NVIDIA tương thích. Nếu dùng đồ họa AMD hoặc Intel, ứng dụng sẽ sử dụng CPU."
+            "text": "Không. Mọi mô hình Whisper cục bộ đều chạy được trên CPU 64 bit (faster-whisper mặc định dùng int8). Tăng tốc bằng CUDA là tùy chọn và cần GPU NVIDIA tương thích. Nếu dùng đồ họa AMD hoặc Intel, ứng dụng sẽ sử dụng CPU, trừ khi bạn bật tùy chọn đồ họa whisper.cpp đang thử nghiệm."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Tôi có cần card đồ họa NVIDIA để chạy Whisper trên Windows không?</h3>
-        <div class="faq-a"><p>Không. Mọi mô hình Whisper cục bộ đều chạy được trên CPU 64 bit (faster-whisper mặc định dùng int8). Tăng tốc bằng CUDA là tùy chọn và cần GPU NVIDIA tương thích. Nếu dùng đồ họa AMD hoặc Intel, ứng dụng sẽ sử dụng CPU.</p></div>
+        <div class="faq-a"><p>Không. Mọi mô hình Whisper cục bộ đều chạy được trên CPU 64 bit (faster-whisper mặc định dùng int8). Tăng tốc bằng CUDA là tùy chọn và cần GPU NVIDIA tương thích. Nếu dùng đồ họa AMD hoặc Intel, ứng dụng sẽ sử dụng CPU, trừ khi bạn bật tùy chọn đồ họa whisper.cpp đang thử nghiệm.</p></div>
       </article>
       <article class="qa">
         <h3>Ứng dụng Windows và các mô hình cần bao nhiêu dung lượng ổ đĩa?</h3>

@@ -295,8 +295,8 @@
 
       <h2>Dobré vědět</h2>
       <ul class="know">
-        <li><b>Jedno označení na segment.</b> Každý segment přepisu získá mluvčího, jehož rozpoznaná řeč se s ním nejvíce překrývá. Pokud v rámci jednoho segmentu mluví dvě osoby nebo mluví přes sebe, celý segment ponese jediné označení. Segment, se kterým se nepřekrývá žádná rozpoznaná řeč, nezíská žádné označení.</li>
-        <li><b>Oprava jednoho řádku.</b> Přejmenování změní všechny řádky s tímto označením najednou. V prohlížeči nelze změnit mluvčího pouze pro jeden řádek, proto jednotlivé řádky upravte ručně v exportovaném souboru Wordu nebo v textovém souboru.</li>
+        <li><b>Jedno označení na segment.</b> Každý segment přepisu získá mluvčího, jehož rozpoznaná řeč se s ním nejvíce překrývá. Pokud jsou známé časy slov, dlouhý segment se rozdělí tam, kde se mluvčí mění. Pokud lidé mluví přes sebe, segment ponese jediné označení. Segment, se kterým se nepřekrývá žádná rozpoznaná řeč, nezíská žádné označení.</li>
+        <li><b>Oprava jednoho řádku.</b> Přejmenování změní všechny řádky s tímto označením najednou. Chcete-li změnit jeden řádek, klikněte na něj pravým tlačítkem a zvolte <b>Změnit mluvčího v řádku…</b>.</li>
         <li><b>Obecná označení.</b> Označení jsou očíslovaná a tato čísla jsou stálá v rámci jednoho souboru, nikoli však napříč různými soubory.</li>
         <li><b>Pokud počet mluvčích nesedí,</b> nastavte v poli <b>Mluvčí</b> skutečný počet osob namísto ponechání volby Auto.</li>
         <li><b>Offline, bez účtu na Hugging Face.</b> Zpracování probíhá přímo na vašem počítači a vyžaduje další čas nad rámec samotného přepisu.</li>
@@ -305,7 +305,7 @@
 
       <h2>Otázky</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Pojmenuje mluvčí za mě?</h3><div class="faq-a"><p>Ve výchozím stavu ne. Štítky mají podobu Speaker 00, Speaker 01 a tak dále. V prohlížeči přepisu použijte možnost přejmenování a změňte je na jména.</p></div></article>
+        <article class="qa"><h3>Pojmenuje mluvčí za mě?</h3><div class="faq-a"><p>V první nahrávce ne. Štítky mají podobu Speaker 00, Speaker 01 a tak dále. Přejmenujte je v prohlížeči přepisu. U pozdějších nahrávek ve stejném projektu může aplikace navrhnout jména k hlasům, které jí dovolíte si zapamatovat. Vy je potvrdíte.</p></div></article>
         <article class="qa"><h3>Kolik mluvčích dokáže rozlišit?</h3><div class="faq-a"><p>Ponechte <b>Mluvčí</b> na <b>Auto</b> a aplikace rozhodne sama, nebo zadejte číslo od 2 do 10, pokud ho znáte.</p></div></article>
         <article class="qa"><h3>Dokáže oddělit lidi, kteří mluví současně?</h3><div class="faq-a"><p>Ne. Překrývající se řeč se nerozděluje: segment dostane jeden štítek, a to mluvčího, který pokrývá jeho většinu. Tyto pasáže zkontrolujte poslechem.</p></div></article>
         <article class="qa"><h3>Které exporty zobrazují štítky mluvčích?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON a sdílitelná webová stránka.</p></div></article>

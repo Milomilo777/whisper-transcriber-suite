@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "এমন একটি ডেস্কটপ অ্যাপ যা faster-whisper, whisper.cpp বা NVIDIA Parakeet-এর মাধ্যমে স্থানীয়ভাবে OpenAI-এর Whisper মডেল চালায়। অডিও এবং ভিডিওকে SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX এবং PDF-এ ট্রান্সক্রাইব করে। আপনার অডিও আপনার কম্পিউটারেই থাকে এবং কোনো অ্যাকাউন্টের প্রয়োজন নেই।",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "অন্য প্রোগ্রামে মুখে বলে লিখুন",
+        "Apple চিপে আরও দ্রুত",
+        "অফলাইনে সাবটাইটেল অনুবাদ",
+        "নয়টি ভাষার জন্য Kirinki",
+        "আপনার রেকর্ডিংয়ে খুঁজুন",
+        "বাড়ির দ্রুততর কম্পিউটার কাজে লাগান",
+        "তৈরি লেখায় সময় বসান",
+        "রাফ কাট তৈরি করুন",
+        "আগের বক্তাদের আবার চিনে নিন",
         "সঙ্গে পড়ুন",
         "শুনে সংশোধন করুন",
         "৬৩টি ভাষার জন্য TinyASR",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "আমি কি অন্য প্রোগ্রামে মুখে বলে লিখতে পারি?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "হ্যাঁ, Windows-এ। ‘লাইভ’ ট্যাবে ‘কী চেপে ধরে মুখে বলে লিখুন’ চালু করুন, F9 চেপে ধরে কথা বলুন। লেখাটি কার্সরের জায়গায় দেখা যায়, অফলাইনেই।"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "এটি কি অনলাইন ভিডিও, যেমন YouTube থেকে ডাউনলোড এবং ট্রান্সক্রাইব করতে পারে?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "এটি সরাসরি Whisper API কল করার থেকে কীভাবে আলাদা?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "এটি ডিফল্টভাবে faster-whisper-এর মাধ্যমে মডেলটি লোকালি চালায়, তাই প্রতি মিনিটে কোনো API খরচ নেই এবং কোনো অডিও আপনার মেশিন ছেড়ে যায় না — যদি না আপনি স্পষ্টভাবে দুটি ক্লাউড ব্যাকএন্ডের একটিতে অপ্ট-ইন করেন।"
+        "text": "এটি ডিফল্টভাবে faster-whisper-এর মাধ্যমে মডেলটি লোকালি চালায়, তাই প্রতি মিনিটে কোনো API খরচ নেই এবং কোনো অডিও আপনার মেশিন ছেড়ে যায় না — যদি না আপনি স্পষ্টভাবে কোনো ক্লাউড ব্যাকএন্ডে অপ্ট-ইন করেন।"
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>ফ্রি ও ওপেন সোর্স · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>ফ্রি ও ওপেন সোর্স · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">নিজের কম্পিউটারে</span></span> <span class="line"><span class="headline">Whisper দিয়ে বিনামূল্যে</span></span> <span class="line"><span class="headline grad-text">অফলাইনে ট্রান্সক্রাইব করুন</span></span>
         </h1>
         <p class="hero-lede">Windows, macOS বা Linux-এ অডিও ও ভিডিও থেকে লেখা ও SRT সাবটাইটেল তৈরি করুন। নিজের কম্পিউটারে ট্রান্সক্রাইব করতে অ্যাকাউন্ট লাগে না, অডিওও আপলোড হয় না।</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows-এর জন্য ডাউনলোড</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">তৈরি নমুনা দেখুন</a> <a class="try-link" href="/bn/try/">ব্রাউজারে ট্রাই করুন</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows-এর জন্য ডাউনলোড</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">তৈরি নমুনা দেখুন</a> <a class="try-link" href="/bn/try/">ব্রাউজারে ট্রাই করুন</a>
         </div>
-        <p class="installer-note" data-installer-note>ইনস্টলার <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · প্রথমবার ব্যবহারের সময় একবার স্পিচ মডেল ডাউনলোড হয়</p>
+        <p class="installer-note" data-installer-note>ইনস্টলার <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · প্রথমবার ব্যবহারের সময় একবার স্পিচ মডেল ডাউনলোড হয়</p>
         <ul class="proof" aria-label="এক নজরে">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store সংস্করণটি Microsoft-এর সার্টিফিকেশন পেয়েছে। এতে পূর্ণ সংস্করণের চেয়ে কম সুবিধা আছে।</span></li>
           <li><strong data-auto="downloads">29,800+</strong> বার ডাউনলোড</li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/bn/features/#new-title">সব বৈশিষ্ট্য</a></div>
       <div><a class="history-target" id="previous-release-title" href="/bn/features/#previous-release-title">সব বৈশিষ্ট্য</a></div>
       <div><a class="history-target" id="release-history-title" href="/bn/features/#release-history-title">সব বৈশিষ্ট্য</a></div>
+      <div><a class="history-target" id="v2-9" href="/bn/features/#v2-9">সব বৈশিষ্ট্য</a></div>
       <div><a class="history-target" id="v2-8" href="/bn/features/#v2-8">সব বৈশিষ্ট্য</a></div>
       <div><a class="history-target" id="v2-7" href="/bn/features/#v2-7">সব বৈশিষ্ট্য</a></div>
       <div><a class="history-target" id="v2-6" href="/bn/features/#v2-6">সব বৈশিষ্ট্য</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">ডাউনলোড <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">ডাউনলোড <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">স্পিচ মডেল ছাড়া অ্যাপের প্রয়োজনীয় সবকিছু অন্তর্ভুক্ত। শুধু সেই মডেলটিই প্রথমবার ব্যবহারের সময় ডাউনলোড হয়।</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>আপনার জন্য প্রস্তাবিত</span></p>
           <h3>ইনস্টলার <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">স্টার্ট মেনুতে শর্টকাট যোগ করে ও আগের ইনস্টলেশন একই জায়গায় আপডেট করে। এই ইনস্টলারে ডিজিটাল স্বাক্ষর নেই, তাই Windows SmartScreen সতর্কবার্তা দেখাতে পারে। এগোতে ‘আরও তথ্য’ (More info), তারপর ‘যাই হোক চালান’ (Run anyway) বেছে নিন।</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>ইনস্টলার পান</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>ইনস্টলার পান</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows পোর্টেবল</p>
           <h3>পোর্টেবল <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">ZIP খুলে চালান। ইনস্টল বা অ্যাডমিন অনুমতি লাগে না, USB ড্রাইভ থেকেও চলে। এটিতেও ডিজিটাল স্বাক্ষর নেই।</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">ZIP পান</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">ZIP পান</a>
         </article>
         <p class="usage-note">পূর্ণ সংস্করণ ডিফল্টভাবে ব্যবহারের পরিসংখ্যান পাঠায়। এতে কখনো অডিও বা ট্রান্সক্রিপ্ট থাকে না। সাহায্য → ব্যবহারের পরিসংখ্যান থেকে এটি বন্ধ করুন।</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>কমান্ডটি GitHub Releases থেকে অ্যাপ ডাউনলোড করে Applications ফোল্ডারে কপি করে এবং খুলে দেয়। <a href="/install-mac.sh">স্ক্রিপ্টের কোড দেখুন</a>। নতুন macOS সংস্করণে টার্মিনালে কমান্ড পেস্ট করলে সতর্কবার্তা দেখা যেতে পারে।</p>
           <h3>ডিস্ক ইমেজ <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple এই অ্যাপটি যাচাই করে অনুমোদন দেয়নি। তাই ডিস্ক ইমেজ থেকে ইনস্টলের পর প্রথমবার অ্যাপ খুলতে গেলে macOS বাধা দেয়।</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Mac-এ যেভাবে খুলবেন</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux ও সোর্স <span class="dl-badge" data-rec-badge hidden>আপনার জন্য প্রস্তাবিত</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">glibc 2.35 বা তার নতুন সংস্করণসহ x86_64 কম্পিউটারের জন্য, যেমন Ubuntu 22.04। এটি CPU-তে চলে। ফাইলটিতে রাইট-ক্লিক করে Properties খুলুন, প্রোগ্রাম হিসেবে চালানোর অনুমতি দিন, তারপর ফাইলটি খুলুন।</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux নির্দেশিকা এবং কী কী পরীক্ষা করা হয়েছে</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">AppImage ডাউনলোড করুন</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">AppImage ডাউনলোড করুন</a>
           <h3>সোর্স থেকে বিল্ড করুন</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">মূল্য, লাইসেন্স</th><td>ফ্রি, BSD-3-Clause</td><td>ফ্রি, MIT</td><td>ফ্রি, MIT</td><td>ফ্রি, MIT</td></tr>
             <tr><th scope="row">ডাউনলোড</th><td>Windows ইনস্টলার এবং পোর্টেবল ZIP, macOS (Apple silicon, Intel); Linux-এ AppImage বা সোর্স থেকে</td><td>Windows: ইনস্টলার ও ZIP · macOS · Linux</td><td>Windows: ইনস্টলার · macOS · Linux</td><td>Windows: ইনস্টলার · macOS · Linux</td></tr>
-            <tr><th scope="row">GPU অ্যাক্সিলারেশন</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">GPU অ্যাক্সিলারেশন</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">বক্তার লেবেল</th><td>হ্যাঁ</td><td>ইঞ্জিনের ওপর নির্ভর করে</td><td>হ্যাঁ</td><td>হ্যাঁ</td></tr>
             <tr><th scope="row">YouTube থেকে ইনপুট</th><td>ডাউনলোড করে প্রতিলিপি তৈরি</td><td>URL থেকে স্ট্রিম</td><td>URL থেকে প্রতিলিপি</td><td>URL থেকে প্রতিলিপি</td></tr>
             <tr><th scope="row">রপ্তানির ফরম্যাট</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>এটি কী কী ট্রান্সক্রিপ্ট ফরম্যাট তৈরি করতে পারে?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX এবং PDF, ছাড়াও oTranscribe, ELAN, InqScribe এবং Express Scribe।</p></div></details>
         <details><summary>এটি কি চিহ্নিত করতে পারে যে কে কথা বলছে?</summary><div class="faq-a"><p>হ্যাঁ। বক্তাদের আলাদা করে চিহ্নিত করতে (speaker diarization) ‘বক্তা শনাক্ত করুন’ বক্সে টিক দিন। প্রতি শব্দের টাইমস্ট্যাম্প ও নির্দিষ্ট সময়ের অংশ কেটে নেওয়ার সুবিধাও আছে।</p></div></details>
         <details><summary>এটি কি লাইভ মাইক্রোফোন বা সিস্টেম অডিও ট্রান্সক্রাইব করতে পারে?</summary><div class="faq-a"><p>হ্যাঁ, “লাইভ” ট্যাব থেকে — মাইক্রোফোন, সিস্টেম অডিও, অথবা Windows-এ দুটো একসঙ্গে; কথা বলার সঙ্গে সঙ্গেই ট্রান্সক্রাইব হয়।</p></div></details>
+        <details><summary>আমি কি অন্য প্রোগ্রামে মুখে বলে লিখতে পারি?</summary><div class="faq-a"><p>হ্যাঁ, Windows-এ। ‘লাইভ’ ট্যাবে ‘কী চেপে ধরে মুখে বলে লিখুন’ চালু করুন, F9 চেপে ধরে কথা বলুন। লেখাটি কার্সরের জায়গায় দেখা যায়, অফলাইনেই।</p></div></details>
         <details><summary>এটি কি অনলাইন ভিডিও, যেমন YouTube থেকে ডাউনলোড এবং ট্রান্সক্রাইব করতে পারে?</summary><div class="faq-a"><p>হ্যাঁ, yt-dlp দ্বারা সমর্থিত যেকোনো সাইট, সমাপ্তি-তে-ট্রান্সক্রাইব করার একটি ঐচ্ছিক ধাপ সহ।</p></div></details>
         <details><summary>এটি কি একটি ট্রান্সক্রিপ্ট সারাংশ তৈরি করতে, অ্যাকশন আইটেম বের করতে বা এর সম্পর্কে প্রশ্নের উত্তর দিতে পারে?</summary><div class="faq-a"><p>হ্যাঁ, ট্রান্সক্রিপ্ট ভিউয়ারের ঐচ্ছিক AI টুল ট্যাবের মাধ্যমে: সারাংশ তৈরি করুন, অ্যাকশন আইটেম, একটি প্রশ্ন করুন, এবং একটি প্রতি-সেগমেন্ট অনুবাদ পাস যা একটি দ্বিভাষিক SRT লেখে। এটি ডিফল্টভাবে বন্ধ থাকে।</p></div></details>
         <details><summary>এটি কি একটি কণ্ঠস্বর ক্লোন করতে এবং এটিকে নতুন টেক্সট বলতে পারে?</summary><div class="faq-a"><p>হ্যাঁ, ঐচ্ছিক “কণ্ঠস্বর” ট্যাবের মাধ্যমে, সম্পূর্ণভাবে আপনার মেশিনে OmniVoice (Apache-2.0) ব্যবহার করে। এটি ডিফল্টভাবে বন্ধ; ইনস্টলের সময় চালু করতে পারেন, এবং রেফারেন্স কণ্ঠস্বর ক্লোন করার অনুমতি যে আপনার আছে, তা নিশ্চিত করতে হবে।</p></div></details>
-        <details><summary>এটি সরাসরি Whisper API কল করার থেকে কীভাবে আলাদা?</summary><div class="faq-a"><p>এটি ডিফল্টভাবে faster-whisper-এর মাধ্যমে মডেলটি লোকালি চালায়, তাই প্রতি মিনিটে কোনো API খরচ নেই এবং কোনো অডিও আপনার মেশিন ছেড়ে যায় না — যদি না আপনি স্পষ্টভাবে দুটি ক্লাউড ব্যাকএন্ডের একটিতে অপ্ট-ইন করেন।</p></div></details>
+        <details><summary>এটি সরাসরি Whisper API কল করার থেকে কীভাবে আলাদা?</summary><div class="faq-a"><p>এটি ডিফল্টভাবে faster-whisper-এর মাধ্যমে মডেলটি লোকালি চালায়, তাই প্রতি মিনিটে কোনো API খরচ নেই এবং কোনো অডিও আপনার মেশিন ছেড়ে যায় না — যদি না আপনি স্পষ্টভাবে কোনো ক্লাউড ব্যাকএন্ডে অপ্ট-ইন করেন।</p></div></details>
         <details><summary>একই নেটওয়ার্কের কয়েকজন লোক কি প্রতিটি মেশিনে ইনস্টল না করেই এটি ব্যবহার করতে পারে?</summary><div class="faq-a"><p>হ্যাঁ — “ফোন অ্যাক্সেস” এই মেশিনটিকে একটি ট্রান্সক্রিপশন পেজে পরিণত করে, যা নেটওয়ার্কের অন্যান্য ডিভাইস ব্যবহার করতে পারে।</p></div></details>
         <details><summary>এটি কি একটি ভিডিও লিঙ্ককে সাবটাইটেলযুক্ত ভিডিওতে পরিণত করতে পারে?</summary><div class="faq-a"><p>হ্যাঁ। “ডাউনলোড করুন” ট্যাবে “<b>আরও বিকল্প</b>” খুলুন এবং “<b>সাবটাইটেলযুক্ত ভিডিও তৈরি করুন</b>”-এ টিক দিন: অ্যাপটি ভিডিওটি ডাউনলোড করে, Whisper দিয়ে ট্রান্সক্রাইব করে এবং ffmpeg দিয়ে সাবটাইটেল ভিডিওর ছবিতে বসিয়ে দেয়। নতুন ফাইলের নাম হয় ভিডিওটির নামে, শেষে থাকে <code>-subbed.mp4</code>। ডাউনলোড করা ফাইল ও ট্রান্সক্রিপ্ট রেখে দেওয়া হয়, এবং আগে থেকে থাকা কোনো <code>-subbed.mp4</code> কখনোই প্রতিস্থাপিত হয় না।</p></div></details>
         <details><summary>‘অফলাইনে কাজ করুন’ কী বন্ধ করে?</summary><div class="faq-a"><p><b>ফাইল → অফলাইনে কাজ করুন</b> বেছে নিলে অনলাইন সুবিধা ও স্বয়ংক্রিয় পরীক্ষা বন্ধ হয়। নিশ্চিত হতে <em>এখনই অফলাইন যাচাই করুন</em> বেছে নিন। স্থানীয় নেটওয়ার্কে শেয়ার করা চালু থাকতে পারে। ইন্টারনেট সংযোগ থাকলে সম্পূর্ণ অ্যাপটি ডিফল্টভাবে সেটিংস ও আপডেটও পরীক্ষা করে এবং ব্যবহারের পরিসংখ্যান পাঠায় (সাহায্য → ব্যবহারের পরিসংখ্যান)। Microsoft Store-এর সংস্করণটি নিজে সেটিংস বা আপডেটের কোনো পরীক্ষা করে না। 2.6.0 ভার্সন পর্যন্ত আপনি চালু করলেই শুধু এটি ব্যবহারের পরিসংখ্যান পাঠায়। 2.7.0 ভার্সন থেকে পরিসংখ্যান শুরু থেকেই চালু থাকে, আর আগে বন্ধ করে রাখলে তা বন্ধই থাকে।</p></div></details>

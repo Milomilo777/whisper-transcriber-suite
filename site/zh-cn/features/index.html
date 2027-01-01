@@ -270,7 +270,7 @@
         <div><a href="#voice">可选语音工具</a></div>
         <div><a href="#comfort">常用工具</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">版本历程</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">版本历程</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">标有“仅完整版”的功能在 <a href="/store/#editions">Microsoft Store 版</a>中不可用。</p>
     <p class="film-note">演示为英语视频，配有字幕。点击播放时才会加载 YouTube。</p>
@@ -295,7 +295,9 @@
     <li><a href="#review-subtitle-quality">检查字幕质量</a></li>
     <li><a href="#adjust-subtitle-line-breaks">调整字幕换行</a></li>
     <li><a href="#translate-subtitles">翻译字幕</a></li>
+    <li><a href="#translate-subtitles-offline">离线翻译字幕</a> <small>仅完整版</small></li>
     <li><a href="#fix-the-timing">校正字幕时间</a></li>
+    <li><a href="#time-a-script">为文稿设置时间</a> <small>仅完整版</small></li>
     <li>将字幕烧录到视频副本中。</li>
     <li>导出为 SRT、VTT、ASS、TXT、TSV、JSON、LRC、Markdown、DOCX 或 PDF。</li>
     <li>导出为 oTranscribe、ELAN、InqScribe 或 Express Scribe 可打开的格式。</li>
@@ -327,8 +329,10 @@
     <li><a href="#see-why-a-line-is-flagged">查看某一行被标记的原因。</a></li>
     <li>通过颜色查看逐词识别置信度。</li>
     <li><a href="#correct-by-ear">听音校正</a></li>
+    <li><a href="#check-for-missing-words">检查遗漏的词语</a> <small>仅完整版</small></li>
     <li>查找并替换文本。</li>
     <li>删除语气填充词。</li>
+    <li><a href="#make-a-rough-cut">制作粗剪</a> <small>仅完整版</small></li>
     <li>修正时间戳。</li>
     <li>拆分或合并字幕条目。</li>
     <li>用 Subtitle Edit 打开字幕（可选，Windows）。<small>仅完整版</small></li>
@@ -342,6 +346,7 @@
   <ul>
     <li>离线区分录音中的说话人。</li>
     <li>自动检测说话人数，或设为 2 至 10 人。</li>
+    <li><a href="#recognize-returning-speakers">认出再次出现的说话人</a></li>
     <li>在全文统一更改某位说话人的名称。</li>
   </ul>
 </section>
@@ -351,6 +356,7 @@
     <li>为麦克风输入生成实时字幕。</li>
     <li>在 Windows 上为电脑播放的声音生成实时字幕。</li>
     <li><a href="#show-on-phones">在手机上显示</a></li>
+    <li><a href="#dictate-into-other-programs">在其他程序中语音输入</a> <small>仅完整版</small></li>
     <li>为实时转录单独选择模型。</li>
     <li>保存文本或保留 WAV 音频。</li>
     <li><a href="#interrupted-recordings">恢复中断的录音</a></li>
@@ -360,6 +366,7 @@
   <h2>查找与分享</h2>
   <ul>
     <li>搜索已保存的转录文本。</li>
+    <li><a href="#search-your-recordings">搜索你的录音</a> <small>仅完整版</small></li>
     <li>跳转到自动生成的章节。</li>
     <li><a href="#read-and-export-paragraphs">阅读和导出段落</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">将转录文本分享为单个网页</a></li>
@@ -399,6 +406,7 @@
     <li>用 CPU 运行 faster-whisper。</li>
     <li>在 NVIDIA GPU 上使用 CUDA，或在 Apple 芯片上使用 MLX。<small>仅完整版</small></li>
     <li>可选用 whisper.cpp 或 Parakeet（Mac 安装包版除外）。<small>仅完整版</small></li>
+    <li><a href="#kirinki">支持九种语言的 Kirinki</a> <small>仅完整版</small></li>
     <li><a href="#tinyasr">TinyASR 支持 63 种语言</a></li>
     <li><a href="/zh-cn/try/">在浏览器中试用 TinyASR</a>：支持 63 种语言的语音转文字，下载 33 至 42 MB，无需安装。</li>
     <li>细调逐词时间戳（可选，限 Windows 或从源码运行）。<small>仅完整版</small></li>
@@ -410,7 +418,7 @@
     <li>设置好模型后即可离线运行。</li>
     <li>检查网络活动。</li>
     <li>关闭使用统计（Microsoft Store 版在 2.6 及更早版本中默认关闭）。</li>
-    <li>选用 Gemini 或 Google Cloud 转录时会上传音频。<small>仅完整版</small></li>
+    <li>选用 Gemini、Google Cloud 或 ElevenLabs 转录时会上传音频。<small>仅完整版</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -433,6 +441,7 @@
   <small>仅完整版</small>
   <ul>
     <li>在可信的 Wi-Fi 网络上通过 QR 码链接发送文件。</li>
+    <li><a href="#use-a-faster-computer-at-home">借用家里更快的电脑</a></li>
     <li>启用密码保护或 HTTPS。</li>
     <li>使用任务管理 API 或兼容 OpenAI 的转录接口。</li>
     <li><a href="#transcribe-with-an-ai-assistant">借助 AI 助手进行转录</a></li>
@@ -474,22 +483,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">版本历程</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">2.9 版本有哪些新功能？<span class="h2-soft">语音输入、搜索、翻译，离线就能完成。</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">修复了 13 个问题。</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>在其他程序中语音输入</h3>
+            <p>在 Windows 上，按住 F9 说话，文字就会出现在光标处。无需联网。</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>在 Apple 芯片上更快</h3>
+            <p>应用现在会使用 Mac 的 GPU。在 M2 Pro 上，Turbo 处理 4 分钟的语音大约用了 15 秒，而用处理器大约需要 2 分钟。</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>离线翻译字幕</h3>
+            <p>来自 Telegram 的小型模型 TinyTranslate 会为还没有译文的行起草翻译，再由你检查和修改。</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>支持九种语言的 Kirinki</h3>
+            <p>Feanor Labs 推出的小型离线模型，支持英语、西班牙语、法语、德语、意大利语、葡萄牙语、波兰语、日语和韩语。只需下载一次，133 MB 就包含所有这些语言。</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>搜索你的录音</h3>
+            <p>在整个文件夹中查找说过的某个词，并从那一行打开录音。</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>借用家里更快的电脑</h3>
+            <p>两台电脑只需配对一次，就能在家庭网络中让更快的那台来处理。</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>为文稿设置时间</h3>
+            <p>把你已有的文稿变成与录音同步的字幕。</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>制作粗剪</h3>
+            <p>去掉某些词、“嗯”“呃”之类的口头语或长时间停顿，并另存为新录音。原录音保持不变。</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>认出再次出现的说话人</h3>
+            <p>应用会建议它在你的项目中已经知道的姓名，由你来确认。</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>检查遗漏的词语</h3>
+            <p>应用会重新听一遍没有文字的语音。每条建议都可以先播放，再决定是否采用。</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">2.8 版本有哪些新功能？<span class="h2-soft">转写还在进行，也能边读边改，随时分享。</span></h2>
+          <h2 id="previous-release-title">2.8 版本有哪些新功能？<span class="h2-soft">转写还在进行，也能边读边改，随时分享。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">修复了 300 多个问题。</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>同步阅读</h3>
             <p>应用转写后面的内容时，你就可以复制开头几行。转写时点击<b>同步阅读</b>即可。</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>听音校正</h3>
             <p>重听一行，改好文字，再用键盘跳到下一行。如果应用意外退出，可以恢复已保存的修改。</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>在手机上显示</h3>
             <p>在<b>实时</b>里，别人可以扫描 QR 码同步查看字幕。拿到链接的人都能看，请使用你信任的 Wi-Fi。</p>
           </article>
@@ -525,7 +583,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">2.7 版本有哪些新功能？<span class="h2-soft">标签页更简洁，对你的语言支持更好。</span></h2>
+          <h2>2.7 版本有哪些新功能？<span class="h2-soft">标签页更简洁，对你的语言支持更好。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

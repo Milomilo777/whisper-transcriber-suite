@@ -295,8 +295,8 @@
 
       <h2>Bom saber</h2>
       <ul class="know">
-        <li><b>Um rótulo por segmento.</b> Cada segmento da transcrição recebe o locutor cuja fala detectada apresenta maior sobreposição com ele. Se duas pessoas falarem no mesmo segmento, ou uma sobre a outra, o segmento inteiro receberá um único rótulo. Um segmento sem nenhuma fala detectada sobreposta não recebe nenhum.</li>
-        <li><b>Correção de uma única linha.</b> Renomear altera todas as linhas com aquele rótulo de uma só vez. O visualizador não permite mudar o locutor de apenas uma linha, portanto faça ajustes pontuais manualmente no arquivo Word ou de texto exportado.</li>
+        <li><b>Um rótulo por segmento.</b> Cada segmento da transcrição recebe o locutor cuja fala detectada apresenta maior sobreposição com ele. Com os tempos de cada palavra, um segmento longo é dividido no ponto em que o locutor muda. Se as pessoas falarem uma sobre a outra, o segmento receberá um único rótulo. Um segmento sem nenhuma fala detectada sobreposta não recebe nenhum.</li>
+        <li><b>Correção de uma única linha.</b> Renomear altera todas as linhas com aquele rótulo de uma só vez. Para mudar apenas uma linha, clique nela com o botão direito e escolha <b>Trocar falante nesta linha…</b>.</li>
         <li><b>Nomes genéricos.</b> Os rótulos são numerados, e a numeração é consistente dentro de um mesmo arquivo, mas não entre arquivos diferentes.</li>
         <li><b>Se a contagem parecer incorreta,</b> defina <b>Locutores</b> com o número real de pessoas em vez de deixar em Auto.</li>
         <li><b>Offline, sem necessidade de conta no Hugging Face.</b> Roda no seu próprio computador e adiciona um tempo extra ao processo de transcrição.</li>
@@ -305,7 +305,7 @@
 
       <h2>Perguntas</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ele dá nome aos locutores para mim?</h3><div class="faq-a"><p>Não por padrão. Os rótulos aparecem como Speaker 00, Speaker 01 e assim por diante. Use a opção de renomear no visualizador de transcrição para transformá-los em nomes.</p></div></article>
+        <article class="qa"><h3>Ele dá nome aos locutores para mim?</h3><div class="faq-a"><p>Não na primeira gravação. Os rótulos aparecem como Speaker 00, Speaker 01 e assim por diante. Renomeie-os no visualizador de transcrição. Nas gravações seguintes do mesmo projeto, o app pode sugerir os nomes das vozes que você permitiu que ele lembrasse. Você confirma.</p></div></article>
         <article class="qa"><h3>Quantos locutores ele consegue diferenciar?</h3><div class="faq-a"><p>Deixe <b>Locutores</b> em <b>Auto</b> e o aplicativo decide, ou force um número de 2 a 10 quando você souber.</p></div></article>
         <article class="qa"><h3>Ele consegue separar pessoas que falam ao mesmo tempo?</h3><div class="faq-a"><p>Não. Falas sobrepostas não são divididas: um segmento recebe um rótulo, o do locutor que fala na maior parte dele. Verifique esses trechos ouvindo.</p></div></article>
         <article class="qa"><h3>Quais exportações mostram os rótulos dos locutores?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON e a página web compartilhável.</p></div></article>

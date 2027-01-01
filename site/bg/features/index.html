@@ -270,7 +270,7 @@
         <div><a href="#voice">Гласови инструменти по избор</a></div>
         <div><a href="#comfort">Инструменти за всеки ден</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Развитие по версии</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Развитие по версии</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Само в пълната версия“ означава, че функцията липсва във <a href="/store/#editions">версията в Microsoft Store</a>.</p>
     <p class="film-note">Видеа на английски със субтитри. YouTube се зарежда, когато пуснете видеото.</p>
@@ -295,7 +295,9 @@
     <li><a href="#review-subtitle-quality">Проверка на качеството на субтитрите</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Настройване на разделянето на редове в субтитрите</a></li>
     <li><a href="#translate-subtitles">Преведи субтитрите</a></li>
+    <li><a href="#translate-subtitles-offline">Превеждай субтитри офлайн</a> <small>Само в пълната версия</small></li>
     <li><a href="#fix-the-timing">Поправете времето на показване на субтитрите</a></li>
+    <li><a href="#time-a-script">Задай времена по текст</a> <small>Само в пълната версия</small></li>
     <li>Вградете субтитрите в копие на видеото.</li>
     <li>Експортирайте в SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX или PDF.</li>
     <li>Експортирайте във формат за oTranscribe, ELAN, InqScribe или Express Scribe.</li>
@@ -327,8 +329,10 @@
     <li><a href="#see-why-a-line-is-flagged">Вижте защо е отбелязан даден ред.</a></li>
     <li>Вижте по цвета доколко моделът е сигурен за всяка дума.</li>
     <li><a href="#correct-by-ear">Поправи по слух</a></li>
+    <li><a href="#check-for-missing-words">Провери за липсващи думи</a> <small>Само в пълната версия</small></li>
     <li>Търсете и заменяйте текст.</li>
     <li>Премахвайте паразитни думи.</li>
+    <li><a href="#make-a-rough-cut">Направи груб монтаж</a> <small>Само в пълната версия</small></li>
     <li>Поправяйте времеви маркери.</li>
     <li>Разделяйте или обединявайте блокове от субтитри.</li>
     <li>Отваряйте субтитри в Subtitle Edit (по избор, Windows). <small>Само в пълната версия</small></li>
@@ -342,6 +346,7 @@
   <ul>
     <li>Разграничавайте говорителите в записите офлайн.</li>
     <li>Определете броя на говорителите автоматично или задайте от 2 до 10.</li>
+    <li><a href="#recognize-returning-speakers">Разпознавай познати говорители</a></li>
     <li>Преименувайте говорител в цялата транскрипция.</li>
   </ul>
 </section>
@@ -351,6 +356,7 @@
     <li>Субтитри на живо от микрофона.</li>
     <li>Субтитри на живо от звука на компютъра под Windows.</li>
     <li><a href="#show-on-phones">Покажи на телефони</a></li>
+    <li><a href="#dictate-into-other-programs">Диктувай в други програми</a> <small>Само в пълната версия</small></li>
     <li>Изберете отделен модел за транскрипция на живо.</li>
     <li>Запазете текста или аудиото в WAV.</li>
     <li><a href="#interrupted-recordings">Възстановяване на прекъснати записи</a></li>
@@ -360,6 +366,7 @@
   <h2>Търсене и споделяне</h2>
   <ul>
     <li>Търсете в запазените транскрипции.</li>
+    <li><a href="#search-your-recordings">Търси в записите си</a> <small>Само в пълната версия</small></li>
     <li>Преминавайте към автоматично създадените глави.</li>
     <li><a href="#read-and-export-paragraphs">Четене и експортиране на абзаци</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Споделяне на транскрипция като една уеб страница</a></li>
@@ -399,6 +406,7 @@
     <li>Използвайте faster-whisper с CPU.</li>
     <li>Използвайте CUDA с NVIDIA GPU или MLX с Apple silicon. <small>Само в пълната версия</small></li>
     <li>По избор изпробвайте whisper.cpp или Parakeet извън готовия пакет за Mac. <small>Само в пълната версия</small></li>
+    <li><a href="#kirinki">Kirinki за девет езика</a> <small>Само в пълната версия</small></li>
     <li><a href="#tinyasr">TinyASR за 63 езика</a></li>
     <li><a href="/bg/try/">Изпробвайте TinyASR в браузъра</a>: реч в текст на 63 езика, изтегляне от 33 до 42 MB, без инсталиране.</li>
     <li>Уточнете времевите маркери на думите (по избор, под Windows или при стартиране от изходния код). <small>Само в пълната версия</small></li>
@@ -410,7 +418,7 @@
     <li>Приложението работи офлайн след настройване на модела.</li>
     <li>Проверявайте мрежовата активност.</li>
     <li>Изключете статистиката за употреба (в изданието от Microsoft Store до версия 2.6 включително вече е изключена).</li>
-    <li>Ако изберете транскрипция с Gemini или Google Cloud, аудиото се качва. <small>Само в пълната версия</small></li>
+    <li>Ако изберете транскрипция с Gemini, Google Cloud или ElevenLabs, аудиото се качва. <small>Само в пълната версия</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -433,6 +441,7 @@
   <small>Само в пълната версия</small>
   <ul>
     <li>Изпращайте файлове чрез връзка с QR код в надеждна Wi-Fi мрежа.</li>
+    <li><a href="#use-a-faster-computer-at-home">Използвай по-бърз компютър у дома</a></li>
     <li>Включете защита с парола или HTTPS.</li>
     <li>Използвайте API за задачи или транскрипция, съвместима с API на OpenAI.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Транскрибиране с AI асистент</a></li>
@@ -474,22 +483,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Развитие по версии</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Какво е новото във версия 2.9. <span class="h2-soft">Диктувайте, търсете и превеждайте офлайн.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">Поправихме 13 грешки.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Диктувай в други програми</h3>
+            <p>В Windows задръжте F9 и говорете. Текстът се появява при курсора. Работи офлайн.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>По-бързо на чиповете на Apple</h3>
+            <p>Приложението вече използва GPU на Mac. На M2 Pro моделът Turbo се справи с 4 минути реч за около 15 секунди. На процесора му трябваха около 2 минути.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Превеждай субтитри офлайн</h3>
+            <p>TinyTranslate, малък модел от Telegram, прави чернова на превода за празните редове. Вие я проверявате и редактирате.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki за девет езика</h3>
+            <p>Малък офлайн модел от Feanor Labs за английски, испански, френски, немски, италиански, португалски, полски, японски и корейски. Едно изтегляне от 133 MB стига за всички.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Търси в записите си</h3>
+            <p>Намерете изречена дума в цяла папка и отворете записа на този ред.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Използвай по-бърз компютър у дома</h3>
+            <p>Сдвоете два компютъра веднъж и оставете по-бързия да върши работата в домашната ви мрежа.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Задай времена по текст</h3>
+            <p>Превърнете готов текст в субтитри, които съвпадат по време със записа.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Направи груб монтаж</h3>
+            <p>Махнете отделни думи, думи паразити или дълги паузи и запазете нов запис. Оригиналът остава непроменен.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Разпознавай познати говорители</h3>
+            <p>Приложението предлага имена, които знае от проекта ви. Вие ги потвърждавате.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Провери за липсващи думи</h3>
+            <p>Приложението прослушва отново речта, за която няма текст. Пуснете си всяко предложение, преди да го приемете.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Какво е новото във версия 2.8. <span class="h2-soft">Четете, поправяйте и споделяйте, докато записът се превръща в текст.</span></h2>
+          <h2 id="previous-release-title">Какво е новото във версия 2.8. <span class="h2-soft">Четете, поправяйте и споделяйте, докато записът се превръща в текст.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Поправихме над 300 грешки.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Следи текста</h3>
             <p>Копирайте първите редове, докато приложението записва останалите като текст. Щракнете върху <b>Следи текста</b>, докато приложението работи по записа.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Поправи по слух</h3>
             <p>Прослушайте реда отново, поправете думите и преминете към следващия ред с клавиатурата. Ако приложението се затвори неочаквано, можете да възстановите запазените поправки.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Покажи на телефони</h3>
             <p>В раздела <b>На живо</b> другите могат да сканират QR код и да следят субтитрите. Всеки, който има връзката, може да ги чете, затова използвайте Wi-Fi мрежа, на която имате доверие.</p>
           </article>
@@ -525,7 +583,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Какво е новото във версия 2.7. <span class="h2-soft">По-прости раздели и повече помощ за вашия език.</span></h2>
+          <h2>Какво е новото във версия 2.7. <span class="h2-soft">По-прости раздели и повече помощ за вашия език.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

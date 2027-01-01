@@ -124,7 +124,7 @@
           "name": "WindowsでWhisperを使うにはNVIDIAのグラフィックスカードが必要ですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "いいえ。すべてのローカルWhisperモデルは64ビットCPUで動作します（faster-whisperの既定値はint8です）。CUDAによる高速化は任意で、対応するNVIDIA GPUが必要です。AMDやIntelのグラフィックスを使用している場合、アプリはCPUで処理します。"
+            "text": "いいえ。すべてのローカルWhisperモデルは64ビットCPUで動作します（faster-whisperの既定値はint8です）。CUDAによる高速化は任意で、対応するNVIDIA GPUが必要です。AMDやIntelのグラフィックスを使用している場合、whisper.cppによる試験的なグラフィックス機能をオンにしない限り、アプリはCPUで処理します。"
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>WindowsでWhisperを使うにはNVIDIAのグラフィックスカードが必要ですか？</h3>
-        <div class="faq-a"><p>いいえ。すべてのローカルWhisperモデルは64ビットCPUで動作します（faster-whisperの既定値はint8です）。CUDAによる高速化は任意で、対応するNVIDIA GPUが必要です。AMDやIntelのグラフィックスを使用している場合、アプリはCPUで処理します。</p></div>
+        <div class="faq-a"><p>いいえ。すべてのローカルWhisperモデルは64ビットCPUで動作します（faster-whisperの既定値はint8です）。CUDAによる高速化は任意で、対応するNVIDIA GPUが必要です。AMDやIntelのグラフィックスを使用している場合、whisper.cppによる試験的なグラフィックス機能をオンにしない限り、アプリはCPUで処理します。</p></div>
       </article>
       <article class="qa">
         <h3>Windows版アプリとモデルにはどのくらいのディスク容量が必要ですか？</h3>

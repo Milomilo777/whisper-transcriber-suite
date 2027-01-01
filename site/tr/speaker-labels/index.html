@@ -295,8 +295,8 @@
 
       <h2>Bilmenizde fayda var</h2>
       <ul class="know">
-        <li><b>Segment başına bir etiket.</b> Her transkript segmenti, tespit edilen konuşması o segmentle en çok örtüşen konuşmacıyı alır. İki kişi tek bir segment içinde veya birbiri üzerine konuşursa, segmentin tamamı tek bir etiket taşır. Kendisiyle örtüşen tespit edilmiş bir konuşma bulunmayan segment hiçbir etiket almaz.</li>
-        <li><b>Tek bir satırı düzeltme.</b> Yeniden adlandırma, o etikete sahip her satırı aynı anda değiştirir. Görüntüleyicinin tek bir satırın konuşmacısını değiştirme yolu yoktur, bu nedenle tek satırları dışa aktarılan Word veya metin dosyasında elle düzeltin.</li>
+        <li><b>Segment başına bir etiket.</b> Her transkript segmenti, tespit edilen konuşması o segmentle en çok örtüşen konuşmacıyı alır. Sözcük zamanları varsa uzun bir segment, konuşmacının değiştiği yerde bölünür. İnsanlar birbirinin üzerine konuşursa segment tek bir etiket taşır. Kendisiyle örtüşen tespit edilmiş bir konuşma bulunmayan segment hiçbir etiket almaz.</li>
+        <li><b>Tek bir satırı düzeltme.</b> Yeniden adlandırma, o etikete sahip her satırı aynı anda değiştirir. Tek bir satırı değiştirmek için satıra sağ tıklayıp <b>Bu satırın konuşmacısını değiştir…</b> seçeneğini seçin.</li>
         <li><b>Genel adlar.</b> Etiketler numaralandırılır; numaralar tek bir dosya içinde tutarlıdır ancak dosyalar arasında tutarlı değildir.</li>
         <li><b>Kişi sayısı yanlış görünüyorsa,</b> Otomatik ayarında bırakmak yerine <b>Konuşmacılar</b> seçeneğini gerçek kişi sayısına ayarlayın.</li>
         <li><b>Çevrimdışı, Hugging Face hesabı gerekmez.</b> Kendi bilgisayarınızda çalışır ve yazıya dökme işlemine ek olarak fazladan zaman alır.</li>
@@ -305,7 +305,7 @@
 
       <h2>Sorular</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Konuşmacıları benim yerime adlandırıyor mu?</h3><div class="faq-a"><p>Doğrudan değil. Etiketlerde Speaker 00, Speaker 01 vb. yazar. Bunları isimlere dönüştürmek için transkript görüntüleyicideki yeniden adlandırma seçeneğini kullanın.</p></div></article>
+        <article class="qa"><h3>Konuşmacıları benim yerime adlandırıyor mu?</h3><div class="faq-a"><p>İlk kayıtta değil. Etiketlerde Speaker 00, Speaker 01 vb. yazar. Bunları transkript görüntüleyicide yeniden adlandırın. Uygulama, aynı projedeki sonraki kayıtlarda, hatırlamasına izin verdiğiniz seslerin adlarını önerebilir. Adları siz onaylarsınız.</p></div></article>
         <article class="qa"><h3>Kaç konuşmacıyı ayırt edebilir?</h3><div class="faq-a"><p><b>Konuşmacılar</b> ayarını <b>Otomatik</b> olarak bırakın, uygulama kendisi karar versin ya da biliyorsanız 2 ile 10 arasında bir sayı belirleyin.</p></div></article>
         <article class="qa"><h3>Aynı anda konuşan kişileri ayırabilir mi?</h3><div class="faq-a"><p>Hayır. Üst üste binen konuşmalar ayrılmaz: Bir bölüme tek bir etiket, yani o bölümün çoğunda konuşan konuşmacı atanır. Bu kısımları dinleyerek kontrol edin.</p></div></article>
         <article class="qa"><h3>Hangi dışa aktarmalarda konuşmacı etiketleri gösterilir?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON ve paylaşılabilir web sayfası.</p></div></article>

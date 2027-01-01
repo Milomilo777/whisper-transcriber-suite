@@ -131,13 +131,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Desktop-app die het Whisper-model van OpenAI lokaal draait via faster-whisper, whisper.cpp of NVIDIA Parakeet. Transcribeert audio en video naar SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX en PDF. Je audio blijft op je computer en er is geen account nodig.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Dicteren in andere programma’s",
+        "Sneller op Apple silicon",
+        "Ondertitels offline vertalen",
+        "Kirinki voor negen talen",
+        "Zoeken in je opnames",
+        "Een snellere computer in huis gebruiken",
+        "Tijden aan een script toevoegen",
+        "Ruwe montage maken",
+        "Terugkerende sprekers herkennen",
         "Meelezen",
         "Op gehoor verbeteren",
         "TinyASR voor 63 talen",
@@ -178,7 +187,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -313,6 +322,14 @@
     },
     {
       "@type": "Question",
+      "name": "Kan ik in andere programma’s dicteren?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ja, in Windows. Zet ‘Ingedrukt houden om te dicteren’ aan op het tabblad Live, houd F9 ingedrukt en spreek. De tekst verschijnt bij de cursor, zonder internet."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Kan het online video's downloaden en transcriberen, bijvoorbeeld van YouTube?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -340,7 +357,7 @@
       "name": "Wat is het verschil met het rechtstreeks aanroepen van de Whisper-API?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Het model draait standaard lokaal via faster-whisper, dus er zijn geen API-kosten per minuut en er verlaat geen audio je computer — tenzij je expliciet kiest voor een van de twee cloudbackends."
+        "text": "Het model draait standaard lokaal via faster-whisper, dus er zijn geen API-kosten per minuut en er verlaat geen audio je computer — tenzij je expliciet kiest voor een cloudbackend."
       }
     },
     {
@@ -582,15 +599,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Gratis en offline</span></span> <span class="line"><span class="headline">transcriberen met Whisper</span></span> <span class="line"><span class="headline grad-text">op je eigen computer</span></span>
         </h1>
         <p class="hero-lede">Zet audio en video om in tekst en SRT-ondertitels op Windows, macOS of Linux. Voor lokale transcriptie heb je geen account nodig en wordt er geen audio geüpload.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download voor Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Bekijk een eindresultaat</a> <a class="try-link" href="/nl/try/">Probeer het in je browser</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download voor Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Bekijk een eindresultaat</a> <a class="try-link" href="/nl/try/">Probeer het in je browser</a>
         </div>
-        <p class="installer-note" data-installer-note>Installatieprogramma <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · eenmalige download van een spraakmodel bij het eerste gebruik</p>
+        <p class="installer-note" data-installer-note>Installatieprogramma <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · eenmalige download van een spraakmodel bij het eerste gebruik</p>
         <ul class="proof" aria-label="In een oogopslag">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>De Microsoft Store-versie is door Microsoft gecertificeerd. Deze versie heeft minder functies dan de volledige app.</span></li>
           <li>Downloads: <strong data-auto="downloads">29,800+</strong></li>
@@ -829,6 +846,7 @@
       <div><a class="history-target" id="new-title" href="/nl/features/#new-title">Alle functies</a></div>
       <div><a class="history-target" id="previous-release-title" href="/nl/features/#previous-release-title">Alle functies</a></div>
       <div><a class="history-target" id="release-history-title" href="/nl/features/#release-history-title">Alle functies</a></div>
+      <div><a class="history-target" id="v2-9" href="/nl/features/#v2-9">Alle functies</a></div>
       <div><a class="history-target" id="v2-8" href="/nl/features/#v2-8">Alle functies</a></div>
       <div><a class="history-target" id="v2-7" href="/nl/features/#v2-7">Alle functies</a></div>
       <div><a class="history-target" id="v2-6" href="/nl/features/#v2-6">Alle functies</a></div>
@@ -883,7 +901,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Download <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Download <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Alles wat de app nodig heeft, is inbegrepen. Bij het eerste gebruik wordt alleen het spraakmodel gedownload.</p>
       </header>
 
@@ -891,16 +909,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Aanbevolen voor jou</span></p>
           <h3>Installatieprogramma <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Voegt een snelkoppeling toe aan het startmenu en werkt je bestaande installatie bij op dezelfde locatie. Dit installatieprogramma is niet digitaal ondertekend. Windows SmartScreen kan daarom een waarschuwing tonen. Klik op ‘Meer informatie’ en daarna op ‘Toch uitvoeren’ om door te gaan.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download het installatieprogramma</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download het installatieprogramma</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Pak uit en start de app. Geen installatie of beheerdersrechten nodig. Werkt vanaf een USB-stick. Ook deze versie is niet digitaal ondertekend.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Download de ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Download de ZIP</a>
         </article>
         <p class="usage-note">De volledige app verstuurt standaard gebruiksstatistieken. Die bevatten nooit audio of transcripties. Zet ze uit via Help → Gebruiksstatistieken.</p>
         <div class="store-edition">
@@ -917,18 +935,18 @@
           </div>
           <p>De opdracht downloadt de app van GitHub Releases, kopieert die naar de map ‘Programma’s’ en opent de app. <a href="/install-mac.sh">Bekijk de broncode van het script</a>. Nieuwere versies van macOS kunnen een waarschuwing tonen als je een opdracht in Terminal plakt.</p>
           <h3>Schijfkopie <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple heeft de app niet gecontroleerd en ook niet goedgekeurd. Daarom blokkeert macOS de eerste keer opstarten na installatie vanaf de schijfkopie.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">De app openen op een Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; broncode <span class="dl-badge" data-rec-badge hidden>Aanbevolen voor jou</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">Voor x86_64-computers met glibc 2.35 of nieuwer, zoals Ubuntu 22.04. De app draait op de CPU. Klik met de rechtermuisknop op het bestand, open Eigenschappen, sta uitvoeren als programma toe en open het bestand.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux-handleiding en wat er is getest</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Download de AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Download de AppImage</a>
           <h3>Bouwen vanuit broncode</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -975,7 +993,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Prijs, licentie</th><td>Gratis, BSD-3-Clause</td><td>Gratis, MIT</td><td>Gratis, MIT</td><td>Gratis, MIT</td></tr>
             <tr><th scope="row">Downloads</th><td>Windows-installatieprogramma en draagbare ZIP, macOS (Apple silicon, Intel); Linux met AppImage of vanuit broncode</td><td>Windows: installatieprogramma en ZIP · macOS · Linux</td><td>Windows: installatieprogramma · macOS · Linux</td><td>Windows: installatieprogramma · macOS · Linux</td></tr>
-            <tr><th scope="row">GPU-versnelling</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">GPU-versnelling</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Sprekerslabels</th><td>Ja</td><td>Afhankelijk van de engine</td><td>Ja</td><td>Ja</td></tr>
             <tr><th scope="row">YouTube als bron</th><td>Downloaden en transcriberen</td><td>Streamen via URL</td><td>Transcriberen via URL</td><td>Transcriberen via URL</td></tr>
             <tr><th scope="row">Exportformaten</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1008,10 +1026,11 @@ python gui.py</code></pre>
         <details><summary>Welke transcriptieformaten kan het produceren?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX en PDF, plus oTranscribe, ELAN, InqScribe en Express Scribe.</p></div></details>
         <details><summary>Kan het aangeven wie er spreekt?</summary><div class="faq-a"><p>Ja. Vink ‘Sprekers identificeren’ aan om sprekers van elkaar te onderscheiden (sprekerdiarisatie). Je kunt ook tijdstempels per woord toevoegen en een fragment op basis van begintijd en eindtijd knippen.</p></div></details>
         <details><summary>Kan het een live microfoon of systeemaudio transcriberen?</summary><div class="faq-a"><p>Ja, vanaf het tabblad ‘Live’ — een microfoon, de systeemaudio of, op Windows, beide tegelijk, direct getranscribeerd terwijl het plaatsvindt.</p></div></details>
+        <details><summary>Kan ik in andere programma’s dicteren?</summary><div class="faq-a"><p>Ja, in Windows. Zet ‘Ingedrukt houden om te dicteren’ aan op het tabblad Live, houd F9 ingedrukt en spreek. De tekst verschijnt bij de cursor, zonder internet.</p></div></details>
         <details><summary>Kan het online video's downloaden en transcriberen, bijvoorbeeld van YouTube?</summary><div class="faq-a"><p>Ja, elke site die yt-dlp ondersteunt, met een optionele stap om na voltooiing te transcriberen.</p></div></details>
         <details><summary>Kan het een transcriptie samenvatten, actiepunten eruit halen of er vragen over beantwoorden?</summary><div class="faq-a"><p>Ja, via het optionele tabblad AI-hulpmiddelen in de transcriptieweergave: samenvatten, actiepunten, een vraag stellen en een vertaalslag per segment die een tweetalige SRT wegschrijft. Dit staat standaard uit.</p></div></details>
         <details><summary>Kan het een stem klonen en nieuwe tekst laten uitspreken?</summary><div class="faq-a"><p>Ja, via het optionele tabblad ‘Stem’, met gebruik van OmniVoice (Apache-2.0) volledig op je eigen computer. Standaard uitgeschakeld; kies hiervoor tijdens de installatie, en je moet bevestigen dat je toestemming hebt om de referentiestem te klonen.</p></div></details>
-        <details><summary>Wat is het verschil met het rechtstreeks aanroepen van de Whisper-API?</summary><div class="faq-a"><p>Het model draait standaard lokaal via faster-whisper, dus er zijn geen API-kosten per minuut en er verlaat geen audio je computer — tenzij je expliciet kiest voor een van de twee cloudbackends.</p></div></details>
+        <details><summary>Wat is het verschil met het rechtstreeks aanroepen van de Whisper-API?</summary><div class="faq-a"><p>Het model draait standaard lokaal via faster-whisper, dus er zijn geen API-kosten per minuut en er verlaat geen audio je computer — tenzij je expliciet kiest voor een cloudbackend.</p></div></details>
         <details><summary>Kunnen meerdere mensen op hetzelfde netwerk het gebruiken zonder het op elke computer te installeren?</summary><div class="faq-a"><p>Ja — ‘Telefoontoegang’ verandert deze computer in een transcriptiepagina die andere apparaten op het netwerk kunnen gebruiken.</p></div></details>
         <details><summary>Kan het een videolink omzetten in een video met ondertitels?</summary><div class="faq-a"><p>Ja. Open ‘<b>Meer opties</b>’ op het tabblad ‘Downloaden’ en vink ‘<b>Ondertitelde video maken</b>’ aan: de app downloadt de video, transcribeert deze met Whisper en brandt de ondertitels in met ffmpeg, wat een bestand oplevert met de naam van de video en <code>-subbed.mp4</code>. De download en het transcript blijven bewaard, en een bestaande <code>-subbed.mp4</code> wordt nooit vervangen.</p></div></details>
         <details><summary>Wat blokkeert ‘Offline werken’?</summary><div class="faq-a"><p><b>Bestand → Offline werken</b> blokkeert online functies en automatische controles. Kies <em>Offline nu controleren</em> om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de volledige app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken). De editie in de Microsoft Store voert zelf geen controles op instellingen of updates uit. Tot en met versie 2.6.0 verstuurt deze alleen gebruiksstatistieken als je ze inschakelt. Vanaf versie 2.7.0 staan ze vanaf het begin aan, en als je ze al had uitgezet, blijven ze uit.</p></div></details>

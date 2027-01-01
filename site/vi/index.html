@@ -131,13 +131,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Ứng dụng Màn hình nền chạy Mô hình Whisper của OpenAI cục bộ thông qua faster-whisper, whisper.cpp hoặc NVIDIA Parakeet. Chép lời âm thanh và video sang SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX và PDF. Âm thanh của bạn nằm trên máy tính và không cần tài khoản.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Đọc chính tả vào chương trình khác",
+        "Nhanh hơn trên chip Apple",
+        "Dịch phụ đề ngoại tuyến",
+        "Kirinki cho chín ngôn ngữ",
+        "Tìm trong các bản ghi âm",
+        "Dùng máy tính nhanh hơn trong nhà",
+        "Đặt thời gian cho kịch bản",
+        "Tạo bản cắt thô",
+        "Nhận ra người nói đã từng xuất hiện",
         "Đọc theo",
         "Nghe và sửa",
         "TinyASR hỗ trợ 63 ngôn ngữ",
@@ -178,7 +187,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -313,6 +322,14 @@
     },
     {
       "@type": "Question",
+      "name": "Tôi có thể đọc chính tả vào chương trình khác không?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Có, trên Windows. Bật Giữ phím để đọc chính tả trong thẻ Trực tiếp, giữ phím F9 và nói. Chữ sẽ hiện ra tại vị trí con trỏ, không cần mạng."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Nó có thể tải xuống và chép lời các video trực tuyến, ví dụ: từ YouTube không?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -340,7 +357,7 @@
       "name": "Điều này khác gì so với việc gọi trực tiếp Whisper API?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Nó chạy mô hình cục bộ qua faster-whisper theo mặc định, nên không có chi phí API tính theo phút và âm thanh không rời máy của bạn — trừ khi bạn chủ động bật một trong hai backend đám mây."
+        "text": "Nó chạy mô hình cục bộ qua faster-whisper theo mặc định, nên không có chi phí API tính theo phút và âm thanh không rời máy của bạn — trừ khi bạn chủ động bật một backend đám mây."
       }
     },
     {
@@ -582,15 +599,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Miễn phí &amp; mã nguồn mở · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Miễn phí &amp; mã nguồn mở · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Chép lời bằng Whisper</span></span> <span class="line"><span class="headline">miễn phí và ngoại tuyến</span></span> <span class="line"><span class="headline grad-text">ngay trên máy tính của bạn</span></span>
         </h1>
         <p class="hero-lede">Chuyển âm thanh và video thành văn bản và phụ đề SRT trên Windows, macOS hoặc Linux. Chép lời ngay trên máy, không cần tài khoản hay tải âm thanh lên.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Tải xuống cho Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Xem kết quả mẫu</a> <a class="try-link" href="/vi/try/">Thử trên trình duyệt</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Tải xuống cho Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Xem kết quả mẫu</a> <a class="try-link" href="/vi/try/">Thử trên trình duyệt</a>
         </div>
-        <p class="installer-note" data-installer-note>Bộ cài <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · chỉ tải mô hình giọng nói một lần khi dùng lần đầu</p>
+        <p class="installer-note" data-installer-note>Bộ cài <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · chỉ tải mô hình giọng nói một lần khi dùng lần đầu</p>
         <ul class="proof" aria-label="Tổng quan nhanh">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Bản trên Microsoft Store được Microsoft chứng nhận. Bản này có ít tính năng hơn bản đầy đủ.</span></li>
           <li><strong data-auto="downloads">29,800+</strong> lượt tải</li>
@@ -829,6 +846,7 @@
       <div><a class="history-target" id="new-title" href="/vi/features/#new-title">Tất cả tính năng</a></div>
       <div><a class="history-target" id="previous-release-title" href="/vi/features/#previous-release-title">Tất cả tính năng</a></div>
       <div><a class="history-target" id="release-history-title" href="/vi/features/#release-history-title">Tất cả tính năng</a></div>
+      <div><a class="history-target" id="v2-9" href="/vi/features/#v2-9">Tất cả tính năng</a></div>
       <div><a class="history-target" id="v2-8" href="/vi/features/#v2-8">Tất cả tính năng</a></div>
       <div><a class="history-target" id="v2-7" href="/vi/features/#v2-7">Tất cả tính năng</a></div>
       <div><a class="history-target" id="v2-6" href="/vi/features/#v2-6">Tất cả tính năng</a></div>
@@ -883,7 +901,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Tải xuống <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Tải xuống <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Mọi thành phần cần thiết đều đi kèm ứng dụng. Lần đầu sử dụng chỉ cần tải mô hình giọng nói.</p>
       </header>
 
@@ -891,16 +909,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Khuyên dùng cho bạn</span></p>
           <h3>Trình cài đặt <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Thêm lối tắt vào menu Bắt đầu và cập nhật ngay tại thư mục đã cài. Bộ cài này không có chữ ký số nên Windows SmartScreen có thể hiện cảnh báo. Để tiếp tục, nhấp “Thông tin thêm”, rồi chọn “Vẫn chạy”.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Tải trình cài đặt</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Tải trình cài đặt</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows bản portable</p>
           <h3>Bản portable <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Giải nén rồi chạy. Không cần cài đặt hay quyền quản trị, có thể chạy từ USB. Bản này cũng không có chữ ký số.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Tải tệp ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Tải tệp ZIP</a>
         </article>
         <p class="usage-note">Bản đầy đủ mặc định gửi thống kê sử dụng. Thống kê không bao giờ chứa âm thanh hay bản chép lời. Bạn có thể tắt trong Trợ giúp → Thống kê sử dụng.</p>
         <div class="store-edition">
@@ -917,18 +935,18 @@
           </div>
           <p>Lệnh này tải ứng dụng từ GitHub Releases, chép vào thư mục Ứng dụng rồi mở lên. <a href="/install-mac.sh">Xem mã lệnh</a>. Các phiên bản macOS mới hơn có thể hiện cảnh báo khi bạn dán lệnh vào Terminal.</p>
           <h3>Ảnh đĩa <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple chưa kiểm tra và xác nhận bản này, nên macOS sẽ chặn lần mở đầu tiên sau khi bạn cài từ ảnh đĩa.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Cách mở trên Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; mã nguồn <span class="dl-badge" data-rec-badge hidden>Khuyên dùng cho bạn</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">Dành cho máy tính x86_64 có glibc 2.35 trở lên, chẳng hạn Ubuntu 22.04. Ứng dụng chạy trên CPU. Nhấp chuột phải vào tệp, mở Thuộc tính, cho phép chạy tệp như một chương trình rồi mở tệp.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Hướng dẫn cho Linux và những gì đã kiểm tra</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Tải AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Tải AppImage</a>
           <h3>Build từ mã nguồn</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -975,7 +993,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Giá, giấy phép</th><td>Miễn phí, BSD-3-Clause</td><td>Miễn phí, MIT</td><td>Miễn phí, MIT</td><td>Miễn phí, MIT</td></tr>
             <tr><th scope="row">Tải xuống</th><td>Bộ cài Windows và ZIP di động, macOS (Apple silicon, Intel); Linux dùng AppImage hoặc từ mã nguồn</td><td>Windows: bộ cài và ZIP · macOS · Linux</td><td>Windows: bộ cài · macOS · Linux</td><td>Windows: bộ cài · macOS · Linux</td></tr>
-            <tr><th scope="row">Tăng tốc GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">Tăng tốc GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Nhãn người nói</th><td>Có</td><td>Tùy bộ máy</td><td>Có</td><td>Có</td></tr>
             <tr><th scope="row">Nguồn YouTube</th><td>Tải xuống và chép lời</td><td>Phát trực tuyến từ URL</td><td>Chép lời từ URL</td><td>Chép lời từ URL</td></tr>
             <tr><th scope="row">Định dạng xuất</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1008,10 +1026,11 @@ python gui.py</code></pre>
         <details><summary>Nó có thể tạo ra những định dạng bản chép lời nào?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX và PDF, cộng với oTranscribe, ELAN, InqScribe và Express Scribe.</p></div></details>
         <details><summary>Nó có thể gắn nhãn người đang nói không?</summary><div class="faq-a"><p>Có. Hãy tích vào ô “Nhận diện người nói” để gắn nhãn người nói (speaker diarization). Bạn cũng có thể thêm dấu thời gian từng từ và cắt đoạn theo khoảng thời gian.</p></div></details>
         <details><summary>Nó có thể chép lời từ micrô trực tiếp hoặc âm thanh hệ thống không?</summary><div class="faq-a"><p>Có, từ tab Trực tiếp — micrô, âm thanh hệ thống, hoặc cả hai cùng lúc trên Windows, được chép lời theo thời gian thực.</p></div></details>
+        <details><summary>Tôi có thể đọc chính tả vào chương trình khác không?</summary><div class="faq-a"><p>Có, trên Windows. Bật Giữ phím để đọc chính tả trong thẻ Trực tiếp, giữ phím F9 và nói. Chữ sẽ hiện ra tại vị trí con trỏ, không cần mạng.</p></div></details>
         <details><summary>Nó có thể tải xuống và chép lời các video trực tuyến, ví dụ: từ YouTube không?</summary><div class="faq-a"><p>Có, bất kỳ trang nào mà yt-dlp hỗ trợ, với bước chép lời tùy chọn khi hoàn tất.</p></div></details>
         <details><summary>Nó có thể tóm tắt bản chép lời, trích xuất các mục hành động hoặc trả lời câu hỏi về nó không?</summary><div class="faq-a"><p>Có, thông qua tab Công cụ AI tùy chọn trong trình xem bản chép lời: tóm tắt, mục hành động, hỏi-đáp và quá trình dịch theo từng phân đoạn để tạo SRT song ngữ. Tính năng này tắt theo mặc định.</p></div></details>
         <details><summary>Nó có thể nhân bản giọng nói và khiến giọng đó đọc văn bản mới không?</summary><div class="faq-a"><p>Có, qua tab Giọng nói tùy chọn, dùng OmniVoice (Apache-2.0) hoàn toàn trên máy của bạn. Mặc định tắt; bật khi cài đặt, và bạn phải xác nhận có quyền nhân bản giọng nói tham chiếu.</p></div></details>
-        <details><summary>Điều này khác gì so với việc gọi trực tiếp Whisper API?</summary><div class="faq-a"><p>Nó chạy mô hình cục bộ qua faster-whisper theo mặc định, nên không có chi phí API tính theo phút và âm thanh không rời máy của bạn — trừ khi bạn chủ động bật một trong hai backend đám mây.</p></div></details>
+        <details><summary>Điều này khác gì so với việc gọi trực tiếp Whisper API?</summary><div class="faq-a"><p>Nó chạy mô hình cục bộ qua faster-whisper theo mặc định, nên không có chi phí API tính theo phút và âm thanh không rời máy của bạn — trừ khi bạn chủ động bật một backend đám mây.</p></div></details>
         <details><summary>Nhiều người trên cùng một mạng có thể sử dụng nó mà không cần cài đặt trên mọi máy không?</summary><div class="faq-a"><p>Có — Truy cập từ điện thoại biến máy này thành trang chép lời để các thiết bị khác trên mạng dùng.</p></div></details>
         <details><summary>Nó có thể biến một liên kết video thành video có phụ đề không?</summary><div class="faq-a"><p>Có. Trong tab Tải xuống, mở <b>Tùy chọn khác</b> và đánh dấu <b>Tạo video có phụ đề</b>: ứng dụng tải video xuống, chép lời bằng Whisper và ghi cứng phụ đề vào video bằng ffmpeg, tạo ra tệp đặt theo tên video với đuôi <code>-subbed.mp4</code>. Video đã tải và bản chép lời được giữ lại, và tệp <code>-subbed.mp4</code> sẵn có không bao giờ bị thay thế.</p></div></details>
         <details><summary>Làm việc ngoại tuyến chặn những gì?</summary><div class="faq-a"><p><b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn <em>Kiểm tra ngoại tuyến ngay</em>. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng đầy đủ tính năng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng). Phiên bản Microsoft Store không tự kiểm tra cài đặt hay bản cập nhật. Đến hết bản 2.6.0, ứng dụng này chỉ gửi số liệu thống kê sử dụng nếu bạn bật tính năng này. Từ bản 2.7.0, thống kê được bật ngay từ đầu, còn nếu trước đó bạn đã tắt thì thống kê vẫn tắt.</p></div></details>

@@ -272,7 +272,7 @@
         <div><a href="#voice">Valinnaiset äänityökalut</a></div>
         <div><a href="#comfort">Arjen työkalut</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Sovelluksen kehitys</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Sovelluksen kehitys</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">”Vain täysversiossa” tarkoittaa, että ominaisuus puuttuu <a href="/store/#editions">Microsoft Store -versiosta</a>.</p>
     <p class="film-note">Englanninkieliset videot on tekstitetty. YouTube latautuu, kun käynnistät videon.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Tarkista tekstityksen laatu</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Säädä tekstityksen rivinvaihtoja</a></li>
     <li><a href="#translate-subtitles">Käännä tekstitykset</a></li>
+    <li><a href="#translate-subtitles-offline">Käännä tekstityksiä offline-tilassa</a> <small>Vain täysversiossa</small></li>
     <li><a href="#fix-the-timing">Korjaa tekstitysten ajoitus</a></li>
+    <li><a href="#time-a-script">Ajoita käsikirjoitus</a> <small>Vain täysversiossa</small></li>
     <li>Polta tekstitykset videon kopioon.</li>
     <li>Vie muodossa SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX tai PDF.</li>
     <li>Vie oTranscribe-, ELAN-, InqScribe- tai Express Scribe -muodossa.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Katso, miksi rivi on merkitty.</a></li>
     <li>Näe väreistä, kuinka varma malli on kustakin sanasta.</li>
     <li><a href="#correct-by-ear">Korjaa korvakuulolta</a></li>
+    <li><a href="#check-for-missing-words">Etsi puuttuvia sanoja</a> <small>Vain täysversiossa</small></li>
     <li>Etsi ja korvaa tekstiä.</li>
     <li>Poista täytesanat.</li>
+    <li><a href="#make-a-rough-cut">Tee raakaleikkaus</a> <small>Vain täysversiossa</small></li>
     <li>Korjaa aikaleimat.</li>
     <li>Jaa tai yhdistä tekstitysjaksoja.</li>
     <li>Avaa tekstitykset Subtitle Editissä (valinnainen, Windows). <small>Vain täysversiossa</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Tunnista tallenteiden puhujat offline-tilassa.</li>
     <li>Tunnista puhujamäärä tai valitse 2–10.</li>
+    <li><a href="#recognize-returning-speakers">Tunnista tutut puhujat</a></li>
     <li>Nimeä puhuja uudelleen koko litteroinnissa.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Tekstitä mikrofonin ääni reaaliajassa.</li>
     <li>Tekstitä tietokoneen ääni Windowsissa.</li>
     <li><a href="#show-on-phones">Näytä puhelimissa</a></li>
+    <li><a href="#dictate-into-other-programs">Sanele muihin ohjelmiin</a> <small>Vain täysversiossa</small></li>
     <li>Valitse oma malli reaaliaikaiseen litterointiin.</li>
     <li>Tallenna teksti tai säilytä ääni WAV-muodossa.</li>
     <li><a href="#interrupted-recordings">Palauta keskeytyneet tallenteet</a></li>
@@ -362,6 +368,7 @@
   <h2>Etsi ja jaa</h2>
   <ul>
     <li>Hae tallennetuista litteroinneista.</li>
+    <li><a href="#search-your-recordings">Hae tallenteistasi</a> <small>Vain täysversiossa</small></li>
     <li>Siirry automaattisesti luotuihin lukuihin.</li>
     <li><a href="#read-and-export-paragraphs">Lue ja vie kappaleita</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Jaa litterointi yhtenä verkkosivuna</a></li>
@@ -401,6 +408,7 @@
     <li>Käytä faster-whisperiä CPU:lla.</li>
     <li>Käytä CUDAa NVIDIA-näytönohjaimilla tai MLX:ää Apple Siliconilla. <small>Vain täysversiossa</small></li>
     <li>Kokeile valinnaista whisper.cpp- tai Parakeet-moottoria (ei saatavilla paketoidussa Mac-sovelluksessa). <small>Vain täysversiossa</small></li>
+    <li><a href="#kirinki">Kirinki yhdeksälle kielelle</a> <small>Vain täysversiossa</small></li>
     <li><a href="#tinyasr">TinyASR 63 kielelle</a></li>
     <li><a href="/fi/try/">Kokeile TinyASR:ää selaimessa</a>: puhe tekstiksi 63 kielellä, ladattavaa 33–42 Mt, ei asennusta.</li>
     <li>Tarkenna sanojen ajoitusta (valinnainen, Windowsissa tai lähdekoodista ajettaessa). <small>Vain täysversiossa</small></li>
@@ -412,7 +420,7 @@
     <li>Litteroi offline-tilassa mallin käyttöönoton jälkeen.</li>
     <li>Tarkista verkkoliikenne.</li>
     <li>Poista käyttötilastot käytöstä (Microsoft Storen sovelluksessa jo pois käytöstä versioon 2.6 asti).</li>
-    <li>Valinnainen Gemini- tai Google Cloud -litterointi lähettää ääntä verkkoon. <small>Vain täysversiossa</small></li>
+    <li>Valinnainen litterointi Geminin, Google Cloudin tai ElevenLabsin avulla lähettää ääntä verkkoon. <small>Vain täysversiossa</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Vain täysversiossa</small>
   <ul>
     <li>Lähetä tiedostoja QR-linkillä luotetussa Wi-Fi-verkossa.</li>
+    <li><a href="#use-a-faster-computer-at-home">Käytä kodin nopeampaa tietokonetta</a></li>
     <li>Ota käyttöön salasana tai HTTPS.</li>
     <li>Käytä töiden hallintaan tarkoitettua API-rajapintaa tai OpenAI-yhteensopivaa litterointia.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Litteroi tekoälyavustajan avulla</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Sovelluksen kehitys</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Mitä uutta versiossa 2.9 on? <span class="h2-soft">Puhu, hae ja käännä offline-tilassa.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">13 virhettä on korjattu.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Sanele muihin ohjelmiin</h3>
+            <p>Pidä Windowsissa F9 painettuna ja puhu. Teksti ilmestyy kohdistimen kohdalle. Tämä toimii ilman internetyhteyttä.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Nopeampi Apple Siliconilla</h3>
+            <p>Sovellus käyttää nyt Macin GPU:ta. M2 Pro -koneella Turbo tarvitsi noin 15 sekuntia 4 minuutin puheeseen. Suorittimelta aikaa kului noin 2 minuuttia.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Käännä tekstityksiä offline-tilassa</h3>
+            <p>TinyTranslate, Telegramin pieni malli, tekee tyhjille riveille ensimmäisen käännösluonnoksen. Sinä tarkistat ja muokkaat rivit.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki yhdeksälle kielelle</h3>
+            <p>Feanor Labsin pieni offline-malli englannille, espanjalle, ranskalle, saksalle, italialle, portugalille, puolalle, japanille ja korealle. Yksi 133 MB:n lataus kattaa ne kaikki.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Hae tallenteistasi</h3>
+            <p>Etsi puhuttu sana koko kansiosta ja avaa tallenne kyseisen rivin kohdalta.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Käytä kodin nopeampaa tietokonetta</h3>
+            <p>Yhdistä kaksi tietokonetta kerran pariksi ja anna nopeamman tehdä työ kotiverkossasi.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Ajoita käsikirjoitus</h3>
+            <p>Tee valmiista tekstistäsi tekstitykset, jotka sopivat tallenteeseen.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Tee raakaleikkaus</h3>
+            <p>Jätä pois sanoja, täytesanoja tai pitkiä taukoja ja tallenna uusi äänite. Alkuperäinen pysyy ennallaan.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Tunnista tutut puhujat</h3>
+            <p>Sovellus ehdottaa nimiä, jotka se tuntee projektistasi. Sinä vahvistat ne.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Etsi puuttuvia sanoja</h3>
+            <p>Sovellus kuuntelee uudelleen puheen, josta puuttuu teksti. Kuuntele jokainen ehdotus ennen kuin hyväksyt sen.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Mitä uutta versiossa 2.8 on? <span class="h2-soft">Lue, korjaa ja jaa jo työn aikana.</span></h2>
+          <h2 id="previous-release-title">Mitä uutta versiossa 2.8 on? <span class="h2-soft">Lue, korjaa ja jaa jo työn aikana.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Yli 300 virhettä on korjattu.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Lue mukana</h3>
             <p>Kopioi ensimmäiset rivit sillä aikaa, kun sovellus kirjoittaa loput puheesta tekstiksi. Napsauta työn aikana <b>Lue mukana</b>.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Korjaa korvakuulolta</h3>
             <p>Kuuntele rivi uudelleen, korjaa sanat ja siirry eteenpäin näppäimistöllä. Jos sovellus kaatuu, voit palauttaa tallennetut korjaukset.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Näytä puhelimissa</h3>
             <p>Välilehdellä <b>Reaaliaikainen</b> muut voivat skannata QR-koodin ja seurata tekstitystä. Kuka tahansa linkin saanut voi lukea tekstitystä, joten käytä luotettavaa Wi-Fi-verkkoa.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Mitä uutta versiossa 2.7 on? <span class="h2-soft">Selkeämmät välilehdet ja enemmän apua omalle kielellesi.</span></h2>
+          <h2>Mitä uutta versiossa 2.7 on? <span class="h2-soft">Selkeämmät välilehdet ja enemmän apua omalle kielellesi.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

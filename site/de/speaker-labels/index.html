@@ -295,8 +295,8 @@
 
       <h2>Gut zu wissen</h2>
       <ul class="know">
-        <li><b>Eine Bezeichnung pro Segment.</b> Jedes Transkriptsegment erhält den Sprecher, dessen erkannte Sprache sich am meisten damit überschneidet. Wenn zwei Personen innerhalb eines Segments oder gleichzeitig sprechen, trägt das gesamte Segment eine einzige Bezeichnung. Ein Segment ohne erkannte Sprachüberschneidung erhält keine.</li>
-        <li><b>Eine einzelne Zeile korrigieren.</b> Das Umbenennen ändert alle Zeilen mit dieser Bezeichnung gleichzeitig. Die Ansicht bietet keine Möglichkeit, den Sprecher einer einzelnen Zeile zu ändern; korrigieren Sie einzelne Zeilen daher manuell in der exportierten Word- oder Textdatei.</li>
+        <li><b>Eine Bezeichnung pro Segment.</b> Jedes Transkriptsegment erhält den Sprecher, dessen erkannte Sprache sich am meisten damit überschneidet. Liegen Wortzeiten vor, wird ein langes Segment dort geteilt, wo der Sprecher wechselt. Wenn mehrere Personen gleichzeitig sprechen, trägt das Segment eine einzige Bezeichnung. Ein Segment ohne erkannte Sprachüberschneidung erhält keine.</li>
+        <li><b>Eine einzelne Zeile korrigieren.</b> Das Umbenennen ändert alle Zeilen mit dieser Bezeichnung gleichzeitig. Um nur eine Zeile zu ändern, klicken Sie mit der rechten Maustaste darauf und wählen Sie <b>Sprecher dieser Zeile ändern…</b>.</li>
         <li><b>Allgemeine Bezeichnungen.</b> Bezeichnungen sind nummeriert, und die Nummern sind innerhalb einer Datei einheitlich, jedoch nicht dateiübergreifend.</li>
         <li><b>Wenn die Anzahl falsch erscheint,</b> setzen Sie <b>Sprecher</b> auf die tatsächliche Anzahl von Personen, anstatt es auf „Auto“ zu belassen.</li>
         <li><b>Offline, kein Hugging-Face-Konto.</b> Es läuft auf Ihrem eigenen Computer und benötigt zusätzliche Zeit neben der Transkription.</li>
@@ -305,7 +305,7 @@
 
       <h2>Fragen</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Benennt es die Sprecher automatisch?</h3><div class="faq-a"><p>Nicht standardmäßig. Die Bezeichnungen lauten Sprecher 00, Sprecher 01 usw. Nutzen Sie die Umbenennen-Option in der Transkriptansicht, um ihnen Namen zuzuweisen.</p></div></article>
+        <article class="qa"><h3>Benennt es die Sprecher automatisch?</h3><div class="faq-a"><p>Nicht bei der ersten Aufnahme. Die Bezeichnungen lauten Sprecher 00, Sprecher 01 usw. Benennen Sie sie in der Transkriptansicht um. Bei späteren Aufnahmen im selben Projekt kann die App Namen für Stimmen vorschlagen, die sie sich mit Ihrer Erlaubnis gemerkt hat. Sie bestätigen die Namen.</p></div></article>
         <article class="qa"><h3>Wie viele Sprecher kann es unterscheiden?</h3><div class="faq-a"><p>Belassen Sie <b>Sprecher</b> auf <b>Auto</b> und die App entscheidet selbst, oder geben Sie eine feste Zahl von 2 bis 10 vor, wenn Sie sie kennen.</p></div></article>
         <article class="qa"><h3>Kann es Personen trennen, die gleichzeitig sprechen?</h3><div class="faq-a"><p>Nein. Gleichzeitiges Sprechen wird nicht aufgeteilt: Ein Segment erhält eine Bezeichnung — den Sprecher, der den größten Teil abdeckt. Prüfen Sie solche Passagen durch Anhören.</p></div></article>
         <article class="qa"><h3>Welche Exporte enthalten die Sprecherbezeichnungen?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON und die teilbare Webseite.</p></div></article>

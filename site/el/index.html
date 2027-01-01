@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Εφαρμογή για υπολογιστή που εκτελεί το μοντέλο Whisper της OpenAI τοπικά μέσω faster-whisper, whisper.cpp ή NVIDIA Parakeet. Μεταγράφει ήχο και βίντεο σε SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX και PDF. Ο ήχος σας παραμένει στον υπολογιστή σας και δεν απαιτείται λογαριασμός.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Υπαγόρευση σε άλλα προγράμματα",
+        "Πιο γρήγορα σε Apple silicon",
+        "Μετάφραση υποτίτλων εκτός σύνδεσης",
+        "Kirinki για εννέα γλώσσες",
+        "Αναζήτηση στις εγγραφές σας",
+        "Χρήση πιο γρήγορου υπολογιστή στο σπίτι",
+        "Χρονισμός σεναρίου",
+        "Δημιουργία πρόχειρου μοντάζ",
+        "Αναγνώριση γνωστών ομιλητών",
         "Ανάγνωση μαζί",
         "Διόρθωση με ακρόαση",
         "TinyASR για 63 γλώσσες",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "Μπορώ να υπαγορεύω σε άλλα προγράμματα;",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ναι, στα Windows. Ενεργοποιήστε την επιλογή «Κρατήστε πατημένο για υπαγόρευση» στην καρτέλα «Ζωντανά», κρατήστε πατημένο το F9 και μιλήστε. Το κείμενο εμφανίζεται στη θέση του δρομέα, εκτός σύνδεσης."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Μπορεί να κάνει λήψη και να μεταγράφει διαδικτυακά βίντεο, π.χ. από το YouTube;",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "Σε τι διαφέρει αυτό από την απευθείας κλήση του Whisper API;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας — εκτός αν επιλέξετε ρητά ένα από τα δύο cloud backend."
+        "text": "Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας — εκτός αν επιλέξετε ρητά ένα cloud backend."
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Δωρεάν &amp; ανοιχτού κώδικα · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Δωρεάν &amp; ανοιχτού κώδικα · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Δωρεάν μεταγραφή</span></span> <span class="line"><span class="headline">με Whisper εκτός σύνδεσης</span></span> <span class="line"><span class="headline grad-text">στον υπολογιστή σας</span></span>
         </h1>
         <p class="hero-lede">Μετατρέψτε ήχο και βίντεο σε κείμενο και υπότιτλους SRT σε Windows, macOS ή Linux. Η τοπική μεταγραφή δεν απαιτεί λογαριασμό και δεν μεταφορτώνει τον ήχο.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Λήψη για Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Δείτε ένα έτοιμο παράδειγμα</a> <a class="try-link" href="/el/try/">Δοκιμή στο πρόγραμμα περιήγησης</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Λήψη για Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Δείτε ένα έτοιμο παράδειγμα</a> <a class="try-link" href="/el/try/">Δοκιμή στο πρόγραμμα περιήγησης</a>
         </div>
-        <p class="installer-note" data-installer-note>Πρόγραμμα εγκατάστασης <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · εφάπαξ λήψη μοντέλου ομιλίας στην πρώτη χρήση</p>
+        <p class="installer-note" data-installer-note>Πρόγραμμα εγκατάστασης <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · εφάπαξ λήψη μοντέλου ομιλίας στην πρώτη χρήση</p>
         <ul class="proof" aria-label="Με μια ματιά">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Η έκδοση του Microsoft Store είναι πιστοποιημένη από τη Microsoft. Έχει λιγότερες δυνατότητες από την πλήρη εφαρμογή.</span></li>
           <li>Λήψεις: <strong data-auto="downloads">29,800+</strong></li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/el/features/#new-title">Όλες οι δυνατότητες</a></div>
       <div><a class="history-target" id="previous-release-title" href="/el/features/#previous-release-title">Όλες οι δυνατότητες</a></div>
       <div><a class="history-target" id="release-history-title" href="/el/features/#release-history-title">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="v2-9" href="/el/features/#v2-9">Όλες οι δυνατότητες</a></div>
       <div><a class="history-target" id="v2-8" href="/el/features/#v2-8">Όλες οι δυνατότητες</a></div>
       <div><a class="history-target" id="v2-7" href="/el/features/#v2-7">Όλες οι δυνατότητες</a></div>
       <div><a class="history-target" id="v2-6" href="/el/features/#v2-6">Όλες οι δυνατότητες</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Λήψη <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Λήψη <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Περιλαμβάνονται όλα όσα χρειάζεται η εφαρμογή. Στην πρώτη χρήση γίνεται λήψη μόνο του μοντέλου ομιλίας.</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Συνιστάται για εσάς</span></p>
           <h3>Πρόγραμμα εγκατάστασης <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Προσθέτει συντόμευση στο μενού Έναρξη και ενημερώνει την υπάρχουσα εγκατάσταση στον ίδιο φάκελο. Αυτό το πρόγραμμα εγκατάστασης δεν έχει ψηφιακή υπογραφή, οπότε το SmartScreen των Windows μπορεί να εμφανίσει προειδοποίηση. Για να συνεχίσετε, πατήστε «Περισσότερες πληροφορίες» και μετά «Εκτέλεση ούτως ή άλλως».</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Λήψη του προγράμματος εγκατάστασης</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Λήψη του προγράμματος εγκατάστασης</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Φορητή έκδοση Windows</p>
           <h3>Φορητή έκδοση <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Αποσυμπιέστε και εκτελέστε. Λειτουργεί και από στικάκι USB, χωρίς εγκατάσταση ή δικαιώματα διαχειριστή. Ούτε αυτή η έκδοση έχει ψηφιακή υπογραφή.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Λήψη του ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Λήψη του ZIP</a>
         </article>
         <p class="usage-note">Η πλήρης εφαρμογή στέλνει από προεπιλογή στατιστικά χρήσης. Αυτά δεν περιλαμβάνουν ποτέ ήχο ή μεταγραφές. Απενεργοποιήστε τα από το Βοήθεια → Στατιστικά χρήσης.</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>Η εντολή κατεβάζει την εφαρμογή από τις GitHub Releases, την αντιγράφει στον φάκελο «Εφαρμογές» και την ανοίγει. <a href="/install-mac.sh">Δείτε τον κώδικα της εντολής</a>. Οι νεότερες εκδόσεις του macOS μπορεί να εμφανίσουν προειδοποίηση όταν επικολλάτε μια εντολή στο Τερματικό.</p>
           <h3>Είδωλο δίσκου <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Η Apple δεν έχει ελέγξει και εγκρίνει την εφαρμογή, γι’ αυτό το macOS αποκλείει το πρώτο άνοιγμα μετά την εγκατάσταση από το είδωλο δίσκου.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Πώς να την ανοίξετε σε Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; πηγαίος κώδικας <span class="dl-badge" data-rec-badge hidden>Συνιστάται για εσάς</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">Για υπολογιστές x86_64 με glibc 2.35 ή νεότερη, όπως το Ubuntu 22.04. Εκτελείται στον επεξεργαστή. Κάντε δεξί κλικ στο αρχείο, ανοίξτε τις Ιδιότητες, επιτρέψτε την εκτέλεσή του ως προγράμματος και μετά ανοίξτε το.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Οδηγός για Linux και τι έχει δοκιμαστεί</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Λήψη του AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Λήψη του AppImage</a>
           <h3>Δόμηση από τον πηγαίο κώδικα</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Τιμή, άδεια χρήσης</th><td>Δωρεάν, BSD-3-Clause</td><td>Δωρεάν, MIT</td><td>Δωρεάν, MIT</td><td>Δωρεάν, MIT</td></tr>
             <tr><th scope="row">Λήψεις</th><td>Πρόγραμμα εγκατάστασης και φορητό ZIP για Windows, macOS (Apple silicon, Intel)· Linux με AppImage ή από πηγαίο κώδικα</td><td>Windows: πρόγραμμα εγκατάστασης και ZIP · macOS · Linux</td><td>Windows: πρόγραμμα εγκατάστασης · macOS · Linux</td><td>Windows: πρόγραμμα εγκατάστασης · macOS · Linux</td></tr>
-            <tr><th scope="row">Επιτάχυνση GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">Επιτάχυνση GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Ετικέτες ομιλητών</th><td>Ναι</td><td>Ανάλογα με τη μηχανή</td><td>Ναι</td><td>Ναι</td></tr>
             <tr><th scope="row">Πηγή YouTube</th><td>Λήψη και μεταγραφή</td><td>Αναπαραγωγή από URL</td><td>Μεταγραφή από URL</td><td>Μεταγραφή από URL</td></tr>
             <tr><th scope="row">Μορφές εξαγωγής</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>Ποιες μορφές μεταγραφής μπορεί να παράγει;</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX και PDF, καθώς και oTranscribe, ELAN, InqScribe και Express Scribe.</p></div></details>
         <details><summary>Μπορεί να επισημαίνει ποιος μιλάει;</summary><div class="faq-a"><p>Ναι. Επιλέξτε «Αναγνώριση ομιλητών» για επισήμανση ομιλητών (diarization). Διατίθενται επίσης χρονικές σημάνσεις ανά λέξη και αποκοπή τμήματος βάσει χρόνου.</p></div></details>
         <details><summary>Μπορεί να μεταγράψει ζωντανό μικρόφωνο ή ήχο συστήματος;</summary><div class="faq-a"><p>Ναι, από την καρτέλα «Ζωντανά» — από μικρόφωνο, από τον ήχο του συστήματος ή, στα Windows, και από τα δύο μαζί, με μεταγραφή σε πραγματικό χρόνο.</p></div></details>
+        <details><summary>Μπορώ να υπαγορεύω σε άλλα προγράμματα;</summary><div class="faq-a"><p>Ναι, στα Windows. Ενεργοποιήστε την επιλογή «Κρατήστε πατημένο για υπαγόρευση» στην καρτέλα «Ζωντανά», κρατήστε πατημένο το F9 και μιλήστε. Το κείμενο εμφανίζεται στη θέση του δρομέα, εκτός σύνδεσης.</p></div></details>
         <details><summary>Μπορεί να κάνει λήψη και να μεταγράφει διαδικτυακά βίντεο, π.χ. από το YouTube;</summary><div class="faq-a"><p>Ναι, από οποιονδήποτε ιστότοπο υποστηρίζει το yt-dlp, με προαιρετικό βήμα μεταγραφής μετά την ολοκλήρωση.</p></div></details>
         <details><summary>Μπορεί να συνοψίσει μια μεταγραφή, να εξαγάγει σημεία δράσης ή να απαντήσει σε ερωτήσεις σχετικά με αυτήν;</summary><div class="faq-a"><p>Ναι, μέσω της προαιρετικής καρτέλας Εργαλεία AI στην προβολή μεταγραφής: σύνοψη, στοιχεία ενεργειών, υποβολή ερώτησης και ένα πέρασμα μετάφρασης ανά τμήμα που παράγει ένα δίγλωσσο SRT. Είναι απενεργοποιημένο από προεπιλογή.</p></div></details>
         <details><summary>Μπορεί να κλωνοποιήσει μια φωνή και να την κάνει να εκφωνήσει νέο κείμενο;</summary><div class="faq-a"><p>Ναι, μέσω της προαιρετικής καρτέλας «Φωνή», χρησιμοποιώντας το OmniVoice (Apache-2.0) εξ ολοκλήρου στον υπολογιστή σας. Είναι απενεργοποιημένο από προεπιλογή· ενεργοποιείται προαιρετικά κατά την εγκατάσταση, και πρέπει να επιβεβαιώσετε ότι έχετε άδεια για την κλωνοποίηση της φωνής αναφοράς.</p></div></details>
-        <details><summary>Σε τι διαφέρει αυτό από την απευθείας κλήση του Whisper API;</summary><div class="faq-a"><p>Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας — εκτός αν επιλέξετε ρητά ένα από τα δύο cloud backend.</p></div></details>
+        <details><summary>Σε τι διαφέρει αυτό από την απευθείας κλήση του Whisper API;</summary><div class="faq-a"><p>Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας — εκτός αν επιλέξετε ρητά ένα cloud backend.</p></div></details>
         <details><summary>Μπορούν πολλά άτομα στο ίδιο δίκτυο να το χρησιμοποιήσουν χωρίς να το εγκαταστήσουν σε κάθε υπολογιστή;</summary><div class="faq-a"><p>Ναι — η λειτουργία «Πρόσβαση από κινητό» μετατρέπει αυτόν τον υπολογιστή σε μια σελίδα μεταγραφής την οποία μπορούν να χρησιμοποιούν οι άλλες συσκευές στο δίκτυο.</p></div></details>
         <details><summary>Μπορεί να μετατρέψει έναν σύνδεσμο βίντεο σε βίντεο με υπότιτλους;</summary><div class="faq-a"><p>Ναι. Στην καρτέλα «Λήψη», ανοίξτε τις «<b>Περισσότερες επιλογές</b>» και επιλέξτε «<b>Δημιουργία βίντεο με υπότιτλους</b>»: η εφαρμογή κατεβάζει το βίντεο, το μεταγράφει με το Whisper και ενσωματώνει τους υπότιτλους με το ffmpeg, δημιουργώντας ένα αρχείο που παίρνει το όνομα του βίντεο με κατάληξη <code>-subbed.mp4</code>. Η λήψη και η μεταγραφή διατηρούνται, και ένα υπάρχον <code>-subbed.mp4</code> δεν αντικαθίσταται ποτέ.</p></div></details>
         <details><summary>Τι αποκλείει η επιλογή «Εργασία εκτός σύνδεσης»;</summary><div class="faq-a"><p>Η επιλογή <b>Αρχείο → Εργασία εκτός σύνδεσης</b> αποκλείει τις διαδικτυακές λειτουργίες και τους αυτόματους ελέγχους. Για επιβεβαίωση, επιλέξτε <em>Επαλήθευση εκτός σύνδεσης τώρα</em>. Η κοινή χρήση στο τοπικό δίκτυο μπορεί να παραμείνει ενεργή. Όταν υπάρχει σύνδεση στο διαδίκτυο, η πλήρης εφαρμογή από προεπιλογή ελέγχει επίσης τις ρυθμίσεις και τις ενημερώσεις και στέλνει στατιστικά χρήσης (Βοήθεια → Στατιστικά χρήσης). Η έκδοση του Microsoft Store δεν πραγματοποιεί δικούς της ελέγχους ρυθμίσεων ή ενημερώσεων. Έως και την έκδοση 2.6.0 στέλνει στατιστικά χρήσης μόνο αν τα ενεργοποιήσετε. Από την έκδοση 2.7.0 είναι ενεργά από την αρχή, ενώ αν τα είχατε ήδη απενεργοποιήσει, παραμένουν ανενεργά.</p></div></details>

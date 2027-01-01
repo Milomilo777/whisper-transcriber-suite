@@ -124,7 +124,7 @@
           "name": "Windows에서 Whisper를 실행하려면 NVIDIA 그래픽 카드가 필요한가요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "아니요. 모든 로컬 Whisper 모델은 64비트 CPU에서 실행됩니다(faster-whisper는 기본적으로 int8을 사용합니다). CUDA 가속은 선택 사항이며 호환되는 NVIDIA GPU가 필요합니다. AMD 또는 Intel 그래픽을 사용하는 경우 앱은 CPU로 전사합니다."
+            "text": "아니요. 모든 로컬 Whisper 모델은 64비트 CPU에서 실행됩니다(faster-whisper는 기본적으로 int8을 사용합니다). CUDA 가속은 선택 사항이며 호환되는 NVIDIA GPU가 필요합니다. AMD 또는 Intel 그래픽을 사용하는 경우, 실험적인 whisper.cpp 그래픽 옵션을 켜지 않는 한 앱은 CPU를 사용합니다."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Windows에서 Whisper를 실행하려면 NVIDIA 그래픽 카드가 필요한가요?</h3>
-        <div class="faq-a"><p>아니요. 모든 로컬 Whisper 모델은 64비트 CPU에서 실행됩니다(faster-whisper는 기본적으로 int8을 사용합니다). CUDA 가속은 선택 사항이며 호환되는 NVIDIA GPU가 필요합니다. AMD 또는 Intel 그래픽을 사용하는 경우 앱은 CPU로 전사합니다.</p></div>
+        <div class="faq-a"><p>아니요. 모든 로컬 Whisper 모델은 64비트 CPU에서 실행됩니다(faster-whisper는 기본적으로 int8을 사용합니다). CUDA 가속은 선택 사항이며 호환되는 NVIDIA GPU가 필요합니다. AMD 또는 Intel 그래픽을 사용하는 경우, 실험적인 whisper.cpp 그래픽 옵션을 켜지 않는 한 앱은 CPU를 사용합니다.</p></div>
       </article>
       <article class="qa">
         <h3>Windows용 앱과 모델에 필요한 디스크 공간은 얼마나 되나요?</h3>

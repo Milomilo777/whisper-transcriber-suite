@@ -272,7 +272,7 @@
         <div><a href="#voice">Instrumente vocale opționale</a></div>
         <div><a href="#comfort">Instrumente de zi cu zi</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Cum a evoluat</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Cum a evoluat</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Doar în aplicația completă” înseamnă că funcția lipsește din <a href="/store/#editions">ediția din Microsoft Store</a>.</p>
     <p class="film-note">Videoclipuri în engleză, cu subtitrări. YouTube se încarcă atunci când porniți redarea.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Verificați calitatea subtitrărilor</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ajustați împărțirea subtitrărilor pe rânduri</a></li>
     <li><a href="#translate-subtitles">Traduceți subtitrările</a></li>
+    <li><a href="#translate-subtitles-offline">Traduceți subtitrări offline</a> <small>Doar în aplicația completă</small></li>
     <li><a href="#fix-the-timing">Corectați timpii de afișare a subtitrărilor</a></li>
+    <li><a href="#time-a-script">Sincronizați un text</a> <small>Doar în aplicația completă</small></li>
     <li>Încorporați subtitrările în imaginea unei copii video.</li>
     <li>Exportați în SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX sau PDF.</li>
     <li>Exportați în formate pentru oTranscribe, ELAN, InqScribe sau Express Scribe.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Aflați de ce a fost marcat un rând.</a></li>
     <li>Verificați după culoare cât de sigur a fost recunoscut fiecare cuvânt.</li>
     <li><a href="#correct-by-ear">Corectați după auz</a></li>
+    <li><a href="#check-for-missing-words">Căutați cuvinte lipsă</a> <small>Doar în aplicația completă</small></li>
     <li>Căutați și înlocuiți text.</li>
     <li>Eliminați cuvintele de umplutură.</li>
+    <li><a href="#make-a-rough-cut">Creați un montaj brut</a> <small>Doar în aplicația completă</small></li>
     <li>Corectați marcajele temporale.</li>
     <li>Împărțiți sau îmbinați segmentele de subtitrare.</li>
     <li>Deschideți subtitrările în Subtitle Edit (opțional, Windows). <small>Doar în aplicația completă</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Identificați offline vorbitorii din înregistrări.</li>
     <li>Detectați automat numărul de vorbitori sau alegeți între 2 și 10.</li>
+    <li><a href="#recognize-returning-speakers">Recunoașteți vorbitorii care revin</a></li>
     <li>Redenumiți un vorbitor în toată transcrierea.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Subtitrați în timp real sunetul de la microfon.</li>
     <li>Subtitrați sunetul redat de computer pe Windows.</li>
     <li><a href="#show-on-phones">Pe telefoane</a></li>
+    <li><a href="#dictate-into-other-programs">Dictați în alte programe</a> <small>Doar în aplicația completă</small></li>
     <li>Alegeți un model separat pentru transcrierea în timp real.</li>
     <li>Salvați textul sau păstrați sunetul în WAV.</li>
     <li><a href="#interrupted-recordings">Recuperați înregistrările întrerupte</a></li>
@@ -362,6 +368,7 @@
   <h2>Căutare și partajare</h2>
   <ul>
     <li>Căutați în transcrierile salvate.</li>
+    <li><a href="#search-your-recordings">Căutați în înregistrările dvs.</a> <small>Doar în aplicația completă</small></li>
     <li>Săriți la capitolele generate automat.</li>
     <li><a href="#read-and-export-paragraphs">Citiți și exportați paragrafe</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Partajați o transcriere ca o singură pagină web</a></li>
@@ -401,6 +408,7 @@
     <li>Rulați faster-whisper pe CPU.</li>
     <li>Folosiți CUDA pe plăci video NVIDIA sau MLX pe Apple silicon. <small>Doar în aplicația completă</small></li>
     <li>Încercați motoarele opționale whisper.cpp sau Parakeet (indisponibile în aplicația împachetată pentru Mac). <small>Doar în aplicația completă</small></li>
+    <li><a href="#kirinki">Kirinki pentru nouă limbi</a> <small>Doar în aplicația completă</small></li>
     <li><a href="#tinyasr">TinyASR pentru 63 de limbi</a></li>
     <li><a href="/ro/try/">Încearcă TinyASR în browser</a>: din vorbire în text în 63 de limbi, o descărcare de 33 până la 42 MB, nimic de instalat.</li>
     <li>Reglați mai precis timpii cuvintelor (opțional, pe Windows sau la rularea din codul sursă). <small>Doar în aplicația completă</small></li>
@@ -412,7 +420,7 @@
     <li>Lucrați offline după configurarea modelului.</li>
     <li>Verificați activitatea în rețea.</li>
     <li>Dezactivați statisticile de utilizare (deja dezactivate în ediția din Microsoft Store până la versiunea 2.6 inclusiv).</li>
-    <li>Transcrierea opțională cu Gemini sau Google Cloud trimite sunetul în cloud. <small>Doar în aplicația completă</small></li>
+    <li>Transcrierea opțională cu Gemini, Google Cloud sau ElevenLabs trimite sunetul în cloud. <small>Doar în aplicația completă</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Doar în aplicația completă</small>
   <ul>
     <li>Trimiteți fișiere printr-un link accesibil prin cod QR, într-o rețea Wi-Fi de încredere.</li>
+    <li><a href="#use-a-faster-computer-at-home">Folosiți un computer mai rapid acasă</a></li>
     <li>Activați protecția prin parolă sau HTTPS.</li>
     <li>Folosiți API-ul de gestionare a sarcinilor sau transcrierea compatibilă cu OpenAI.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transcrieți cu un asistent AI</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Cum a evoluat</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Ce este nou în 2.9. <span class="h2-soft">Vorbiți, căutați și traduceți offline.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">Am remediat 13 erori.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Dictați în alte programe</h3>
+            <p>Pe Windows, țineți apăsată tasta F9 și vorbiți. Textul apare în locul în care se află cursorul. Funcționează offline.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Mai rapid pe Apple silicon</h3>
+            <p>Aplicația folosește acum GPU-ul Mac-ului. Pe un M2 Pro, Turbo a avut nevoie de aproximativ 15 secunde pentru 4 minute de vorbire. Procesorului i-au trebuit aproximativ 2 minute.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Traduceți subtitrări offline</h3>
+            <p>TinyTranslate, un model mic de la Telegram, face o primă traducere a rândurilor goale. Dvs. o verificați și o corectați.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki pentru nouă limbi</h3>
+            <p>Un model offline mic de la Feanor Labs pentru engleză, spaniolă, franceză, germană, italiană, portugheză, poloneză, japoneză și coreeană. O singură descărcare de 133 MB le acoperă pe toate.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Căutați în înregistrările dvs.</h3>
+            <p>Găsiți într-un dosar întreg un cuvânt rostit și deschideți înregistrarea la acel rând.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Folosiți un computer mai rapid acasă</h3>
+            <p>Asociați două computere o singură dată și lăsați-l pe cel mai rapid să facă treaba în rețeaua de acasă.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Sincronizați un text</h3>
+            <p>Transformați un text pe care îl aveți deja în subtitrări sincronizate cu înregistrarea.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Creați un montaj brut</h3>
+            <p>Eliminați cuvinte, cuvinte de umplutură sau pauze lungi și salvați o înregistrare nouă. Originalul rămâne neschimbat.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Recunoașteți vorbitorii care revin</h3>
+            <p>Aplicația sugerează nume pe care le cunoaște din proiectul dvs. Dvs. le confirmați.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Căutați cuvinte lipsă</h3>
+            <p>Aplicația ascultă din nou vorbirea care nu are text. Ascultați fiecare sugestie înainte de a o accepta.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Ce este nou în 2.8. <span class="h2-soft">Citiți, corectați și partajați în timpul transcrierii.</span></h2>
+          <h2 id="previous-release-title">Ce este nou în 2.8. <span class="h2-soft">Citiți, corectați și partajați în timpul transcrierii.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Am remediat peste 300 de erori.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Urmăriți textul</h3>
             <p>Copiați primele rânduri în timp ce aplicația transcrie restul. În timpul transcrierii, faceți clic pe <b>Urmăriți textul</b>.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Corectați după auz</h3>
             <p>Ascultați din nou un rând, corectați cuvintele și treceți mai departe cu tastatura. Dacă aplicația se închide brusc, puteți recupera corecturile salvate.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Pe telefoane</h3>
             <p>În fila <b>Live</b>, ceilalți pot scana un cod QR și urmări subtitrările. Oricine are linkul le poate citi, așa că folosiți o rețea Wi-Fi de încredere.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Ce este nou în 2.7. <span class="h2-soft">File mai simple și mai mult ajutor pentru limba dvs.</span></h2>
+          <h2>Ce este nou în 2.7. <span class="h2-soft">File mai simple și mai mult ajutor pentru limba dvs.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

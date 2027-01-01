@@ -272,7 +272,7 @@
         <div><a href="#voice">Mga opsyonal na tool sa boses</a></div>
         <div><a href="#comfort">Mga tool sa araw-araw</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Mga pagbabago sa app</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Mga pagbabago sa app</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Ang “Sa buong app lang” ay nangangahulugang wala ito sa <a href="/store/#editions">edisyon sa Microsoft Store</a>.</p>
     <p class="film-note">Mga video sa English na may caption. Maglo-load ang YouTube kapag pinindot mo ang play.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Suriin ang kalidad ng mga subtitle</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ayusin ang mga line break ng subtitle</a></li>
     <li><a href="#translate-subtitles">Isalin ang mga subtitle</a></li>
+    <li><a href="#translate-subtitles-offline">Magsalin ng subtitle nang offline</a> <small>Sa buong app lang</small></li>
     <li><a href="#fix-the-timing">Ayusin kung kailan lalabas ang mga subtitle</a></li>
+    <li><a href="#time-a-script">Lagyan ng oras ang script</a> <small>Sa buong app lang</small></li>
     <li>Gawing permanenteng bahagi ng kopya ng video ang mga subtitle.</li>
     <li>Mag-export bilang SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX o PDF.</li>
     <li>Mag-export sa format na mabubuksan sa oTranscribe, ELAN, InqScribe o Express Scribe.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Tingnan kung bakit minarkahan ang isang linya.</a></li>
     <li>Tingnan sa kulay kung gaano katiyak ang model sa bawat salita.</li>
     <li><a href="#correct-by-ear">Iwasto sa pakikinig</a></li>
+    <li><a href="#check-for-missing-words">Suriin kung may kulang na salita</a> <small>Sa buong app lang</small></li>
     <li>Maghanap at magpalit ng teksto.</li>
     <li>Alisin ang mga salitang pampuno.</li>
+    <li><a href="#make-a-rough-cut">Gumawa ng rough cut</a> <small>Sa buong app lang</small></li>
     <li>Itama ang mga timestamp.</li>
     <li>Hatiin o pagsamahin ang mga bloke ng subtitle.</li>
     <li>Buksan ang mga subtitle sa Subtitle Edit (opsyonal, Windows). <small>Sa buong app lang</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Tukuyin offline ang mga nagsasalita sa recording.</li>
     <li>Awtomatikong bilangin ang mga nagsasalita o itakda ang bilang mula 2 hanggang 10.</li>
+    <li><a href="#recognize-returning-speakers">Kilalanin ang mga nagbabalik na speaker</a></li>
     <li>Palitan ang pangalan ng nagsasalita sa buong transcript.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Gumawa ng live na caption mula sa mikropono.</li>
     <li>Lagyan ng live na caption ang tunog mula sa computer sa Windows.</li>
     <li><a href="#show-on-phones">Sa mga telepono</a></li>
+    <li><a href="#dictate-into-other-programs">Magdikta sa ibang program</a> <small>Sa buong app lang</small></li>
     <li>Pumili ng hiwalay na model para sa live na transcription.</li>
     <li>I-save ang teksto o itabi ang WAV audio.</li>
     <li><a href="#interrupted-recordings">I-recover ang mga naputol na recording</a></li>
@@ -362,6 +368,7 @@
   <h2>Paghahanap at pagbabahagi</h2>
   <ul>
     <li>Maghanap sa lahat ng na-save na transcript.</li>
+    <li><a href="#search-your-recordings">Maghanap sa mga recording mo</a> <small>Sa buong app lang</small></li>
     <li>Lumaktaw sa mga awtomatikong ginawang kabanata.</li>
     <li><a href="#read-and-export-paragraphs">Basahin at i-export ang mga talata</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Ibahagi ang isang transcript bilang isang web page</a></li>
@@ -401,6 +408,7 @@
     <li>Patakbuhin ang faster-whisper gamit ang CPU.</li>
     <li>Gamitin ang CUDA sa mga NVIDIA GPU o MLX sa Apple silicon. <small>Sa buong app lang</small></li>
     <li>Subukan ang opsyonal na whisper.cpp o Parakeet (hindi available sa naka-package na Mac app). <small>Sa buong app lang</small></li>
+    <li><a href="#kirinki">Kirinki para sa siyam na wika</a> <small>Sa buong app lang</small></li>
     <li><a href="#tinyasr">TinyASR para sa 63 wika</a></li>
     <li><a href="/fil/try/">Subukan ang TinyASR sa browser mo</a>: gawing teksto ang pagsasalita sa 63 na wika, 33 hanggang 42 MB ang ida-download, walang kailangang i-install.</li>
     <li>Ayusin ang timing ng bawat salita (opsyonal, sa Windows o kapag pinapatakbo mula sa source code). <small>Sa buong app lang</small></li>
@@ -412,7 +420,7 @@
     <li>Gamitin offline kapag handa na ang model.</li>
     <li>Suriin ang aktibidad sa network.</li>
     <li>I-off ang pagpapadala ng mga istatistika ng paggamit (naka-off na sa edisyon sa Store hanggang sa bersyon 2.6).</li>
-    <li>Nag-a-upload ng audio ang opsyonal na transcription gamit ang Gemini at Google Cloud. <small>Sa buong app lang</small></li>
+    <li>Nag-a-upload ng audio ang opsyonal na transcription gamit ang Gemini, Google Cloud at ElevenLabs. <small>Sa buong app lang</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Sa buong app lang</small>
   <ul>
     <li>Magpadala ng mga file gamit ang QR link sa mapagkakatiwalaang Wi-Fi.</li>
+    <li><a href="#use-a-faster-computer-at-home">Gamitin ang mas mabilis na computer sa bahay</a></li>
     <li>Mag-enable ng password o HTTPS.</li>
     <li>Gamitin ang API para sa mga job o ang transcription na compatible sa OpenAI.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Mag-transcribe gamit ang AI assistant</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Mga pagbabago sa app</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Ano ang bago sa 2.9. <span class="h2-soft">Magsalita, maghanap at magsalin nang offline.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">Naayos ang 13 bug.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Magdikta sa ibang program</h3>
+            <p>Sa Windows, pindutin nang matagal ang F9 at magsalita. Lalabas ang text sa kinaroroonan ng cursor mo. Gumagana ito nang offline.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Mas mabilis sa Apple chip</h3>
+            <p>Ginagamit na ngayon ng app ang GPU ng Mac. Sa M2 Pro, mga 15 segundo ang kinailangan ng Turbo para sa 4 na minutong pagsasalita. Mga 2 minuto naman ang inabot ng processor.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Magsalin ng subtitle nang offline</h3>
+            <p>Ang TinyTranslate, isang maliit na modelo mula sa Telegram, ang gumagawa ng unang salin ng mga linyang wala pang laman. Ikaw ang magsusuri at mag-e-edit.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki para sa siyam na wika</h3>
+            <p>Isang maliit na offline na modelo ng Feanor Labs para sa Ingles, Espanyol, Pranses, Aleman, Italyano, Portuges, Polish, Hapon at Koreano. Isang 133 MB na download lang para sa lahat ng ito.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Maghanap sa mga recording mo</h3>
+            <p>Hanapin ang isang binigkas na salita sa buong folder at buksan ang recording sa mismong linyang iyon.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Gamitin ang mas mabilis na computer sa bahay</h3>
+            <p>Ipares nang isang beses ang dalawang computer at hayaang ang mas mabilis ang gumawa ng trabaho sa home network mo.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Lagyan ng oras ang script</h3>
+            <p>Gawing subtitle na tugma sa recording ang text na mayroon ka na.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Gumawa ng rough cut</h3>
+            <p>Alisin ang mga salita, salitang pampuno o mahahabang paghinto at mag-save ng bagong recording. Hindi magbabago ang orihinal.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Kilalanin ang mga nagbabalik na speaker</h3>
+            <p>Nagmumungkahi ang app ng mga pangalang kilala na nito mula sa proyekto mo. Ikaw ang magkukumpirma.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Suriin kung may kulang na salita</h3>
+            <p>Pinakikinggan ulit ng app ang pananalitang walang text. I-play ang bawat mungkahi bago mo ito tanggapin.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Ano ang bago sa 2.8. <span class="h2-soft">Magbasa, magtama at magbahagi habang gumagawa pa ng transcript ang app.</span></h2>
+          <h2 id="previous-release-title">Ano ang bago sa 2.8. <span class="h2-soft">Magbasa, magtama at magbahagi habang gumagawa pa ng transcript ang app.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Naayos ang mahigit 300 bug.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Sundan</h3>
             <p>Kopyahin ang mga unang linya habang ginagawa pa ng app ang natitirang transcript. I-click ang <b>Sundan</b> habang gumagawa pa ng transcript ang app.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Iwasto sa pakikinig</h3>
             <p>Pakinggan ulit ang isang linya, itama ang mga salita at gamitin ang keyboard para lumipat sa susunod. Kapag biglang nagsara ang app, mababawi mo ang mga na-save na pagwawasto.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Sa mga telepono</h3>
             <p>Sa <b>Live</b>, puwedeng mag-scan ng QR code ang ibang tao para masundan ang mga subtitle. Mababasa ang mga ito ng sinumang may link, kaya gumamit ng Wi-Fi na pinagkakatiwalaan mo.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Ano ang bago sa 2.7. <span class="h2-soft">Mas simpleng mga tab at mas maraming tulong para sa iyong wika.</span></h2>
+          <h2>Ano ang bago sa 2.7. <span class="h2-soft">Mas simpleng mga tab at mas maraming tulong para sa iyong wika.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

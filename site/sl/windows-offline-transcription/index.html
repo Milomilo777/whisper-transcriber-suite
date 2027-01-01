@@ -124,7 +124,7 @@
           "name": "Ali za uporabo Whisper v sistemu Windows potrebujem grafično kartico NVIDIA?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ne. Vsi lokalni modeli Whisper delujejo na 64-bitnem CPU (faster-whisper privzeto uporablja int8). Pospeševanje s CUDA je neobvezno in zahteva združljiv GPU NVIDIA. Z grafično kartico AMD ali Intel aplikacija uporablja CPU."
+            "text": "Ne. Vsi lokalni modeli Whisper delujejo na 64-bitnem CPU (faster-whisper privzeto uporablja int8). Pospeševanje s CUDA je neobvezno in zahteva združljiv GPU NVIDIA. Z grafično kartico AMD ali Intel aplikacija uporablja CPU, razen če vklopite poskusno možnost za grafične kartice prek whisper.cpp."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Ali za uporabo Whisper v sistemu Windows potrebujem grafično kartico NVIDIA?</h3>
-        <div class="faq-a"><p>Ne. Vsi lokalni modeli Whisper delujejo na 64-bitnem CPU (faster-whisper privzeto uporablja int8). Pospeševanje s CUDA je neobvezno in zahteva združljiv GPU NVIDIA. Z grafično kartico AMD ali Intel aplikacija uporablja CPU.</p></div>
+        <div class="faq-a"><p>Ne. Vsi lokalni modeli Whisper delujejo na 64-bitnem CPU (faster-whisper privzeto uporablja int8). Pospeševanje s CUDA je neobvezno in zahteva združljiv GPU NVIDIA. Z grafično kartico AMD ali Intel aplikacija uporablja CPU, razen če vklopite poskusno možnost za grafične kartice prek whisper.cpp.</p></div>
       </article>
       <article class="qa">
         <h3>Koliko prostora na disku potrebujejo aplikacija za Windows in modeli?</h3>

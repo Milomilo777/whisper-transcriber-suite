@@ -295,8 +295,8 @@
 
       <h2>Dobro je vedeti</h2>
       <ul class="know">
-        <li><b>Ena oznaka na segment.</b> Vsak segment prepisa dobi tistega govorca, čigar zaznani govor se z njim najbolj prekriva. Če v enem segmentu govorita dve osebi ali govorita drug čez drugega, ima celoten segment eno samo oznako. Segment, s katerim se ne prekriva noben zaznan govor, ne dobi nobene oznake.</li>
-        <li><b>Popravljanje posamezne vrstice.</b> Preimenovanje spremeni vse vrstice s to oznako hkrati. Pregledovalnik ne omogoča spremembe govorca v posamezni vrstici, zato posamezne vrstice ročno popravite v izvoženi datoteki Word ali besedilni datoteki.</li>
+        <li><b>Ena oznaka na segment.</b> Vsak segment prepisa dobi tistega govorca, čigar zaznani govor se z njim najbolj prekriva. Če so znani časi besed, se dolg segment razdeli tam, kjer se govorec zamenja. Če ljudje govorijo drug čez drugega, ima segment eno samo oznako. Segment, s katerim se ne prekriva noben zaznan govor, ne dobi nobene oznake.</li>
+        <li><b>Popravljanje posamezne vrstice.</b> Preimenovanje spremeni vse vrstice s to oznako hkrati. Če želite spremeniti eno vrstico, jo kliknite z desno tipko miške in izberite <b>Zamenjaj govorca v vrstici…</b>.</li>
         <li><b>Splošna imena.</b> Oznake so oštevilčene, pri čemer so številke stalne znotraj ene datoteke, ne pa tudi med različnimi datotekami.</li>
         <li><b>Če se število zdi napačno,</b> nastavite <b>Govorci</b> na dejansko število oseb, namesto da ga pustite na Samodejno.</li>
         <li><b>Brez povezave, brez računa Hugging Face.</b> Deluje na vašem računalniku in k prepisovanju doda dodaten čas obdelave.</li>
@@ -305,7 +305,7 @@
 
       <h2>Vprašanja</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ali poimenuje govorce namesto mene?</h3><div class="faq-a"><p>Privzeto ne. Oznake se glasijo Speaker 00, Speaker 01 in tako naprej. Uporabite možnost preimenovanja v pregledovalniku prepisa, da jih spremenite v imena.</p></div></article>
+        <article class="qa"><h3>Ali poimenuje govorce namesto mene?</h3><div class="faq-a"><p>V prvem posnetku ne. Oznake se glasijo Speaker 00, Speaker 01 in tako naprej. Preimenujte jih v pregledovalniku prepisa. Pri poznejših posnetkih v istem projektu lahko aplikacija predlaga imena za glasove, za katere ste dovolili, da si jih zapomni. Vi jih potrdite.</p></div></article>
         <article class="qa"><h3>Koliko govorcev lahko razloči?</h3><div class="faq-a"><p>Pustite <b>Govorci</b> na <b>Samodejno</b> in aplikacija se bo odločila sama, ali pa ročno določite število od 2 do 10, če ga poznate.</p></div></article>
         <article class="qa"><h3>Ali lahko loči ljudi, ki govorijo hkrati?</h3><div class="faq-a"><p>Ne. Sočasni govor se ne razdeli: segment dobi eno oznako – govorca, ki pokriva njegov večji del. Te odlomke preverite s poslušanjem.</p></div></article>
         <article class="qa"><h3>Kateri izvozi prikazujejo oznake govorcev?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON in spletna stran za deljenje.</p></div></article>

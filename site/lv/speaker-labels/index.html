@@ -295,8 +295,8 @@
 
       <h2>Labi zināt</h2>
       <ul class="know">
-        <li><b>Viena etiķete uz segmentu.</b> Katrs transkripta segments iegūst runātāju, kura noteiktā runa to visvairāk pārklāj. Ja divi cilvēki runā vienā segmentā vai viens pār otru, viss segments iegūst vienu etiķeti. Segmentam, kurā nav noteikta pārklājošā runa, etiķeti neiegūst.</li>
-        <li><b>Vienas rindas labošana.</b> Pārdēvēšana uzreiz maina visas rindas ar šo etiķeti. Skatītājam nav iespējas mainīt vienas rindas runātāju, tāpēc labojiet atsevišķas rindas manuāli eksportētajā Word vai teksta failā.</li>
+        <li><b>Viena etiķete uz segmentu.</b> Katrs transkripta segments iegūst runātāju, kura noteiktā runa to visvairāk pārklāj. Ja ir zināmi vārdu laiki, garš segments tiek sadalīts vietā, kur mainās runātājs. Ja cilvēki runā viens pār otru, segments iegūst vienu etiķeti. Segments, kuru nepārklāj nekāda noteiktā runa, etiķeti neiegūst.</li>
+        <li><b>Vienas rindas labošana.</b> Pārdēvēšana uzreiz maina visas rindas ar šo etiķeti. Lai mainītu tikai vienu rindu, noklikšķiniet uz tās ar peles labo pogu un izvēlieties <b>Mainīt runātāju rindā…</b>.</li>
         <li><b>Vispārīgi nosaukumi.</b> Etiķetes ir numurētas, un numuri ir stabili viena faila ietvaros, bet ne starp failiem.</li>
         <li><b>Ja skaits izskatās nepareizs,</b> iestatiet <b>Runātāji</b> uz reālo cilvēku skaitu, nevis atstājiet to uz Auto.</li>
         <li><b>Bezsaistē, bez Hugging Face konta.</b> Tas darbojas jūsu pašu datorā un prasa papildu laiku papildus transkripcijai.</li>
@@ -305,7 +305,7 @@
 
       <h2>Jautājumi</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Vai tas man nosaka runātāju vārdus?</h3><div class="faq-a"><p>Ne pēc noklusējuma. Etiķetes ir Runātājs 00, Runātājs 01 un tā tālāk. Izmantojiet pārdēvēšanas opciju transkripcijas skatītājā, lai tās pārvērstu vārdos.</p></div></article>
+        <article class="qa"><h3>Vai tas man nosaka runātāju vārdus?</h3><div class="faq-a"><p>Pirmajā ierakstā ne. Etiķetes ir Runātājs 00, Runātājs 01 un tā tālāk. Pārdēvējiet tās transkripcijas skatītājā. Vēlākiem ierakstiem tajā pašā projektā lietotne var ieteikt vārdus balsīm, kuras ļaujat tai iegaumēt. Jūs tos apstiprināt.</p></div></article>
         <article class="qa"><h3>Cik daudz runātājus tas spēj atšķirt?</h3><div class="faq-a"><p>Atstājiet <b>Runātāji</b> uz <b>Auto</b>, un lietotne izlems pati, vai uzstādiet skaitli no 2 līdz 10, ja to zināt.</p></div></article>
         <article class="qa"><h3>Vai tas spēj atšķirt cilvēkus, kuri runā vienlaikus?</h3><div class="faq-a"><p>Nē. Vienlaicīga runa netiek sadalīta: segments iegūst vienu etiķeti — runātāju, kurš tajā runā visvairāk. Pārbaudiet šos fragmentus, klausoties.</p></div></article>
         <article class="qa"><h3>Kuros eksporta formātos tiek rādīti runātāju etiķetes?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON un kopīgojamā tīmekļa vietne.</p></div></article>

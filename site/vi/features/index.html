@@ -272,7 +272,7 @@
         <div><a href="#voice">Công cụ giọng nói tùy chọn</a></div>
         <div><a href="#comfort">Công cụ thường dùng</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Qua các phiên bản</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Qua các phiên bản</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Chỉ có ở bản đầy đủ” nghĩa là tính năng này không có trong <a href="/store/#editions">bản trên Microsoft Store</a>.</p>
     <p class="film-note">Video tiếng Anh có phụ đề. YouTube sẽ tải khi bạn nhấn phát.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Kiểm tra chất lượng phụ đề</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Điều chỉnh cách ngắt dòng phụ đề</a></li>
     <li><a href="#translate-subtitles">Dịch phụ đề</a></li>
+    <li><a href="#translate-subtitles-offline">Dịch phụ đề ngoại tuyến</a> <small>Chỉ có ở bản đầy đủ</small></li>
     <li><a href="#fix-the-timing">Chỉnh thời điểm hiện phụ đề</a></li>
+    <li><a href="#time-a-script">Đặt thời gian cho kịch bản</a> <small>Chỉ có ở bản đầy đủ</small></li>
     <li>Gắn cứng phụ đề vào bản sao video.</li>
     <li>Xuất SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX hoặc PDF.</li>
     <li>Xuất tệp dùng với oTranscribe, ELAN, InqScribe hoặc Express Scribe.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Xem lý do một dòng được đánh dấu.</a></li>
     <li>Xem độ tin cậy của từng từ qua màu sắc.</li>
     <li><a href="#correct-by-ear">Nghe và sửa</a></li>
+    <li><a href="#check-for-missing-words">Kiểm tra từ bị thiếu</a> <small>Chỉ có ở bản đầy đủ</small></li>
     <li>Tìm và thay thế văn bản.</li>
     <li>Bỏ từ đệm.</li>
+    <li><a href="#make-a-rough-cut">Tạo bản cắt thô</a> <small>Chỉ có ở bản đầy đủ</small></li>
     <li>Sửa dấu thời gian.</li>
     <li>Tách hoặc ghép các đoạn phụ đề.</li>
     <li>Mở phụ đề trong Subtitle Edit (tùy chọn, Windows). <small>Chỉ có ở bản đầy đủ</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Nhận diện người nói trong bản ghi khi ngoại tuyến.</li>
     <li>Tự nhận biết số người nói hoặc đặt từ 2 đến 10.</li>
+    <li><a href="#recognize-returning-speakers">Nhận ra người nói đã từng xuất hiện</a></li>
     <li>Đổi tên người nói trong toàn bộ bản chép lời.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Tạo phụ đề trực tiếp từ micrô.</li>
     <li>Tạo phụ đề trực tiếp cho âm thanh đang phát trên Windows.</li>
     <li><a href="#show-on-phones">Xem trên di động</a></li>
+    <li><a href="#dictate-into-other-programs">Đọc chính tả vào chương trình khác</a> <small>Chỉ có ở bản đầy đủ</small></li>
     <li>Chọn mô hình riêng để chép lời trực tiếp.</li>
     <li>Lưu văn bản hoặc giữ âm thanh WAV.</li>
     <li><a href="#interrupted-recordings">Khôi phục bản ghi bị gián đoạn</a></li>
@@ -362,6 +368,7 @@
   <h2>Tìm và chia sẻ</h2>
   <ul>
     <li>Tìm trong các bản chép lời đã lưu.</li>
+    <li><a href="#search-your-recordings">Tìm trong các bản ghi âm</a> <small>Chỉ có ở bản đầy đủ</small></li>
     <li>Chuyển đến các chương tạo tự động.</li>
     <li><a href="#read-and-export-paragraphs">Đọc và xuất đoạn văn</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Chia sẻ bản chép lời dưới dạng một trang web</a></li>
@@ -401,6 +408,7 @@
     <li>Chạy faster-whisper trên CPU.</li>
     <li>Dùng CUDA với GPU NVIDIA hoặc MLX trên máy dùng chip Apple. <small>Chỉ có ở bản đầy đủ</small></li>
     <li>Thử dùng whisper.cpp hoặc Parakeet (tùy chọn, ngoài bản đóng gói cho Mac). <small>Chỉ có ở bản đầy đủ</small></li>
+    <li><a href="#kirinki">Kirinki cho chín ngôn ngữ</a> <small>Chỉ có ở bản đầy đủ</small></li>
     <li><a href="#tinyasr">TinyASR hỗ trợ 63 ngôn ngữ</a></li>
     <li><a href="/vi/try/">Dùng thử TinyASR trong trình duyệt</a>: chuyển giọng nói thành văn bản bằng 63 ngôn ngữ, tải xuống từ 33 đến 42 MB, không cần cài đặt.</li>
     <li>Tinh chỉnh dấu thời gian từng từ (tùy chọn, trên Windows hoặc khi chạy từ mã nguồn). <small>Chỉ có ở bản đầy đủ</small></li>
@@ -412,7 +420,7 @@
     <li>Dùng ngoại tuyến sau khi thiết lập mô hình.</li>
     <li>Kiểm tra hoạt động mạng.</li>
     <li>Tắt thống kê sử dụng (đã tắt sẵn trong phiên bản Microsoft Store đến hết bản 2.6).</li>
-    <li>Khi dùng tùy chọn chép lời bằng Gemini hoặc Google Cloud, ứng dụng sẽ tải âm thanh lên. <small>Chỉ có ở bản đầy đủ</small></li>
+    <li>Khi dùng tùy chọn chép lời bằng Gemini, Google Cloud hoặc ElevenLabs, ứng dụng sẽ tải âm thanh lên. <small>Chỉ có ở bản đầy đủ</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Chỉ có ở bản đầy đủ</small>
   <ul>
     <li>Gửi tệp qua liên kết mã QR trên mạng Wi-Fi đáng tin cậy.</li>
+    <li><a href="#use-a-faster-computer-at-home">Dùng máy tính nhanh hơn trong nhà</a></li>
     <li>Bật bảo vệ bằng mật khẩu hoặc HTTPS.</li>
     <li>Dùng API quản lý tác vụ hoặc giao diện chép lời tương thích với OpenAI.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Chép lời bằng trợ lý AI</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Qua các phiên bản</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Có gì mới trong 2.9? <span class="h2-soft">Nói, tìm kiếm và dịch mà không cần mạng.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">Đã sửa 13 lỗi.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Đọc chính tả vào chương trình khác</h3>
+            <p>Trên Windows, hãy giữ phím F9 và nói. Chữ sẽ hiện ra tại vị trí con trỏ. Tính năng này hoạt động không cần mạng.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Nhanh hơn trên chip Apple</h3>
+            <p>Ứng dụng nay đã dùng GPU của máy Mac. Trên M2 Pro, Turbo cần khoảng 15 giây cho 4 phút lời nói. Bộ xử lý mất khoảng 2 phút.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Dịch phụ đề ngoại tuyến</h3>
+            <p>TinyTranslate, một mô hình nhỏ của Telegram, dịch nháp những dòng còn trống. Bạn kiểm tra và chỉnh sửa lại.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki cho chín ngôn ngữ</h3>
+            <p>Một mô hình nhỏ chạy ngoại tuyến của Feanor Labs cho tiếng Anh, Tây Ban Nha, Pháp, Đức, Ý, Bồ Đào Nha, Ba Lan, Nhật và Hàn. Chỉ cần một lần tải 133 MB cho tất cả.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Tìm trong các bản ghi âm</h3>
+            <p>Tìm một từ đã nói trong cả thư mục và mở bản ghi âm ngay tại dòng đó.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Dùng máy tính nhanh hơn trong nhà</h3>
+            <p>Ghép đôi hai máy tính một lần rồi để máy nhanh hơn xử lý công việc trong mạng gia đình.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Đặt thời gian cho kịch bản</h3>
+            <p>Biến văn bản bạn đã có thành phụ đề khớp với bản ghi âm.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Tạo bản cắt thô</h3>
+            <p>Bỏ bớt từ ngữ, từ đệm hoặc khoảng lặng dài rồi lưu thành bản ghi âm mới. Bản gốc vẫn giữ nguyên.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Nhận ra người nói đã từng xuất hiện</h3>
+            <p>Ứng dụng gợi ý những tên đã biết từ dự án của bạn. Bạn là người xác nhận.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Kiểm tra từ bị thiếu</h3>
+            <p>Ứng dụng nghe lại những chỗ có tiếng nói mà chưa có chữ. Hãy phát từng gợi ý để nghe trước khi chấp nhận.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Có gì mới trong 2.8? <span class="h2-soft">Đọc, sửa và chia sẻ ngay khi ứng dụng vẫn đang chép lời.</span></h2>
+          <h2 id="previous-release-title">Có gì mới trong 2.8? <span class="h2-soft">Đọc, sửa và chia sẻ ngay khi ứng dụng vẫn đang chép lời.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Đã sửa hơn 300 lỗi.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Đọc theo</h3>
             <p>Sao chép những dòng đầu trong khi ứng dụng chép lời phần còn lại. Nhấp vào <b>Đọc theo</b> khi ứng dụng đang chép lời.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Nghe và sửa</h3>
             <p>Nghe lại một dòng, sửa lời rồi dùng bàn phím để chuyển sang dòng tiếp theo. Nếu ứng dụng bị tắt đột ngột, bạn có thể khôi phục những chỉnh sửa đã lưu.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Xem trên di động</h3>
             <p>Trong <b>Trực tiếp</b>, mọi người có thể quét mã QR để theo dõi phụ đề. Ai có đường liên kết cũng đọc được, nên hãy dùng mạng Wi-Fi mà bạn tin cậy.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Có gì mới trong 2.7? <span class="h2-soft">Các tab đơn giản hơn, hỗ trợ ngôn ngữ của bạn tốt hơn.</span></h2>
+          <h2>Có gì mới trong 2.7? <span class="h2-soft">Các tab đơn giản hơn, hỗ trợ ngôn ngữ của bạn tốt hơn.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

@@ -272,7 +272,7 @@
         <div><a href="#voice">Izvēles balss rīki</a></div>
         <div><a href="#comfort">Ikdienas rīki</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Lietotnes attīstība</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Lietotnes attīstība</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Atzīme «Tikai pilnajā lietotnē» norāda, ka funkcija nav pieejama <a href="/store/#editions">Microsoft Store versijā</a>.</p>
     <p class="film-note">Video angļu valodā ar subtitriem. YouTube ielādējas, kad sākat atskaņošanu.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Pārbaudiet subtitru kvalitāti</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Pielāgojiet subtitru rindu dalījumu</a></li>
     <li><a href="#translate-subtitles">Tulkot subtitrus</a></li>
+    <li><a href="#translate-subtitles-offline">Tulkot subtitrus bezsaistē</a> <small>Tikai pilnajā lietotnē</small></li>
     <li><a href="#fix-the-timing">Labojiet subtitru rādīšanas laiku</a></li>
+    <li><a href="#time-a-script">Noteikt scenārija laikus</a> <small>Tikai pilnajā lietotnē</small></li>
     <li>Iestrādājiet subtitrus video kopijas attēlā.</li>
     <li>Eksportējiet SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX vai PDF formātā.</li>
     <li>Eksportējiet oTranscribe, ELAN, InqScribe vai Express Scribe formātā.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Uzziniet, kāpēc rinda ir atzīmēta.</a></li>
     <li>Pēc krāsas novērtējiet katra vārda atpazīšanas ticamību.</li>
     <li><a href="#correct-by-ear">Labot pēc dzirdes</a></li>
+    <li><a href="#check-for-missing-words">Meklēt izlaistus vārdus</a> <small>Tikai pilnajā lietotnē</small></li>
     <li>Meklējiet un aizstājiet tekstu.</li>
     <li>Noņemiet liekvārdus.</li>
+    <li><a href="#make-a-rough-cut">Izveidot aptuvenu montāžu</a> <small>Tikai pilnajā lietotnē</small></li>
     <li>Labojiet laikspiedolus.</li>
     <li>Sadaliet vai apvienojiet subtitru blokus.</li>
     <li>Atveriet subtitrus programmā Subtitle Edit (pēc izvēles, Windows). <small>Tikai pilnajā lietotnē</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Atšķiriet runātājus ierakstos bezsaistē.</li>
     <li>Nosakiet runātāju skaitu automātiski vai iestatiet no 2 līdz 10.</li>
+    <li><a href="#recognize-returning-speakers">Atpazīt jau dzirdētus runātājus</a></li>
     <li>Pārdēvējiet runātāju visā transkriptā.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Veidojiet tiešraides subtitrus mikrofona skaņai.</li>
     <li>Veidojiet subtitrus datora skaņai sistēmā Windows.</li>
     <li><a href="#show-on-phones">Rādīt tālruņos</a></li>
+    <li><a href="#dictate-into-other-programs">Diktēt citās programmās</a> <small>Tikai pilnajā lietotnē</small></li>
     <li>Izvēlieties atsevišķu modeli tiešraidei.</li>
     <li>Saglabājiet tekstu vai paturiet audio WAV formātā.</li>
     <li><a href="#interrupted-recordings">Atkopiet pārtrauktos ierakstus</a></li>
@@ -362,6 +368,7 @@
   <h2>Meklēšana un kopīgošana</h2>
   <ul>
     <li>Meklējiet visos saglabātajos transkriptos.</li>
+    <li><a href="#search-your-recordings">Meklēt savos ierakstos</a> <small>Tikai pilnajā lietotnē</small></li>
     <li>Pārejiet uz automātiski izveidotām nodaļām.</li>
     <li><a href="#read-and-export-paragraphs">Lasiet un eksportējiet rindkopas</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Koplietot transkriptu kā vienu tīmekļa lapu</a></li>
@@ -401,6 +408,7 @@
     <li>Darbiniet faster-whisper ar CPU.</li>
     <li>Izmantojiet CUDA ar NVIDIA GPU vai MLX ar Apple silicon. <small>Tikai pilnajā lietotnē</small></li>
     <li>Izmēģiniet izvēles dzinējus whisper.cpp vai Parakeet (nav pieejami gatavajā Mac lietotnē). <small>Tikai pilnajā lietotnē</small></li>
+    <li><a href="#kirinki">Kirinki deviņām valodām</a> <small>Tikai pilnajā lietotnē</small></li>
     <li><a href="#tinyasr">TinyASR 63 valodām</a></li>
     <li><a href="/lv/try/">Izmēģiniet TinyASR pārlūkā</a>: runa tekstā 63 valodās, lejupielāde no 33 līdz 42 MB, nekas nav jāinstalē.</li>
     <li>Precizējiet vārdu laikspiedolus (pēc izvēles, Windows vai palaižot no pirmkoda). <small>Tikai pilnajā lietotnē</small></li>
@@ -412,7 +420,7 @@
     <li>Pēc modeļa iestatīšanas strādājiet bezsaistē.</li>
     <li>Pārbaudiet tīkla aktivitāti.</li>
     <li>Izslēdziet lietojuma statistiku (Microsoft Store izdevumā līdz versijai 2.6 tā jau ir izslēgta).</li>
-    <li>Izmantojot izvēles transkripciju ar Gemini vai Google Cloud, audio tiek augšupielādēts. <small>Tikai pilnajā lietotnē</small></li>
+    <li>Izmantojot izvēles transkripciju ar Gemini, Google Cloud vai ElevenLabs, audio tiek augšupielādēts. <small>Tikai pilnajā lietotnē</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Tikai pilnajā lietotnē</small>
   <ul>
     <li>Sūtiet failus uzticamā Wi-Fi tīklā, atverot saiti no QR koda.</li>
+    <li><a href="#use-a-faster-computer-at-home">Izmantot ātrāku datoru mājās</a></li>
     <li>Iestatiet paroli vai iespējojiet HTTPS.</li>
     <li>Izmantojiet uzdevumu API vai ar OpenAI saderīgu transkripcijas saskarni.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transkribējiet ar MI asistentu</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Lietotnes attīstība</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Kas jauns versijā 2.9. <span class="h2-soft">Runājiet, meklējiet un tulkojiet bezsaistē.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">Izlabotas 13 kļūdas.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Diktēt citās programmās</h3>
+            <p>Sistēmā Windows turiet nospiestu F9 un runājiet. Teksts parādīsies pie kursora. Tas darbojas bezsaistē.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Ātrāk ar Apple silicon</h3>
+            <p>Lietotne tagad izmanto Mac datora GPU. Datorā ar M2 Pro modelim Turbo 4 minūšu runai vajadzēja apmēram 15 sekundes. Procesoram vajadzēja apmēram 2 minūtes.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Tulkot subtitrus bezsaistē</h3>
+            <p>TinyTranslate, neliels Telegram modelis, sagatavo tukšo rindu tulkojuma melnrakstu. Jūs to pārbaudāt un izlabojat.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki deviņām valodām</h3>
+            <p>Neliels Feanor Labs bezsaistes modelis angļu, spāņu, franču, vācu, itāļu, portugāļu, poļu, japāņu un korejiešu valodai. Visām pietiek ar vienu 133 MB lejupielādi.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Meklēt savos ierakstos</h3>
+            <p>Atrodiet izrunātu vārdu visā mapē un atveriet ierakstu pie šīs rindas.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Izmantot ātrāku datoru mājās</h3>
+            <p>Vienreiz savienojiet pārī divus datorus un ļaujiet ātrākajam paveikt darbu jūsu mājas tīklā.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Noteikt scenārija laikus</h3>
+            <p>Pārvērtiet tekstu, kas jums jau ir, subtitros, kuri atbilst ierakstam.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Izveidot aptuvenu montāžu</h3>
+            <p>Izlaidiet vārdus, liekvārdus vai garas pauzes un saglabājiet jaunu ierakstu. Oriģināls paliek, kāds tas ir.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Atpazīt jau dzirdētus runātājus</h3>
+            <p>Lietotne iesaka vārdus, ko tā zina no jūsu projekta. Jūs tos apstiprināt.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Meklēt izlaistus vārdus</h3>
+            <p>Lietotne vēlreiz noklausās runu, kurai trūkst teksta. Pirms pieņemat ieteikumu, atskaņojiet to.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Kas jauns versijā 2.8. <span class="h2-soft">Lasiet, labojiet un kopīgojiet, kamēr lietotne vēl pārvērš runu tekstā.</span></h2>
+          <h2 id="previous-release-title">Kas jauns versijā 2.8. <span class="h2-soft">Lasiet, labojiet un kopīgojiet, kamēr lietotne vēl pārvērš runu tekstā.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Izlabotas vairāk nekā 300 kļūdas.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Lasīt līdzi</h3>
             <p>Kopējiet pirmās rindas, kamēr lietotne vēl pārvērš pārējo runu tekstā. Kamēr darbs turpinās, noklikšķiniet uz <b>Lasīt līdzi</b>.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Labot pēc dzirdes</h3>
             <p>Atskaņojiet rindu vēlreiz, izlabojiet vārdus un pārejiet pie nākamās rindas ar tastatūru. Ja lietotne avarē, varat atgūt saglabātos labojumus.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Rādīt tālruņos</h3>
             <p>Cilnē <b>Tiešraide</b> varat ļaut citiem noskenēt QR kodu un lasīt subtitrus. Tos var lasīt ikviens, kam ir saite, tāpēc izmantojiet uzticamu Wi-Fi tīklu.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Kas jauns versijā 2.7. <span class="h2-soft">Vienkāršākas cilnes un vairāk palīdzības jūsu valodai.</span></h2>
+          <h2>Kas jauns versijā 2.7. <span class="h2-soft">Vienkāršākas cilnes un vairāk palīdzības jūsu valodai.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

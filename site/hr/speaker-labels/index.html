@@ -295,8 +295,8 @@
 
       <h2>Dobro je znati</h2>
       <ul class="know">
-        <li><b>Jedna oznaka po segmentu.</b> Svaki segment transkripcije dobiva govornika čiji prepoznati govor se s njim najviše preklapa. Ako dvije osobe govore unutar jednog segmenta ili jedna preko druge, cijeli segment nosi jednu oznaku. Segment s kojim se ne preklapa nijedan prepoznati govor ne dobiva nikakvu.</li>
-        <li><b>Ispravljanje jednog retka.</b> Preimenovanje mijenja sve retke s tom oznakom odjednom. Preglednik nema način za promjenu govornika jednog retka, pa pojedinačne retke ispravite ručno u izvezenoj Word ili tekstualnoj datoteci.</li>
+        <li><b>Jedna oznaka po segmentu.</b> Svaki segment transkripcije dobiva govornika čiji prepoznati govor se s njim najviše preklapa. Kad su poznata vremena riječi, dugačak segment dijeli se ondje gdje se govornik mijenja. Ako ljudi govore jedni preko drugih, segment nosi jednu oznaku. Segment s kojim se ne preklapa nijedan prepoznati govor ne dobiva nikakvu.</li>
+        <li><b>Ispravljanje jednog retka.</b> Preimenovanje mijenja sve retke s tom oznakom odjednom. Da biste promijenili samo jedan redak, kliknite ga desnom tipkom miša i odaberite <b>Promijeni govornika u retku…</b>.</li>
         <li><b>Generička imena.</b> Oznake su numerirane, a brojevi su stabilni unutar jedne datoteke, ali ne i među datotekama.</li>
         <li><b>Ako broj izgleda pogrešno,</b> postavite <b>Govornike</b> na stvarni broj osoba umjesto da ga ostavite na Auto.</li>
         <li><b>Izvan mreže, bez Hugging Face računa.</b> Radi na vašem vlastitom računalu i oduzima dodatno vrijeme uz transkripciju.</li>
@@ -305,7 +305,7 @@
 
       <h2>Pitanja</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Imenuje li govornike za mene?</h3><div class="faq-a"><p>Ne po zadanim postavkama. Oznake glase Govornik 00, Govornik 01 i tako dalje. Upotrijebite opciju preimenovanja u pregledniku transkripta kako biste ih pretvorili u imena.</p></div></article>
+        <article class="qa"><h3>Imenuje li govornike za mene?</h3><div class="faq-a"><p>Ne u prvoj snimci. Oznake glase Govornik 00, Govornik 01 i tako dalje. Preimenujte ih u pregledniku transkripta. Za kasnije snimke u istom projektu aplikacija može predložiti imena za glasove koje ste joj dopustili zapamtiti. Vi ih potvrđujete.</p></div></article>
         <article class="qa"><h3>Koliko govornika može razlikovati?</h3><div class="faq-a"><p>Ostavite <b>Govornike</b> na <b>Auto</b> pa neka aplikacija odluči, ili odredite broj od 2 do 10 kada ga znate.</p></div></article>
         <article class="qa"><h3>Može li razdvojiti osobe koje govore istovremeno?</h3><div class="faq-a"><p>Ne. Preklapanje govora se ne razdvaja: segment dobiva jednu oznaku, govornika koji u njemu prevladava. Te odlomke provjerite slušanjem.</p></div></article>
         <article class="qa"><h3>U kojim izvozima se prikazuju oznake govornika?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON i dijeljiva web stranica.</p></div></article>

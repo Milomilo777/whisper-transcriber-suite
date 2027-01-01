@@ -295,8 +295,8 @@
 
       <h2>Warto wiedzieć</h2>
       <ul class="know">
-        <li><b>Jedna etykieta na segment.</b> Każdy segment transkrypcji otrzymuje etykietę mówcy, którego wykryta mowa w największym stopniu na niego nachodzi. Jeśli dwie osoby mówią w ramach jednego segmentu lub nakładają się na siebie, cały segment otrzymuje jedną etykietę. Segment, na który nie nachodzi żadna wykryta mowa, nie otrzymuje żadnej etykiety.</li>
-        <li><b>Poprawianie pojedynczej linii.</b> Zmiana nazwy modyfikuje od razu wszystkie linie z daną etykietą. Przeglądarka nie pozwala na zmianę mówcy dla pojedynczej linii, dlatego pojedyncze kwestie należy poprawić ręcznie w wyeksportowanym pliku Word lub pliku tekstowym.</li>
+        <li><b>Jedna etykieta na segment.</b> Każdy segment transkrypcji otrzymuje etykietę mówcy, którego wykryta mowa w największym stopniu na niego nachodzi. Gdy znany jest czas każdego słowa, długi segment jest dzielony tam, gdzie zmienia się mówca. Jeśli kilka osób mówi naraz, segment otrzymuje jedną etykietę. Segment, na który nie nachodzi żadna wykryta mowa, nie otrzymuje żadnej etykiety.</li>
+        <li><b>Poprawianie pojedynczej linii.</b> Zmiana nazwy modyfikuje od razu wszystkie linie z daną etykietą. Aby zmienić jedną linię, kliknij ją prawym przyciskiem myszy i wybierz <b>Zmień mówcę w wierszu…</b>.</li>
         <li><b>Nazwy domyślne.</b> Etykiety są numerowane, a ich numery są stałe w obrębie jednego pliku, ale nie między różnymi plikami.</li>
         <li><b>Jeśli liczba osób się nie zgadza,</b> ustaw opcję <b>Mówcy</b> na rzeczywistą liczbę osób zamiast pozostawiać wartość Auto.</li>
         <li><b>Offline, bez konta Hugging Face.</b> Narzędzie działa bezpośrednio na Twoim komputerze i wymaga dodatkowego czasu oprócz samej transkrypcji.</li>
@@ -305,7 +305,7 @@
 
       <h2>Pytania</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Czy aplikacja sama nazwie mówców?</h3><div class="faq-a"><p>Nie automatycznie. Etykiety mają postać Speaker 00, Speaker 01 i tak dalej. Skorzystaj z opcji zmiany nazwy w przeglądarce transkrypcji, aby zamienić je na imiona.</p></div></article>
+        <article class="qa"><h3>Czy aplikacja sama nazwie mówców?</h3><div class="faq-a"><p>Nie w pierwszym nagraniu. Etykiety mają postać Speaker 00, Speaker 01 i tak dalej. Zmień ich nazwy w przeglądarce transkrypcji. Przy późniejszych nagraniach w tym samym projekcie aplikacja może podpowiadać imiona osób, których głosy pozwolisz jej zapamiętać. Ty je potwierdzasz.</p></div></article>
         <article class="qa"><h3>Ilu mówców potrafi rozróżnić?</h3><div class="faq-a"><p>Pozostaw opcję <b>Mówcy</b> na <b>Auto</b>, a aplikacja zdecyduje sama, lub wymuś liczbę od 2 do 10, jeśli ją znasz.</p></div></article>
         <article class="qa"><h3>Czy program potrafi rozdzielić osoby mówiące jednocześnie?</h3><div class="faq-a"><p>Nie. Nakładające się wypowiedzi nie są rozdzielane: segment otrzymuje jedną etykietę — mówcy, który zajmuje jego większą część. Sprawdź takie fragmenty ze słuchu.</p></div></article>
         <article class="qa"><h3>Które formaty eksportu pokazują etykiety mówców?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON oraz strona internetowa do udostępnienia.</p></div></article>

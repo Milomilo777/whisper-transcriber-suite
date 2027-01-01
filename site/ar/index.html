@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "تطبيق سطح المكتب يشغّل نموذج Whisper من OpenAI محليًا عبر faster-whisper أو whisper.cpp أو NVIDIA Parakeet. يفرّغ الصوت والفيديو إلى صيغ SRT وVTT وASS وTSV وTXT وJSON وLRC وMarkdown وDOCX وPDF. تبقى ملفاتك الصوتية على جهازك دون الحاجة إلى حساب.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "الإملاء الصوتي في البرامج الأخرى",
+        "أسرع على معالجات Apple",
+        "ترجمة نصوص الفيديو دون اتصال",
+        "Kirinki لتسع لغات",
+        "البحث في تسجيلاتك",
+        "الاستعانة بحاسوب أسرع في المنزل",
+        "ضبط توقيت نص جاهز",
+        "إنشاء مونتاج أولي",
+        "التعرّف على المتحدثين العائدين",
         "متابعة النص",
         "تصحيح بالاستماع",
         "TinyASR يدعم 63 لغة",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "هل يمكنني الإملاء بصوتي في برامج أخرى؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "نعم، على Windows. فعّل «الإملاء بالضغط المطوّل» في علامة التبويب «مباشر»، ثم اضغط مطوّلًا على F9 وتحدّث. يظهر النص عند المؤشر، دون اتصال."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "هل يمكنه تنزيل وتفريغ مقاطع الفيديو عبر الإنترنت، مثل YouTube؟",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "كيف يختلف هذا عن استدعاء Whisper API مباشرة؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة إحدى الخلفيتين السحابيتين."
+        "text": "يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة خلفية سحابية."
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>مجاني ومفتوح المصدر · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>مجاني ومفتوح المصدر · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">تفريغ الصوت مع Whisper</span></span> <span class="line"><span class="headline">مجانًا ودون اتصال</span></span> <span class="line"><span class="headline grad-text">على حاسوبك</span></span>
         </h1>
         <p class="hero-lede">برنامج يحوّل الصوت والفيديو إلى نص وترجمة مصاحبة بصيغة SRT على Windows أو macOS أو Linux. يعمل التفريغ المحلي بدون إنترنت بعد تنزيل النموذج، ولا يتطلب حسابًا ولا يرفع الصوت.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>تنزيل لـ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">شاهد مثالًا جاهزًا</a> <a class="try-link" href="/ar/try/">جرّبه في متصفحك</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>تنزيل لـ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">شاهد مثالًا جاهزًا</a> <a class="try-link" href="/ar/try/">جرّبه في متصفحك</a>
         </div>
-        <p class="installer-note" data-installer-note>المثبّت <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · يُنزَّل نموذج الكلام مرة واحدة عند أول استخدام</p>
+        <p class="installer-note" data-installer-note>المثبّت <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · يُنزَّل نموذج الكلام مرة واحدة عند أول استخدام</p>
         <ul class="proof" aria-label="نظرة سريعة">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>نسخة Microsoft Store معتمدة من Microsoft، وفيها ميزات أقل من التطبيق الكامل.</span></li>
           <li><strong data-auto="downloads">29,800+</strong> تنزيل</li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/ar/features/#new-title">كل الميزات</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ar/features/#previous-release-title">كل الميزات</a></div>
       <div><a class="history-target" id="release-history-title" href="/ar/features/#release-history-title">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-9" href="/ar/features/#v2-9">كل الميزات</a></div>
       <div><a class="history-target" id="v2-8" href="/ar/features/#v2-8">كل الميزات</a></div>
       <div><a class="history-target" id="v2-7" href="/ar/features/#v2-7">كل الميزات</a></div>
       <div><a class="history-target" id="v2-6" href="/ar/features/#v2-6">كل الميزات</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">تنزيل <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">تنزيل <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">كل ما يحتاجه التطبيق مضمّن. لا يُنزَّل عند أول استخدام سوى نموذج الكلام.</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>موصى به لك</span></p>
           <h3>المثبت <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">يضيف اختصارًا إلى قائمة «ابدأ» ويحدّث النسخة المثبّتة في مكانها. هذا المثبّت غير موقّع رقميًا، لذا قد يعرض Windows SmartScreen تحذيرًا. للمتابعة، انقر على «مزيد من المعلومات»، ثم «تشغيل على أي حال».</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>احصل على المثبت</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>احصل على المثبت</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows محمول</p>
           <h3>محمول <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">فكّ الضغط وشغّل التطبيق. يعمل من ذاكرة USB دون تثبيت أو صلاحيات مسؤول. وهو أيضًا غير موقّع رقميًا.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">احصل على ملف ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">احصل على ملف ZIP</a>
         </article>
         <p class="usage-note">يرسل التطبيق الكامل إحصاءات الاستخدام افتراضيًا. ولا تتضمن هذه الإحصاءات أي صوت أو نص مفرّغ. أوقف إرسالها من «تعليمات ← إحصاءات الاستخدام».</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>ينزّل الأمر التطبيق من GitHub Releases وينسخه إلى مجلد «التطبيقات» ثم يفتحه. <a href="/install-mac.sh">اقرأ الكود المصدري لأمر التثبيت</a>. قد تعرض الإصدارات الأحدث من macOS تحذيرًا عند لصق أمر في Terminal.</p>
           <h3>صورة قرص <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">لم تراجع Apple هذا الإصدار ولم تعتمده، لذا يمنع macOS تشغيل التطبيق لأول مرة بعد تثبيته من صورة القرص.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">كيفية فتحه على Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux والكود المصدري <span class="dl-badge" data-rec-badge hidden>موصى به لك</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">لأجهزة x86_64 التي تعمل بإصدار glibc 2.35 أو أحدث، مثل Ubuntu 22.04. يعمل على المعالج (CPU). انقر بزر الفأرة الأيمن على الملف، وافتح «الخصائص»، واسمح بتشغيله كبرنامج، ثم افتحه.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">دليل Linux وما تم اختباره</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">تنزيل AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">تنزيل AppImage</a>
           <h3>بناء من المصدر</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">السعر، الترخيص</th><td>مجاني، BSD-3-Clause</td><td>مجاني، MIT</td><td>مجاني، MIT</td><td>مجاني، MIT</td></tr>
             <tr><th scope="row">التنزيلات</th><td>مثبت Windows وملف ZIP محمول، macOS (Apple silicon، Intel)؛ Linux عبر AppImage أو من المصدر</td><td>Windows: مثبّت وملف ZIP · macOS · Linux</td><td>Windows: مثبّت · macOS · Linux</td><td>Windows: مثبّت · macOS · Linux</td></tr>
-            <tr><th scope="row">تسريع GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA، AMD، Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)، Apple silicon، Vulkan</td></tr>
+            <tr><th scope="row">تسريع GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA، AMD، Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)، Apple silicon، Vulkan</td></tr>
             <tr><th scope="row">وسوم المتحدثين</th><td>نعم</td><td>حسب المحرّك</td><td>نعم</td><td>نعم</td></tr>
             <tr><th scope="row">YouTube كمصدر</th><td>تنزيل وتفريغ</td><td>بث من الرابط</td><td>تفريغ من الرابط</td><td>تفريغ من الرابط</td></tr>
             <tr><th scope="row">صيغ التصدير</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>ما هي صيغ ملفات التفريغ التي يمكنه إنتاجها؟</summary><div class="faq-a"><p>SRT وVTT وASS وTSV وTXT وJSON وLRC وMarkdown وDOCX وPDF، بالإضافة إلى oTranscribe وELAN وInqScribe وExpress Scribe.</p></div></details>
         <details><summary>هل يمكنه تحديد من يتحدث؟</summary><div class="faq-a"><p>نعم. فعّل «تحديد المتحدثين» لتمييزهم (فصل المتحدثين)، مع طوابع زمنية لكل كلمة وإمكانية الاقتصار على نطاق زمني محدد.</p></div></details>
         <details><summary>هل يمكنه تفريغ صوت الميكروفون المباشر أو صوت النظام؟</summary><div class="faq-a"><p>نعم، من تبويب «مباشر» — الميكروفون أو صوت النظام أو كلاهما معًا على Windows، ويتم التفريغ الصوتي أولًا بأول.</p></div></details>
+        <details><summary>هل يمكنني الإملاء بصوتي في برامج أخرى؟</summary><div class="faq-a"><p>نعم، على Windows. فعّل «الإملاء بالضغط المطوّل» في علامة التبويب «مباشر»، ثم اضغط مطوّلًا على F9 وتحدّث. يظهر النص عند المؤشر، دون اتصال.</p></div></details>
         <details><summary>هل يمكنه تنزيل وتفريغ مقاطع الفيديو عبر الإنترنت، مثل YouTube؟</summary><div class="faq-a"><p>نعم، أي موقع يدعمه yt-dlp، مع خطوة اختيارية للتفريغ عند الانتهاء.</p></div></details>
         <details><summary>هل يمكنه تلخيص ملف التفريغ، أو استخراج العناصر الإجرائية، أو الإجابة عن أسئلة حوله؟</summary><div class="faq-a"><p>نعم، عبر علامة تبويب أدوات الذكاء الاصطناعي الاختيارية في عارض التفريغ: التلخيص، والعناصر الإجرائية، وطرح الأسئلة، ومرحلة ترجمة لكل مقطع تُنشئ ملف SRT ثنائي اللغة. وهي متوقفة افتراضيًا.</p></div></details>
         <details><summary>هل يمكنه استنساخ صوت وجعله ينطق نصًا جديدًا؟</summary><div class="faq-a"><p>نعم، عبر تبويب «الصوت» الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضيًا؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذنًا لاستنساخ الصوت المرجعي.</p></div></details>
-        <details><summary>كيف يختلف هذا عن استدعاء Whisper API مباشرة؟</summary><div class="faq-a"><p>يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة إحدى الخلفيتين السحابيتين.</p></div></details>
+        <details><summary>كيف يختلف هذا عن استدعاء Whisper API مباشرة؟</summary><div class="faq-a"><p>يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة خلفية سحابية.</p></div></details>
         <details><summary>هل يمكن لعدة أشخاص على نفس الشبكة استخدامه دون تثبيته على كل جهاز؟</summary><div class="faq-a"><p>نعم — يحوّل «الوصول من الهاتف» هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها.</p></div></details>
         <details><summary>هل يمكنه تحويل رابط فيديو إلى فيديو مع ترجمة مصاحبة؟</summary><div class="faq-a"><p>نعم. في تبويب «تنزيل»، افتح «<b>المزيد من الخيارات</b>» وحدد «<b>إنشاء فيديو بترجمة مصاحبة</b>»: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتيًا باستخدام Whisper، ودمج الترجمة المصاحبة في الصورة باستخدام ffmpeg، فينتج ملف يحمل اسم الفيديو مع إضافة <code>-subbed.mp4</code>. يتم الاحتفاظ بالتنزيل والنص المُفرَّغ، ولا يتم استبدال ملف <code>-subbed.mp4</code> الموجود أبدًا.</p></div></details>
         <details><summary>ما الذي يعطّله «العمل دون اتصال»؟</summary><div class="faq-a"><p>يمنع خيار <b>ملف ← العمل دون اتصال</b> استخدام الميزات المتصلة بالإنترنت وإجراء الفحوصات التلقائية. للتأكد، اختر <em>التحقق من عدم الاتصال الآن</em>. يمكن أن تظل المشاركة عبر الشبكة المحلية مفعّلة. عند الاتصال بالإنترنت، يتحقق التطبيق الكامل أيضًا من الإعدادات والتحديثات ويرسل إحصاءات الاستخدام افتراضيًا (تعليمات ← إحصاءات الاستخدام). أما نسخة Microsoft Store فلا تجري بنفسها أي فحوصات للإعدادات أو التحديثات. وحتى الإصدار 2.6.0 لا ترسل إحصاءات الاستخدام إلا إذا فعّلتها. وبدءًا من الإصدار 2.7.0 تكون الإحصاءات مفعّلة منذ البداية، وإذا سبق أن أوقفتها فإنها تبقى متوقفة.</p></div></details>

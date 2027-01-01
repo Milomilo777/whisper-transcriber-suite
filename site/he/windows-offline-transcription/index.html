@@ -124,7 +124,7 @@
           "name": "האם צריך כרטיס גרפי של NVIDIA כדי להפעיל את Whisper ב-Windows?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "לא. כל המודלים המקומיים של Whisper פועלים על CPU של 64 סיביות (ברירת המחדל של faster-whisper היא int8). האצה באמצעות CUDA היא אופציונלית ומחייבת GPU תואם של NVIDIA. עם כרטיס גרפי של AMD או Intel, היישום משתמש ב-CPU."
+            "text": "לא. כל המודלים המקומיים של Whisper פועלים על CPU של 64 סיביות (ברירת המחדל של faster-whisper היא int8). האצה באמצעות CUDA היא אופציונלית ומחייבת GPU תואם של NVIDIA. עם כרטיס גרפי של AMD או Intel, היישום משתמש ב-CPU, אלא אם כן תפעילו את האפשרות הניסיונית של whisper.cpp לכרטיס גרפי."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>האם צריך כרטיס גרפי של NVIDIA כדי להפעיל את Whisper ב-Windows?</h3>
-        <div class="faq-a"><p>לא. כל המודלים המקומיים של Whisper פועלים על CPU של 64 סיביות (ברירת המחדל של faster-whisper היא int8). האצה באמצעות CUDA היא אופציונלית ומחייבת GPU תואם של NVIDIA. עם כרטיס גרפי של AMD או Intel, היישום משתמש ב-CPU.</p></div>
+        <div class="faq-a"><p>לא. כל המודלים המקומיים של Whisper פועלים על CPU של 64 סיביות (ברירת המחדל של faster-whisper היא int8). האצה באמצעות CUDA היא אופציונלית ומחייבת GPU תואם של NVIDIA. עם כרטיס גרפי של AMD או Intel, היישום משתמש ב-CPU, אלא אם כן תפעילו את האפשרות הניסיונית של whisper.cpp לכרטיס גרפי.</p></div>
       </article>
       <article class="qa">
         <h3>כמה שטח דיסק דרוש ליישום ב-Windows ולמודלים?</h3>

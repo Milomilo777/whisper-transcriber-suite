@@ -270,7 +270,7 @@
         <div><a href="#voice">選用的語音工具</a></div>
         <div><a href="#comfort">常用工具</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">版本沿革</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">版本沿革</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">「僅完整版」表示 <a href="/store/#editions">Microsoft Store 版</a>不提供此功能。</p>
     <p class="film-note">英文影片附字幕。按下播放後才會載入 YouTube。</p>
@@ -295,7 +295,9 @@
     <li><a href="#review-subtitle-quality">檢查字幕品質</a></li>
     <li><a href="#adjust-subtitle-line-breaks">調整字幕斷行</a></li>
     <li><a href="#translate-subtitles">翻譯字幕</a></li>
+    <li><a href="#translate-subtitles-offline">離線翻譯字幕</a> <small>僅完整版</small></li>
     <li><a href="#fix-the-timing">校正字幕時間</a></li>
+    <li><a href="#time-a-script">為文稿設定時間</a> <small>僅完整版</small></li>
     <li>將字幕燒錄進影片副本。</li>
     <li>匯出 SRT、VTT、ASS、TXT、TSV、JSON、LRC、Markdown、DOCX 或 PDF。</li>
     <li>匯出為 oTranscribe、ELAN、InqScribe 或 Express Scribe 可開啟的格式。</li>
@@ -327,8 +329,10 @@
     <li><a href="#see-why-a-line-is-flagged">查看某一行被標記的原因。</a></li>
     <li>依顏色查看各詞的辨識信心分數。</li>
     <li><a href="#correct-by-ear">聽音校正</a></li>
+    <li><a href="#check-for-missing-words">檢查遺漏的字詞</a> <small>僅完整版</small></li>
     <li>尋找及取代文字。</li>
     <li>移除贅詞。</li>
+    <li><a href="#make-a-rough-cut">製作粗剪</a> <small>僅完整版</small></li>
     <li>修正時間戳記。</li>
     <li>分割或合併字幕段落。</li>
     <li>在 Subtitle Edit 中開啟字幕（選用，Windows）。<small>僅完整版</small></li>
@@ -342,6 +346,7 @@
   <ul>
     <li>離線辨識錄音中的說話者。</li>
     <li>自動偵測說話者人數，或設為 2 至 10 人。</li>
+    <li><a href="#recognize-returning-speakers">認出再次出現的說話者</a></li>
     <li>在整份逐字稿中替說話者改名。</li>
   </ul>
 </section>
@@ -351,6 +356,7 @@
     <li>為麥克風輸入加上即時字幕。</li>
     <li>在 Windows 上為電腦播放的音訊加上即時字幕。</li>
     <li><a href="#show-on-phones">在手機上顯示</a></li>
+    <li><a href="#dictate-into-other-programs">在其他程式中語音輸入</a> <small>僅完整版</small></li>
     <li>另選即時轉錄專用模型。</li>
     <li>儲存文字或保留 WAV 音訊。</li>
     <li><a href="#interrupted-recordings">復原中斷的錄音</a></li>
@@ -360,6 +366,7 @@
   <h2>搜尋與分享</h2>
   <ul>
     <li>搜尋多份已儲存的逐字稿。</li>
+    <li><a href="#search-your-recordings">搜尋您的錄音</a> <small>僅完整版</small></li>
     <li>跳至自動產生的章節。</li>
     <li><a href="#read-and-export-paragraphs">閱讀及匯出段落</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">將逐字稿分享為單一網頁</a></li>
@@ -399,6 +406,7 @@
     <li>用 CPU 執行 faster-whisper。</li>
     <li>在 NVIDIA GPU 上使用 CUDA，或在 Apple 晶片上使用 MLX。<small>僅完整版</small></li>
     <li>可選用 whisper.cpp 或 Parakeet（Mac 封裝版不支援）。<small>僅完整版</small></li>
+    <li><a href="#kirinki">支援九種語言的 Kirinki</a> <small>僅完整版</small></li>
     <li><a href="#tinyasr">TinyASR 支援 63 種語言</a></li>
     <li><a href="/zh-tw/try/">在瀏覽器中試用 TinyASR</a>：支援 63 種語言的語音轉文字，下載 33 至 42 MB，無需安裝。</li>
     <li>微調逐詞時間（選用，限 Windows 或從原始碼執行）。<small>僅完整版</small></li>
@@ -410,7 +418,7 @@
     <li>設定好模型後即可離線使用。</li>
     <li>檢查網路活動。</li>
     <li>關閉「使用統計」（Microsoft Store 版本在 2.6 及更早版本中預設為關閉）。</li>
-    <li>若選用 Gemini 或 Google Cloud 轉錄，會上傳音訊。<small>僅完整版</small></li>
+    <li>若選用 Gemini、Google Cloud 或 ElevenLabs 轉錄，會上傳音訊。<small>僅完整版</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -433,6 +441,7 @@
   <small>僅完整版</small>
   <ul>
     <li>在可信任的 Wi-Fi 上透過 QR 碼連結傳送檔案。</li>
+    <li><a href="#use-a-faster-computer-at-home">善用家中較快的電腦</a></li>
     <li>啟用密碼保護或 HTTPS。</li>
     <li>使用工作管理 API 或與 OpenAI 相容的轉錄介面。</li>
     <li><a href="#transcribe-with-an-ai-assistant">透過 AI 助理轉錄</a></li>
@@ -474,22 +483,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">版本沿革</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">2.9 版本有哪些新功能？<span class="h2-soft">語音輸入、搜尋、翻譯，離線就能完成。</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">修正了 13 個問題。</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>在其他程式中語音輸入</h3>
+            <p>在 Windows 上，按住 F9 並說話，文字就會出現在游標處。不需要網路。</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>在 Apple 晶片上更快</h3>
+            <p>應用程式現在會使用 Mac 的 GPU。在 M2 Pro 上，Turbo 處理 4 分鐘的語音大約花了 15 秒，而用處理器大約需要 2 分鐘。</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>離線翻譯字幕</h3>
+            <p>來自 Telegram 的小型模型 TinyTranslate 會為還沒有譯文的行草擬翻譯，再由您檢查和修改。</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>支援九種語言的 Kirinki</h3>
+            <p>Feanor Labs 推出的小型離線模型，支援英文、西班牙文、法文、德文、義大利文、葡萄牙文、波蘭文、日文和韓文。只要下載一次，133 MB 就包含所有這些語言。</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>搜尋您的錄音</h3>
+            <p>在整個資料夾中尋找說過的某個字詞，並從那一行開啟錄音。</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>善用家中較快的電腦</h3>
+            <p>兩台電腦只要配對一次，就能在家用網路中讓較快的那台來處理。</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>為文稿設定時間</h3>
+            <p>把您現有的文稿變成與錄音同步的字幕。</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>製作粗剪</h3>
+            <p>去掉某些字詞、「嗯」「呃」之類的贅詞或過長的停頓，並另存為新的錄音。原始錄音保持不變。</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>認出再次出現的說話者</h3>
+            <p>應用程式會建議它在您的專案中已經知道的姓名，由您來確認。</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>檢查遺漏的字詞</h3>
+            <p>應用程式會重新聆聽沒有文字的語音。每則建議都可以先播放，再決定是否採用。</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">2.8 版本有哪些新功能？<span class="h2-soft">轉錄還在進行，也能邊讀邊改，隨時分享。</span></h2>
+          <h2 id="previous-release-title">2.8 版本有哪些新功能？<span class="h2-soft">轉錄還在進行，也能邊讀邊改，隨時分享。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">修正了 300 多個問題。</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>同步閱讀</h3>
             <p>應用程式轉錄後續內容時，您就可以複製開頭幾行。轉錄時按一下<b>同步閱讀</b>即可。</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>聽音校正</h3>
             <p>重聽一行，修正文字，再用鍵盤跳到下一行。如果應用程式意外關閉，您可以復原已儲存的修改。</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>在手機上顯示</h3>
             <p>在<b>即時</b>中，其他人可以掃描 QR 碼同步看字幕。只要有連結就能看，請使用您信任的 Wi-Fi。</p>
           </article>
@@ -525,7 +583,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">2.7 版本有哪些新功能？<span class="h2-soft">分頁更簡潔，對您的語言支援更完善。</span></h2>
+          <h2>2.7 版本有哪些新功能？<span class="h2-soft">分頁更簡潔，對您的語言支援更完善。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

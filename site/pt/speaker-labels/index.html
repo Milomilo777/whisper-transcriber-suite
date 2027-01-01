@@ -295,8 +295,8 @@
 
       <h2>Informações úteis</h2>
       <ul class="know">
-        <li><b>Uma etiqueta por segmento.</b> Cada segmento da transcrição recebe o orador cuja fala detetada se sobrepõe mais a esse segmento. Se duas pessoas falarem no mesmo segmento ou ao mesmo tempo, o segmento inteiro recebe apenas uma etiqueta. Um segmento sem qualquer fala detetada sobreposta não recebe nenhuma.</li>
-        <li><b>Corrigir uma única linha.</b> Mudar o nome altera todas as linhas com essa etiqueta de uma só vez. O visualizador não permite alterar o orador de uma única linha, pelo que deve corrigir linhas individuais manualmente no ficheiro Word ou de texto exportado.</li>
+        <li><b>Uma etiqueta por segmento.</b> Cada segmento da transcrição recebe o orador cuja fala detetada se sobrepõe mais a esse segmento. Com os tempos de cada palavra, um segmento longo é dividido no ponto em que o orador muda. Se várias pessoas falarem ao mesmo tempo, o segmento recebe apenas uma etiqueta. Um segmento sem qualquer fala detetada sobreposta não recebe nenhuma.</li>
+        <li><b>Corrigir uma única linha.</b> Mudar o nome altera todas as linhas com essa etiqueta de uma só vez. Para alterar uma única linha, clique nela com o botão direito e escolha <b>Trocar orador nesta linha…</b>.</li>
         <li><b>Nomes genéricos.</b> As etiquetas são numeradas e os números são consistentes dentro do mesmo ficheiro, mas não entre ficheiros diferentes.</li>
         <li><b>Se a contagem parecer incorreta,</b> defina <b>Oradores</b> com o número real de pessoas em vez de deixar em Auto.</li>
         <li><b>Offline, sem conta do Hugging Face.</b> É executado no seu próprio computador e requer tempo adicional para além da transcrição.</li>
@@ -305,7 +305,7 @@
 
       <h2>Perguntas</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Atribui nomes aos oradores por mim?</h3><div class="faq-a"><p>Não logo à partida. As etiquetas indicam Speaker 00, Speaker 01 e assim sucessivamente. Utilize a opção de renomear no visualizador da transcrição para as transformar em nomes.</p></div></article>
+        <article class="qa"><h3>Atribui nomes aos oradores por mim?</h3><div class="faq-a"><p>Não na primeira gravação. As etiquetas indicam Speaker 00, Speaker 01 e assim sucessivamente. Mude-lhes o nome no visualizador da transcrição. Em gravações posteriores do mesmo projeto, a aplicação pode sugerir os nomes das vozes que a deixou memorizar. É o utilizador que os confirma.</p></div></article>
         <article class="qa"><h3>Quantos oradores consegue distinguir?</h3><div class="faq-a"><p>Deixe <b>Oradores</b> em <b>Auto</b> e a aplicação decide, ou force um número de 2 a 10 quando o souber.</p></div></article>
         <article class="qa"><h3>Consegue separar pessoas que falam ao mesmo tempo?</h3><div class="faq-a"><p>Não. A sobreposição de vozes não é separada: um segmento recebe uma etiqueta, a do orador que ocupa a maior parte dele. Verifique essas passagens ouvindo-as.</p></div></article>
         <article class="qa"><h3>Que exportações mostram as etiquetas dos oradores?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON e a página web partilhável.</p></div></article>

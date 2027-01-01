@@ -124,7 +124,7 @@
           "name": "Necessito una targeta gràfica NVIDIA per fer servir Whisper a Windows?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Tots els models locals de Whisper funcionen amb una CPU de 64 bits (faster-whisper utilitza int8 per defecte). L’acceleració CUDA és opcional i requereix una GPU NVIDIA compatible. Amb una targeta gràfica AMD o Intel, l’aplicació utilitza la CPU."
+            "text": "No. Tots els models locals de Whisper funcionen amb una CPU de 64 bits (faster-whisper utilitza int8 per defecte). L’acceleració CUDA és opcional i requereix una GPU NVIDIA compatible. Amb una targeta gràfica AMD o Intel, l’aplicació utilitza la CPU, tret que activis l’opció gràfica experimental de whisper.cpp."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Necessito una targeta gràfica NVIDIA per fer servir Whisper a Windows?</h3>
-        <div class="faq-a"><p>No. Tots els models locals de Whisper funcionen amb una CPU de 64 bits (faster-whisper utilitza int8 per defecte). L’acceleració CUDA és opcional i requereix una GPU NVIDIA compatible. Amb una targeta gràfica AMD o Intel, l’aplicació utilitza la CPU.</p></div>
+        <div class="faq-a"><p>No. Tots els models locals de Whisper funcionen amb una CPU de 64 bits (faster-whisper utilitza int8 per defecte). L’acceleració CUDA és opcional i requereix una GPU NVIDIA compatible. Amb una targeta gràfica AMD o Intel, l’aplicació utilitza la CPU, tret que activis l’opció gràfica experimental de whisper.cpp.</p></div>
       </article>
       <article class="qa">
         <h3>Quant d’espai al disc necessiten l’aplicació per a Windows i els models?</h3>

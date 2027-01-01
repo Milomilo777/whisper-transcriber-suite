@@ -124,7 +124,7 @@
           "name": "ต้องมีการ์ดจอ NVIDIA เพื่อใช้ Whisper บน Windows หรือไม่",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ไม่จำเป็น โมเดล Whisper ในเครื่องทุกรุ่นทำงานบน CPU แบบ 64 บิตได้ (faster-whisper ใช้ int8 ตามค่าเริ่มต้น) การเร่งความเร็วด้วย CUDA เป็นทางเลือกและต้องใช้ GPU ของ NVIDIA ที่รองรับ หากใช้การ์ดจอ AMD หรือ Intel แอปจะใช้ CPU"
+            "text": "ไม่จำเป็น โมเดล Whisper ในเครื่องทุกรุ่นทำงานบน CPU แบบ 64 บิตได้ (faster-whisper ใช้ int8 ตามค่าเริ่มต้น) การเร่งความเร็วด้วย CUDA เป็นทางเลือกและต้องใช้ GPU ของ NVIDIA ที่รองรับ หากใช้การ์ดจอ AMD หรือ Intel แอปจะใช้ CPU เว้นแต่คุณจะเปิดตัวเลือกการ์ดจอ whisper.cpp ที่ยังอยู่ในขั้นทดลอง"
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>ต้องมีการ์ดจอ NVIDIA เพื่อใช้ Whisper บน Windows หรือไม่</h3>
-        <div class="faq-a"><p>ไม่จำเป็น โมเดล Whisper ในเครื่องทุกรุ่นทำงานบน CPU แบบ 64 บิตได้ (faster-whisper ใช้ int8 ตามค่าเริ่มต้น) การเร่งความเร็วด้วย CUDA เป็นทางเลือกและต้องใช้ GPU ของ NVIDIA ที่รองรับ หากใช้การ์ดจอ AMD หรือ Intel แอปจะใช้ CPU</p></div>
+        <div class="faq-a"><p>ไม่จำเป็น โมเดล Whisper ในเครื่องทุกรุ่นทำงานบน CPU แบบ 64 บิตได้ (faster-whisper ใช้ int8 ตามค่าเริ่มต้น) การเร่งความเร็วด้วย CUDA เป็นทางเลือกและต้องใช้ GPU ของ NVIDIA ที่รองรับ หากใช้การ์ดจอ AMD หรือ Intel แอปจะใช้ CPU เว้นแต่คุณจะเปิดตัวเลือกการ์ดจอ whisper.cpp ที่ยังอยู่ในขั้นทดลอง</p></div>
       </article>
       <article class="qa">
         <h3>แอปบน Windows และโมเดลต้องใช้พื้นที่ดิสก์เท่าไร</h3>

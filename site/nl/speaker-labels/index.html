@@ -295,8 +295,8 @@
 
       <h2>Goed om te weten</h2>
       <ul class="know">
-        <li><b>Eén label per segment.</b> Elk transcriptsegment krijgt de spreker van wie de gedetecteerde spraak het segment het meest overlapt. Als twee personen binnen één segment spreken, of door elkaar heen praten, krijgt het hele segment één enkel label. Een segment zonder overlappende gedetecteerde spraak krijgt geen label.</li>
-        <li><b>Eén enkele regel aanpassen.</b> Hernoemen wijzigt elke regel met dat label in één keer. De viewer biedt geen mogelijkheid om de spreker van één regel te wijzigen, dus pas losse regels handmatig aan in het geëxporteerde Word- of tekstbestand.</li>
+        <li><b>Eén label per segment.</b> Elk transcriptsegment krijgt de spreker van wie de gedetecteerde spraak het segment het meest overlapt. Als de tijden per woord bekend zijn, wordt een lang segment gesplitst waar de spreker wisselt. Als mensen door elkaar heen praten, krijgt het segment één enkel label. Een segment zonder overlappende gedetecteerde spraak krijgt geen label.</li>
+        <li><b>Eén enkele regel aanpassen.</b> Hernoemen wijzigt elke regel met dat label in één keer. Wil je één regel wijzigen, klik er dan met de rechtermuisknop op en kies <b>Spreker van deze regel wijzigen…</b>.</li>
         <li><b>Generieke namen.</b> Labels zijn genummerd en de nummers zijn consistent binnen één bestand, maar niet tussen verschillende bestanden.</li>
         <li><b>Als het aantal niet lijkt te kloppen,</b> stel <b>Sprekers</b> dan in op het werkelijke aantal personen in plaats van dit op Auto te laten staan.</li>
         <li><b>Offline, geen Hugging Face-account.</b> Het draait op je eigen computer en kost extra tijd bovenop de transcriptie.</li>
@@ -305,7 +305,7 @@
 
       <h2>Vragen</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Geeft het de sprekers voor mij een naam?</h3><div class="faq-a"><p>Niet standaard. De labels luiden Speaker 00, Speaker 01 enzovoort. Gebruik de hernoemoptie in de transcriptieweergave om er namen van te maken.</p></div></article>
+        <article class="qa"><h3>Geeft het de sprekers voor mij een naam?</h3><div class="faq-a"><p>Niet bij de eerste opname. De labels luiden Speaker 00, Speaker 01 enzovoort. Je kunt ze hernoemen in de transcriptweergave. Bij latere opnames in hetzelfde project kan de app namen voorstellen van stemmen die je de app laat onthouden. Jij bevestigt ze.</p></div></article>
         <article class="qa"><h3>Hoeveel sprekers kan het uit elkaar houden?</h3><div class="faq-a"><p>Laat <b>Sprekers</b> op <b>Auto</b> staan en de app beslist zelf, of forceer een aantal van 2 tot 10 als je het weet.</p></div></article>
         <article class="qa"><h3>Kan het mensen die tegelijk praten van elkaar scheiden?</h3><div class="faq-a"><p>Nee. Gelijktijdige spraak wordt niet gesplitst: een segment krijgt één label, van de spreker die het grootste deel beslaat. Controleer die passages door te luisteren.</p></div></article>
         <article class="qa"><h3>Welke exports tonen de sprekerlabels?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON en de deelbare webpagina.</p></div></article>

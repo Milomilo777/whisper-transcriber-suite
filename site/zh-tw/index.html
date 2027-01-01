@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "這款桌面應用程式可透過 faster-whisper、whisper.cpp 或 NVIDIA Parakeet 在本機執行 OpenAI 的 Whisper 模型。能將音訊與影片轉錄為 SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX 與 PDF。您的音訊只會保留在電腦中，且完全不需要帳號。",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "在其他程式中語音輸入",
+        "在 Apple 晶片上更快",
+        "離線翻譯字幕",
+        "支援九種語言的 Kirinki",
+        "搜尋您的錄音",
+        "善用家中較快的電腦",
+        "為文稿設定時間",
+        "製作粗剪",
+        "認出再次出現的說話者",
         "同步閱讀",
         "聽音校正",
         "TinyASR 支援 63 種語言",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "可以在其他程式中語音輸入嗎？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以，在 Windows 上就行。在「即時」分頁中開啟「按住聽寫」，按住 F9 並說話，文字就會出現在游標處，不需要網路。"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "它可以下載並轉錄網路影片嗎（例如來自 YouTube 的影片）？",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "這與直接呼叫 Whisper API 有何不同？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "預設透過 faster-whisper 在本機執行模型，因此沒有按分鐘計費的 API 費用，也沒有任何音訊會離開您的電腦——除非您明確選擇使用兩種雲端後端之一。"
+        "text": "預設透過 faster-whisper 在本機執行模型，因此沒有按分鐘計費的 API 費用，也沒有任何音訊會離開您的電腦——除非您明確選擇使用雲端後端。"
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>免費且開源 · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>免費且開源 · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">在自己的電腦上</span></span> <span class="line"><span class="headline">用 Whisper 免費</span></span> <span class="line"><span class="headline grad-text">離線轉錄音訊</span></span>
         </h1>
         <p class="hero-lede">在 Windows、macOS 或 Linux 上將音訊和影片轉成文字與 SRT 字幕。本機轉錄無需帳號，也不會上傳音訊。</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>下載 Windows 版</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">查看成品範例</a> <a class="try-link" href="/zh-tw/try/">在瀏覽器中試用</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>下載 Windows 版</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">查看成品範例</a> <a class="try-link" href="/zh-tw/try/">在瀏覽器中試用</a>
         </div>
-        <p class="installer-note" data-installer-note>安裝程式 <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · 語音模型只會在首次使用時下載一次</p>
+        <p class="installer-note" data-installer-note>安裝程式 <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · 語音模型只會在首次使用時下載一次</p>
         <ul class="proof" aria-label="重點一覽">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store 版通過 Microsoft 認證，功能比完整版少。</span></li>
           <li>下載次數 <strong data-auto="downloads">29,800+</strong></li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/zh-tw/features/#new-title">所有功能</a></div>
       <div><a class="history-target" id="previous-release-title" href="/zh-tw/features/#previous-release-title">所有功能</a></div>
       <div><a class="history-target" id="release-history-title" href="/zh-tw/features/#release-history-title">所有功能</a></div>
+      <div><a class="history-target" id="v2-9" href="/zh-tw/features/#v2-9">所有功能</a></div>
       <div><a class="history-target" id="v2-8" href="/zh-tw/features/#v2-8">所有功能</a></div>
       <div><a class="history-target" id="v2-7" href="/zh-tw/features/#v2-7">所有功能</a></div>
       <div><a class="history-target" id="v2-6" href="/zh-tw/features/#v2-6">所有功能</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">下載 <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">下載 <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">已內含應用程式所需的元件，首次使用時只需下載語音模型。</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>為您推薦</span></p>
           <h3>安裝程式 <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">會在「開始」功能表加入捷徑，也能在原安裝位置直接更新。此安裝程式未經數位簽署，因此 Windows SmartScreen 可能會顯示警告。若要繼續，請點選「其他資訊」，再點選「仍要執行」。</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>取得安裝程式</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>取得安裝程式</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows 免安裝版</p>
           <h3>免安裝版 <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">解壓縮即可執行，免安裝、不需系統管理員權限，也可從 USB 隨身碟執行。此版本也未經數位簽署。</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">取得 ZIP 檔</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">取得 ZIP 檔</a>
         </article>
         <p class="usage-note">完整版預設會傳送使用統計，其中絕不包含音訊或逐字稿。可在「說明 → 使用統計」關閉。</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>這個指令會從 GitHub Releases 下載應用程式，複製到「應用程式」資料夾後開啟。<a href="/install-mac.sh">查看安裝指令原始碼</a>。在較新的 macOS 版本上，將指令貼到終端機時可能會出現警告。</p>
           <h3>磁碟映像檔 <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">這款應用程式未經 Apple 公證，因此從磁碟映像檔安裝後，macOS 會阻擋首次啟動。</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">如何在 Mac 上開啟</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux 與原始碼 <span class="dl-badge" data-rec-badge hidden>為您推薦</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">適用於具備 glibc 2.35 或更新版本的 x86_64 電腦，例如 Ubuntu 22.04。在 CPU 上執行。在檔案上按右鍵，開啟「屬性」，允許將其當作程式執行，然後開啟。</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux 指南與已測試內容</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">下載 AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">下載 AppImage</a>
           <h3>從原始碼編譯</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">價格、授權條款</th><td>免費，BSD-3-Clause</td><td>免費，MIT</td><td>免費，MIT</td><td>免費，MIT</td></tr>
             <tr><th scope="row">下載</th><td>Windows 安裝程式與可攜式 ZIP、macOS（Apple silicon、Intel）；Linux 使用 AppImage或從原始碼編譯</td><td>Windows：安裝程式和 ZIP · macOS · Linux</td><td>Windows：安裝程式 · macOS · Linux</td><td>Windows：安裝程式 · macOS · Linux</td></tr>
-            <tr><th scope="row">GPU 加速</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA、AMD、Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)、Apple silicon、Vulkan</td></tr>
+            <tr><th scope="row">GPU 加速</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA、AMD、Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)、Apple silicon、Vulkan</td></tr>
             <tr><th scope="row">說話者標籤</th><td>支援</td><td>視引擎而定</td><td>支援</td><td>支援</td></tr>
             <tr><th scope="row">YouTube 來源</th><td>下載並轉錄</td><td>從網址串流播放</td><td>從網址轉錄</td><td>從網址轉錄</td></tr>
             <tr><th scope="row">匯出格式</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>它可以產生哪些逐字稿格式？</summary><div class="faq-a"><p>SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX 與 PDF，此外還支援 oTranscribe、ELAN、InqScribe 及 Express Scribe。</p></div></details>
         <details><summary>它可以標記說話者是誰嗎？</summary><div class="faq-a"><p>可以。勾選「辨識說話者」即可標記說話者（說話者分離）。另支援逐詞時間戳記與指定時段剪輯。</p></div></details>
         <details><summary>它可以轉錄麥克風即時收音或系統音訊嗎？</summary><div class="faq-a"><p>支援，可透過「即時」分頁——在發生的當下即時轉錄麥克風或系統音訊，在 Windows 上還可以兩者同時轉錄。</p></div></details>
+        <details><summary>可以在其他程式中語音輸入嗎？</summary><div class="faq-a"><p>可以，在 Windows 上就行。在「即時」分頁中開啟「按住聽寫」，按住 F9 並說話，文字就會出現在游標處，不需要網路。</p></div></details>
         <details><summary>它可以下載並轉錄網路影片嗎（例如來自 YouTube 的影片）？</summary><div class="faq-a"><p>可以，支援任何 yt-dlp 支援的網站，並提供下載完成後自動轉錄的選用步驟。</p></div></details>
         <details><summary>它可以摘要逐字稿、整理待辦事項或回答相關問題嗎？</summary><div class="faq-a"><p>可以，透過逐字稿檢視器中選用的「AI 工具」分頁：提供摘要、待辦事項、提問回答，以及逐段翻譯並產生雙語 SRT 的功能。此功能預設為關閉。</p></div></details>
         <details><summary>它可以複製聲音並讓它唸出新的文字嗎？</summary><div class="faq-a"><p>可以，透過選用的「聲音」分頁，完全在您的本機電腦上使用 OmniVoice (Apache-2.0) 執行。預設為關閉；可在安裝時選擇啟用，且您必須確認已取得複製參考聲音的授權許可。</p></div></details>
-        <details><summary>這與直接呼叫 Whisper API 有何不同？</summary><div class="faq-a"><p>預設透過 faster-whisper 在本機執行模型，因此沒有按分鐘計費的 API 費用，也沒有任何音訊會離開您的電腦——除非您明確選擇使用兩種雲端後端之一。</p></div></details>
+        <details><summary>這與直接呼叫 Whisper API 有何不同？</summary><div class="faq-a"><p>預設透過 faster-whisper 在本機執行模型，因此沒有按分鐘計費的 API 費用，也沒有任何音訊會離開您的電腦——除非您明確選擇使用雲端後端。</p></div></details>
         <details><summary>同一個網路上的多人可以在不必每台電腦都安裝的情況下使用它嗎？</summary><div class="faq-a"><p>可以——「手機連線」可將這台電腦轉變為轉錄網頁，供同網路上的其他裝置使用。</p></div></details>
         <details><summary>它可以將影片連結轉換為帶有字幕的影片嗎？</summary><div class="faq-a"><p>可以。在「下載」分頁中，開啟 <b>更多選項</b> 並勾選 <b>製作附字幕的影片</b>：軟體會下載影片、使用 Whisper 進行轉錄，並以 ffmpeg 將字幕燒錄進影片中，產生一個以該影片命名並帶有 <code>-subbed.mp4</code> 的檔案。下載的原始檔案與逐字稿均會保留，且絕不會覆寫現有的 <code>-subbed.mp4</code>。</p></div></details>
         <details><summary>「離線工作」會封鎖哪些功能？</summary><div class="faq-a"><p>選取<b>檔案 → 離線工作</b>會封鎖線上功能和自動檢查。選取<em>立即驗證離線</em>即可確認。區域網路共用功能可以保持開啟。連線時，完整版應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。Microsoft Store 版本不會自行檢查設定或更新。在 2.6.0 及更早版本中，只有在您開啟使用統計功能時才會傳送使用統計資料。從 2.7.0 版起，使用統計從一開始就是開啟的；如果您先前已將其關閉，則會維持關閉。</p></div></details>

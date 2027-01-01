@@ -270,7 +270,7 @@
         <div><a href="#voice">Опционални алати за глас</a></div>
         <div><a href="#comfort">Алати за сваки дан</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Развој кроз верзије</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Развој кроз верзије</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Само пуна верзија“ значи да функција није доступна у <a href="/store/#editions">издању у Microsoft Store</a>.</p>
     <p class="film-note">Видео-снимци на енглеском са титловима. YouTube се учитава кад покренете видео.</p>
@@ -295,7 +295,9 @@
     <li><a href="#review-subtitle-quality">Проверите квалитет титлова</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Подесите преломе редова у титловима</a></li>
     <li><a href="#translate-subtitles">Преведи титлове</a></li>
+    <li><a href="#translate-subtitles-offline">Преводи титлове ван мреже</a> <small>Само пуна верзија</small></li>
     <li><a href="#fix-the-timing">Исправите време приказивања титлова</a></li>
+    <li><a href="#time-a-script">Одреди времена за текст</a> <small>Само пуна верзија</small></li>
     <li>Уградите титлове у слику копије видеа.</li>
     <li>Извезите у SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX или PDF.</li>
     <li>Извезите у формат за oTranscribe, ELAN, InqScribe или Express Scribe.</li>
@@ -327,8 +329,10 @@
     <li><a href="#see-why-a-line-is-flagged">Погледајте зашто је ред означен.</a></li>
     <li>По боји видите колико је модел сигуран у сваку реч.</li>
     <li><a href="#correct-by-ear">Исправи по слуху</a></li>
+    <li><a href="#check-for-missing-words">Провери да ли недостају речи</a> <small>Само пуна верзија</small></li>
     <li>Пронађите и замените текст.</li>
     <li>Уклоните поштапалице.</li>
+    <li><a href="#make-a-rough-cut">Направи грубу монтажу</a> <small>Само пуна верзија</small></li>
     <li>Исправите временске ознаке.</li>
     <li>Поделите или спојите блокове титла.</li>
     <li>Отворите титлове у Subtitle Edit (опционално, Windows). <small>Само пуна верзија</small></li>
@@ -342,6 +346,7 @@
   <ul>
     <li>Без интернет везе означите говорнике у снимцима.</li>
     <li>Аутоматски утврдите број говорника или задајте број од 2 до 10.</li>
+    <li><a href="#recognize-returning-speakers">Препознај познате говорнике</a></li>
     <li>Преименујте говорника у целом транскрипту.</li>
   </ul>
 </section>
@@ -351,6 +356,7 @@
     <li>Правите титлове уживо са микрофона.</li>
     <li>Правите титлове уживо за звук са рачунара на Windows.</li>
     <li><a href="#show-on-phones">На телефонима</a></li>
+    <li><a href="#dictate-into-other-programs">Диктирај у друге програме</a> <small>Само пуна верзија</small></li>
     <li>Изаберите посебан модел за транскрипцију уживо.</li>
     <li>Сачувајте текст или задржите WAV снимак.</li>
     <li><a href="#interrupted-recordings">Опоравак прекинутих снимака</a></li>
@@ -360,6 +366,7 @@
   <h2>Претрага и дељење</h2>
   <ul>
     <li>Претражите сачуване транскрипте.</li>
+    <li><a href="#search-your-recordings">Претражи своје снимке</a> <small>Само пуна верзија</small></li>
     <li>Пређите на аутоматски направљена поглавља.</li>
     <li><a href="#read-and-export-paragraphs">Читајте и извозите пасусе</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Поделите транскрипт као једну веб-страницу</a></li>
@@ -399,6 +406,7 @@
     <li>Покрените faster-whisper на CPU.</li>
     <li>Користите CUDA на графичким процесорима NVIDIA или MLX на Apple silicon. <small>Само пуна верзија</small></li>
     <li>Испробајте опционални whisper.cpp или Parakeet изван готовог пакета апликације за Mac. <small>Само пуна верзија</small></li>
+    <li><a href="#kirinki">Kirinki за девет језика</a> <small>Само пуна верзија</small></li>
     <li><a href="#tinyasr">TinyASR за 63 језика</a></li>
     <li><a href="/sr/try/">Испробајте TinyASR у прегледачу</a>: говор у текст на 63 језика, преузимање од 33 до 42 MB, без инсталације.</li>
     <li>Прецизније означите време сваке речи (опционално, на Windows или покретањем из изворног кода). <small>Само пуна верзија</small></li>
@@ -410,7 +418,7 @@
     <li>Ради ван мреже кад подесите модел.</li>
     <li>Проверите мрежну активност.</li>
     <li>Искључите статистику коришћења (у издању из Microsoft Store, закључно са верзијом 2.6, већ је искључена).</li>
-    <li>Опционална транскрипција преко Gemini или Google Cloud шаље звук. <small>Само пуна верзија</small></li>
+    <li>Опционална транскрипција преко Gemini, Google Cloud или ElevenLabs шаље звук. <small>Само пуна верзија</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -433,6 +441,7 @@
   <small>Само пуна верзија</small>
   <ul>
     <li>Шаљите датотеке преко линка у QR коду на поузданој Wi-Fi мрежи.</li>
+    <li><a href="#use-a-faster-computer-at-home">Користи бржи рачунар код куће</a></li>
     <li>Укључите заштиту лозинком или HTTPS.</li>
     <li>Користите API за послове или транскрипцију компатибилну са OpenAI API.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Транскрипција уз AI асистента</a></li>
@@ -474,22 +483,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Развој кроз верзије</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Шта је ново у верзији 2.9? <span class="h2-soft">Диктирајте, претражујте и преводите ван мреже.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">Исправљено је 13 грешака.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Диктирај у друге програме</h3>
+            <p>На Windows-у држите F9 и говорите. Текст се појављује код курсора. Ради ван мреже.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Брже на Apple чиповима</h3>
+            <p>Апликација сада користи GPU Mac рачунара. Моделу Turbo је на M2 Pro требало око 15 секунди за 4 минута говора. Процесору је требало око 2 минута.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Преводи титлове ван мреже</h3>
+            <p>TinyTranslate, мали модел компаније Telegram, прави први превод празних редова. Ви га проверавате и дорађујете.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki за девет језика</h3>
+            <p>Мали модел за рад ван мреже који је направио Feanor Labs, за енглески, шпански, француски, немачки, италијански, португалски, пољски, јапански и корејски. Једно преузимање од 133 MB покрива их све.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Претражи своје снимке</h3>
+            <p>Пронађите изговорену реч у целој фасцикли и отворите снимак на том реду.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Користи бржи рачунар код куће</h3>
+            <p>Једном упарите два рачунара и пустите да бржи обавља посао у вашој кућној мрежи.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Одреди времена за текст</h3>
+            <p>Претворите текст који већ имате у титлове који се временски слажу са снимком.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Направи грубу монтажу</h3>
+            <p>Изоставите поједине речи, поштапалице или дуге паузе и сачувајте нови снимак. Оригинал остаје какав јесте.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Препознај познате говорнике</h3>
+            <p>Апликација предлаже имена која зна из вашег пројекта. Ви их потврђујете.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Провери да ли недостају речи</h3>
+            <p>Апликација поново преслушава говор за који нема текста. Пустите сваки предлог пре него што га прихватите.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Шта је ново у верзији 2.8? <span class="h2-soft">Читајте, исправљајте и делите док апликација ради.</span></h2>
+          <h2 id="previous-release-title">Шта је ново у верзији 2.8? <span class="h2-soft">Читајте, исправљајте и делите док апликација ради.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Исправљено је више од 300 грешака.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Прати текст</h3>
             <p>Копирајте прве редове док апликација преписује остатак снимка. Док обрада траје, кликните на <b>Прати текст</b>.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Исправи по слуху</h3>
             <p>Преслушајте ред, исправите речи и пређите даље помоћу тастатуре. Ако се апликација сруши, можете да вратите сачуване исправке.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>На телефонима</h3>
             <p>На картици <b>Уживо</b> други могу да скенирају QR код и прате титлове. Свако ко има везу може да их чита, па користите Wi-Fi мрежу којој верујете.</p>
           </article>
@@ -525,7 +583,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Шта је ново у верзији 2.7? <span class="h2-soft">Једноставније картице и више помоћи за ваш језик.</span></h2>
+          <h2>Шта је ново у верзији 2.7? <span class="h2-soft">Једноставније картице и више помоћи за ваш језик.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

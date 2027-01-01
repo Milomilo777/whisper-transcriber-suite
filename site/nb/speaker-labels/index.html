@@ -295,8 +295,8 @@
 
       <h2>Kjekt å vite</h2>
       <ul class="know">
-        <li><b>Én merking per segment.</b> Hvert transkripsjonssegment tildeles taleren hvis registrerte tale overlapper mest med segmentet. Hvis to personer snakker innenfor samme segment, eller i munnen på hverandre, får hele segmentet én enkelt merking. Et segment der ingen registrert tale overlapper, får ingen.</li>
-        <li><b>Retting av enkeltlinjer.</b> Når du endrer navn, oppdateres alle linjer med den merkingen samtidig. Visningsprogrammet har ingen mulighet til å endre taler for bare én linje, så enkelte linjer må korrigeres manuelt i den eksporterte Word- eller tekstfilen.</li>
+        <li><b>Én merking per segment.</b> Hvert transkripsjonssegment tildeles taleren hvis registrerte tale overlapper mest med segmentet. Når det finnes tider for hvert ord, deles et langt segment der taleren skifter. Hvis folk snakker i munnen på hverandre, får segmentet én enkelt merking. Et segment der ingen registrert tale overlapper, får ingen.</li>
+        <li><b>Retting av enkeltlinjer.</b> Når du endrer navn, oppdateres alle linjer med den merkingen samtidig. Vil du endre bare én linje, høyreklikker du på den og velger <b>Bytt taler på denne linjen…</b>.</li>
         <li><b>Generiske navn.</b> Merkingene er nummerert, og numrene er konsistente innenfor én fil, men ikke på tvers av ulike filer.</li>
         <li><b>Hvis antallet ser feil ut,</b> setter du <b>Talere</b> til det faktiske antallet personer i stedet for å la den stå på Auto.</li>
         <li><b>Frakoblet, ingen Hugging Face-konto.</b> Den kjører på din egen datamaskin og tar ekstra tid i tillegg til transkripsjonen.</li>
@@ -305,7 +305,7 @@
 
       <h2>Spørsmål</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Gir den navn til talerne for meg?</h3><div class="faq-a"><p>Ikke rett ut av boksen. Etikettene viser Speaker 00, Speaker 01 og så videre. Bruk omdøpingsvalget i transkripsjonsvisningen for å gjøre dem om til navn.</p></div></article>
+        <article class="qa"><h3>Gir den navn til talerne for meg?</h3><div class="faq-a"><p>Ikke i det første opptaket. Etikettene viser Speaker 00, Speaker 01 og så videre. Gi dem nye navn i transkripsjonsvisningen. For senere opptak i samme prosjekt kan appen foreslå navn på stemmer du lar den huske. Du bekrefter dem.</p></div></article>
         <article class="qa"><h3>Hvor mange talere kan den skille fra hverandre?</h3><div class="faq-a"><p>La <b>Talere</b> stå på <b>Auto</b>, så bestemmer appen, eller overstyr med et tall fra 2 til 10 når du vet det.</p></div></article>
         <article class="qa"><h3>Kan den skille personer som snakker samtidig?</h3><div class="faq-a"><p>Nei. Overlappende tale deles ikke opp: et segment får én etikett, taleren som dekker mesteparten av det. Sjekk disse partiene ved å lytte.</p></div></article>
         <article class="qa"><h3>Hvilke eksporter viser taleretikettene?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON og den delbare nettsiden.</p></div></article>

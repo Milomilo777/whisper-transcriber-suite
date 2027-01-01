@@ -295,8 +295,8 @@
 
       <h2>A tener en cuenta</h2>
       <ul class="know">
-        <li><b>Una etiqueta por segmento.</b> A cada segmento de la transcripción se le asigna el hablante cuya voz detectada coincida más con él. Si dos personas hablan dentro de un segmento, o se pisan, todo el segmento llevará una única etiqueta. Un segmento sin voz detectada superpuesta no llevará ninguna.</li>
-        <li><b>Corregir una sola línea.</b> Al renombrar se cambian a la vez todas las líneas con esa etiqueta. El visor no permite cambiar el hablante de una sola línea, así que corrige las líneas individuales a mano en el archivo de Word o texto exportado.</li>
+        <li><b>Una etiqueta por segmento.</b> A cada segmento de la transcripción se le asigna el hablante cuya voz detectada coincida más con él. Con los tiempos de cada palabra, un segmento largo se divide donde cambia el hablante. Si varias personas se pisan al hablar, el segmento llevará una única etiqueta. Un segmento sin voz detectada superpuesta no llevará ninguna.</li>
+        <li><b>Corregir una sola línea.</b> Al renombrar se cambian a la vez todas las líneas con esa etiqueta. Para cambiar una sola línea, haz clic derecho en ella y elige <b>Cambiar hablante en esta línea…</b>.</li>
         <li><b>Nombres genéricos.</b> Las etiquetas están numeradas y los números son consistentes dentro de un mismo archivo, pero no entre archivos distintos.</li>
         <li><b>Si el recuento parece incorrecto,</b> ajusta <b>Hablantes</b> al número real de personas en lugar de dejarlo en Auto.</li>
         <li><b>Sin conexión, sin cuenta de Hugging Face.</b> Se ejecuta en tu propio ordenador y requiere un tiempo adicional además de la transcripción.</li>
@@ -305,7 +305,7 @@
 
       <h2>Preguntas frecuentes</h2>
       <div class="faq-list">
-        <article class="qa"><h3>¿Identifica a los hablantes por su nombre?</h3><div class="faq-a"><p>No de serie. Las etiquetas indican Speaker 00, Speaker 01 y así sucesivamente. Usa la opción de renombrar en el visor de transcripción para ponerles nombre.</p></div></article>
+        <article class="qa"><h3>¿Identifica a los hablantes por su nombre?</h3><div class="faq-a"><p>En la primera grabación, no. Las etiquetas indican Speaker 00, Speaker 01 y así sucesivamente. Cámbiales el nombre en el visor de transcripción. En grabaciones posteriores del mismo proyecto, la aplicación puede sugerir los nombres de las voces que le hayas permitido recordar. Tú los confirmas.</p></div></article>
         <article class="qa"><h3>¿A cuántos hablantes puede distinguir?</h3><div class="faq-a"><p>Deja <b>Hablantes</b> en <b>Auto</b> y la aplicación decidirá, o fuerza un número del 2 al 10 cuando lo sepas.</p></div></article>
         <article class="qa"><h3>¿Puede separar a personas que hablan al mismo tiempo?</h3><div class="faq-a"><p>No. Las voces solapadas no se separan: cada segmento recibe una sola etiqueta, la del interlocutor que ocupa la mayor parte. Revisa esos fragmentos escuchándolos.</p></div></article>
         <article class="qa"><h3>¿Qué exportaciones muestran las etiquetas de hablantes?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON y la página web para compartir.</p></div></article>

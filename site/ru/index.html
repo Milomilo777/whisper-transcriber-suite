@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Приложение для ПК, запускающее модель Whisper от OpenAI локально через faster-whisper, whisper.cpp или NVIDIA Parakeet. Транскрибирует аудио и видео в форматы SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX и PDF. Ваше аудио остается на компьютере, а аккаунт не требуется.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Диктовать в другие программы",
+        "Быстрее на чипах Apple",
+        "Переводить субтитры офлайн",
+        "Kirinki для девяти языков",
+        "Искать по своим записям",
+        "Подключить более быстрый домашний компьютер",
+        "Расставить временные метки в тексте",
+        "Сделать черновой монтаж",
+        "Узнавать знакомые голоса",
         "Читать вместе",
         "Правка на слух",
         "TinyASR для 63 языков",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "Можно ли диктовать в другие программы?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Да, в Windows. Включите «Диктовать, удерживая клавишу» на вкладке «В реальном времени», удерживайте F9 и говорите. Текст появится там, где стоит курсор, без интернета."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Может ли приложение скачивать и транскрибировать онлайн-видео, например с YouTube?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "Чем это отличается от прямого обращения к Whisper API?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "По умолчанию модель запускается локально через faster-whisper, поэтому нет поминутной оплаты за API, а аудио не покидает ваш компьютер — если только вы сами явно не выберете один из двух облачных бэкендов."
+        "text": "По умолчанию модель запускается локально через faster-whisper, поэтому нет поминутной оплаты за API, а аудио не покидает ваш компьютер — если только вы сами явно не выберете облачный бэкенд."
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Бесплатно и с открытым исходным кодом · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Бесплатно и с открытым исходным кодом · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Транскрибация с Whisper</span></span> <span class="line"><span class="headline">бесплатно и офлайн</span></span> <span class="line"><span class="headline grad-text">на вашем компьютере</span></span>
         </h1>
         <p class="hero-lede">Преобразуйте аудио и видео в текст и субтитры SRT на Windows, macOS или Linux. При локальной транскрибации аккаунт не нужен, а аудио никуда не отправляется.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Скачать для Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Посмотреть готовый пример</a> <a class="try-link" href="/ru/try/">Попробовать в браузере</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Скачать для Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Посмотреть готовый пример</a> <a class="try-link" href="/ru/try/">Попробовать в браузере</a>
         </div>
-        <p class="installer-note" data-installer-note>Установщик <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · модель распознавания речи скачивается один раз при первом использовании</p>
+        <p class="installer-note" data-installer-note>Установщик <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · модель распознавания речи скачивается один раз при первом использовании</p>
         <ul class="proof" aria-label="Коротко о главном">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Версия в Microsoft Store сертифицирована Microsoft. В ней меньше функций, чем в полной версии.</span></li>
           <li>Скачиваний: <strong data-auto="downloads">29,800+</strong></li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/ru/features/#new-title">Все возможности</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ru/features/#previous-release-title">Все возможности</a></div>
       <div><a class="history-target" id="release-history-title" href="/ru/features/#release-history-title">Все возможности</a></div>
+      <div><a class="history-target" id="v2-9" href="/ru/features/#v2-9">Все возможности</a></div>
       <div><a class="history-target" id="v2-8" href="/ru/features/#v2-8">Все возможности</a></div>
       <div><a class="history-target" id="v2-7" href="/ru/features/#v2-7">Все возможности</a></div>
       <div><a class="history-target" id="v2-6" href="/ru/features/#v2-6">Все возможности</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Скачать <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Скачать <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Всё необходимое уже включено. При первом использовании скачивается только модель распознавания речи.</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Рекомендуется для вас</span></p>
           <h3>Установщик <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Добавляет ярлык в меню «Пуск» и обновляет приложение в той же папке. У установщика нет цифровой подписи, поэтому Windows SmartScreen может показать предупреждение. Чтобы продолжить, нажмите «Подробнее», затем «Выполнить в любом случае».</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Скачать установщик</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Скачать установщик</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Портативная версия для Windows</p>
           <h3>Портативная версия <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Распакуйте и запустите. Установка и права администратора не нужны. Можно запустить с USB-накопителя. У этой версии тоже нет цифровой подписи.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Скачать ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Скачать ZIP</a>
         </article>
         <p class="usage-note">Полная версия по умолчанию отправляет статистику использования. Аудио и расшифровки в неё никогда не входят. Отключить её можно в меню «Справка → Статистика использования».</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>Команда скачает приложение с GitHub Releases, скопирует его в папку «Программы» и откроет. <a href="/install-mac.sh">Посмотреть код скрипта</a>. В новых версиях macOS при вставке команды в Терминал может появиться предупреждение.</p>
           <h3>Образ диска <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple не проверила и не одобрила эту сборку, поэтому macOS блокирует первый запуск после установки из образа диска.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Как запустить на Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux и исходный код <span class="dl-badge" data-rec-badge hidden>Рекомендуется для вас</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">Для компьютеров x86_64 с glibc 2.35 или новее, например с Ubuntu 22.04. Работает на процессоре. Щёлкните файл правой кнопкой мыши, откройте «Свойства», разрешите запускать его как программу и откройте.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Руководство для Linux и что проверено</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Скачать AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Скачать AppImage</a>
           <h3>Сборка из исходного кода</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Цена, лицензия</th><td>Бесплатно, BSD-3-Clause</td><td>Бесплатно, MIT</td><td>Бесплатно, MIT</td><td>Бесплатно, MIT</td></tr>
             <tr><th scope="row">Загрузки</th><td>Установщик для Windows и портативный ZIP, macOS (Apple silicon, Intel); Linux — AppImage или из исходного кода</td><td>Windows: установщик и ZIP · macOS · Linux</td><td>Windows: установщик · macOS · Linux</td><td>Windows: установщик · macOS · Linux</td></tr>
-            <tr><th scope="row">Ускорение на GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">Ускорение на GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Метки говорящих</th><td>Да</td><td>Зависит от движка</td><td>Да</td><td>Да</td></tr>
             <tr><th scope="row">Источник — YouTube</th><td>Скачать и транскрибировать</td><td>Воспроизводить по ссылке</td><td>Транскрибировать по ссылке</td><td>Транскрибировать по ссылке</td></tr>
             <tr><th scope="row">Форматы экспорта</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>Какие форматы транскриптов поддерживает приложение?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX и PDF, а также oTranscribe, ELAN, InqScribe и Express Scribe.</p></div></details>
         <details><summary>Может ли приложение определять, кто говорит?</summary><div class="faq-a"><p>Да. Отметьте «Определить говорящих», чтобы получить разметку по говорящим (диаризацию). Можно добавить метки времени для каждого слова и обработать только нужный отрезок записи.</p></div></details>
         <details><summary>Может ли приложение транскрибировать звук с микрофона или системное аудио в реальном времени?</summary><div class="faq-a"><p>Да, на вкладке «В реальном времени» — звук с микрофона, системное аудио или, в Windows, и то и другое вместе транскрибируются сразу по мере звучания.</p></div></details>
+        <details><summary>Можно ли диктовать в другие программы?</summary><div class="faq-a"><p>Да, в Windows. Включите «Диктовать, удерживая клавишу» на вкладке «В реальном времени», удерживайте F9 и говорите. Текст появится там, где стоит курсор, без интернета.</p></div></details>
         <details><summary>Может ли приложение скачивать и транскрибировать онлайн-видео, например с YouTube?</summary><div class="faq-a"><p>Да, с любого сайта, поддерживаемого yt-dlp, с возможностью автоматической транскрибации после скачивания.</p></div></details>
         <details><summary>Может ли приложение составить краткую сводку транскрипта, выделить задачи или ответить на вопросы по тексту?</summary><div class="faq-a"><p>Да, через опциональную вкладку Инструменты ИИ в окне просмотра транскрипта: создание сводки, списка задач, ответы на вопросы и пофразовый перевод с сохранением двуязычного SRT. По умолчанию эта функция отключена.</p></div></details>
         <details><summary>Может ли приложение клонировать голос и озвучивать им новый текст?</summary><div class="faq-a"><p>Да, через дополнительную вкладку «Голос» с помощью OmniVoice (Apache-2.0) — полностью на вашем компьютере. По умолчанию функция отключена; её можно включить во время установки, при этом необходимо подтвердить наличие разрешения на клонирование образца голоса.</p></div></details>
-        <details><summary>Чем это отличается от прямого обращения к Whisper API?</summary><div class="faq-a"><p>По умолчанию модель запускается локально через faster-whisper, поэтому нет поминутной оплаты за API, а аудио не покидает ваш компьютер — если только вы сами явно не выберете один из двух облачных бэкендов.</p></div></details>
+        <details><summary>Чем это отличается от прямого обращения к Whisper API?</summary><div class="faq-a"><p>По умолчанию модель запускается локально через faster-whisper, поэтому нет поминутной оплаты за API, а аудио не покидает ваш компьютер — если только вы сами явно не выберете облачный бэкенд.</p></div></details>
         <details><summary>Могут ли несколько человек в одной локальной сети использовать приложение без установки на каждый компьютер?</summary><div class="faq-a"><p>Да — «Доступ с телефона» превращает этот компьютер в страницу транскрибации, которой могут пользоваться другие устройства в сети.</p></div></details>
         <details><summary>Может ли приложение превратить ссылку на видео в видео с субтитрами?</summary><div class="faq-a"><p>Да. На вкладке «Скачать» откройте <b>Дополнительные параметры</b> и отметьте <b>Создать видео с субтитрами</b>: приложение скачает видео, расшифрует его с помощью Whisper и встроит субтитры через ffmpeg, создав файл с именем исходного видео и <code>-subbed.mp4</code>. Исходная загрузка и расшифровка сохраняются, а существующий <code>-subbed.mp4</code> никогда не перезаписывается.</p></div></details>
         <details><summary>Что блокирует режим «Работать офлайн»?</summary><div class="faq-a"><p>Команда <b>Файл → Работать офлайн</b> блокирует онлайн-функции и автоматические проверки. Чтобы убедиться в этом, выберите <em>Проверить офлайн сейчас</em>. Общий доступ по локальной сети можно оставить включённым. При подключении к интернету приложение со всеми функциями по умолчанию также проверяет настройки и наличие обновлений и отправляет статистику использования (Справка → Статистика использования). Редакция из Microsoft Store не выполняет собственных проверок настроек и наличия обновлений. До версии 2.6.0 включительно она отправляет статистику использования, только если вы её включите. Начиная с версии 2.7.0 статистика включена с самого начала, а если вы её уже отключили, она остаётся отключённой.</p></div></details>

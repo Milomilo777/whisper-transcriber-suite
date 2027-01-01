@@ -129,13 +129,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "แอปเดสก์ท็อปที่รันโมเดล Whisper ของ OpenAI บนเครื่องของคุณผ่าน faster-whisper, whisper.cpp หรือ NVIDIA Parakeet ถอดเสียงไฟล์เสียงและวิดีโอเป็น SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX และ PDF ไฟล์เสียงจะอยู่บนคอมพิวเตอร์ของคุณและไม่ต้องสร้างบัญชี",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "พิมพ์ด้วยเสียงในโปรแกรมอื่น",
+        "เร็วขึ้นบนชิป Apple",
+        "แปลคำบรรยายแบบออฟไลน์",
+        "Kirinki สำหรับเก้าภาษา",
+        "ค้นหาในไฟล์บันทึกของคุณ",
+        "ใช้คอมพิวเตอร์ที่เร็วกว่าในบ้าน",
+        "กำหนดเวลาให้สคริปต์",
+        "ตัดต่อแบบคร่าว ๆ",
+        "จดจำผู้พูดที่กลับมาอีกครั้ง",
         "อ่านตาม",
         "ฟังแล้วแก้ไข",
         "TinyASR รองรับ 63 ภาษา",
@@ -176,7 +185,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -311,6 +320,14 @@
     },
     {
       "@type": "Question",
+      "name": "ฉันพิมพ์ด้วยเสียงในโปรแกรมอื่นได้ไหม",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ได้ บน Windows เปิด “กดค้างเพื่อพิมพ์ด้วยเสียง” ในแท็บ “สด” กด F9 ค้างไว้แล้วพูด ข้อความจะปรากฏที่เคอร์เซอร์โดยไม่ต้องใช้อินเทอร์เน็ต"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "แอปสามารถดาวน์โหลดและถอดเสียงวิดีโอออนไลน์ เช่น จาก YouTube ได้หรือไม่?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -338,7 +355,7 @@
       "name": "สิ่งนี้ต่างจากการเรียก Whisper API โดยตรงอย่างไร?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "โดยค่าเริ่มต้น โมเดลจะทำงานบนเครื่องของคุณผ่าน faster-whisper จึงไม่มีค่าใช้จ่าย API ต่อนาทีและไม่มีเสียงใดออกจากเครื่องของคุณ — เว้นแต่คุณจะเลือกใช้แบ็กเอนด์คลาวด์หนึ่งในสองตัวอย่างชัดแจ้ง"
+        "text": "โดยค่าเริ่มต้น โมเดลจะทำงานบนเครื่องของคุณผ่าน faster-whisper จึงไม่มีค่าใช้จ่าย API ต่อนาทีและไม่มีเสียงใดออกจากเครื่องของคุณ — เว้นแต่คุณจะเลือกใช้แบ็กเอนด์คลาวด์อย่างชัดแจ้ง"
       }
     },
     {
@@ -580,15 +597,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>ฟรีและโอเพนซอร์ส · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>ฟรีและโอเพนซอร์ส · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">ถอดเสียงด้วย Whisper</span></span> <span class="line"><span class="headline">ฟรีแบบออฟไลน์</span></span> <span class="line"><span class="headline grad-text">บนคอมพิวเตอร์ของคุณ</span></span>
         </h1>
         <p class="hero-lede">เปลี่ยนไฟล์เสียงและวิดีโอเป็นข้อความและคำบรรยาย SRT บน Windows, macOS หรือ Linux ถอดเสียงบนเครื่องได้โดยไม่ต้องมีบัญชีและไม่ต้องอัปโหลดเสียง</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>ดาวน์โหลดสำหรับ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">ดูตัวอย่างผลงาน</a> <a class="try-link" href="/th/try/">ลองใช้ในเบราว์เซอร์</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>ดาวน์โหลดสำหรับ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">ดูตัวอย่างผลงาน</a> <a class="try-link" href="/th/try/">ลองใช้ในเบราว์เซอร์</a>
         </div>
-        <p class="installer-note" data-installer-note>ตัวติดตั้ง <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · ดาวน์โหลดโมเดลถอดเสียงครั้งเดียวเมื่อเริ่มใช้</p>
+        <p class="installer-note" data-installer-note>ตัวติดตั้ง <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · ดาวน์โหลดโมเดลถอดเสียงครั้งเดียวเมื่อเริ่มใช้</p>
         <ul class="proof" aria-label="ภาพรวม">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>รุ่น Microsoft Store ผ่านการรับรองจาก Microsoft และมีฟีเจอร์น้อยกว่าแอปรุ่นเต็ม</span></li>
           <li>ดาวน์โหลด <strong data-auto="downloads">29,800+</strong> ครั้ง</li>
@@ -827,6 +844,7 @@
       <div><a class="history-target" id="new-title" href="/th/features/#new-title">ฟีเจอร์ทั้งหมด</a></div>
       <div><a class="history-target" id="previous-release-title" href="/th/features/#previous-release-title">ฟีเจอร์ทั้งหมด</a></div>
       <div><a class="history-target" id="release-history-title" href="/th/features/#release-history-title">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="v2-9" href="/th/features/#v2-9">ฟีเจอร์ทั้งหมด</a></div>
       <div><a class="history-target" id="v2-8" href="/th/features/#v2-8">ฟีเจอร์ทั้งหมด</a></div>
       <div><a class="history-target" id="v2-7" href="/th/features/#v2-7">ฟีเจอร์ทั้งหมด</a></div>
       <div><a class="history-target" id="v2-6" href="/th/features/#v2-6">ฟีเจอร์ทั้งหมด</a></div>
@@ -881,7 +899,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">ดาวน์โหลด <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">ดาวน์โหลด <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">แอปมาพร้อมทุกอย่างที่ต้องใช้ เมื่อเปิดใช้ครั้งแรกจะดาวน์โหลดเฉพาะโมเดลถอดเสียง</p>
       </header>
 
@@ -889,16 +907,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>แนะนำสำหรับคุณ</span></p>
           <h3>ตัวติดตั้ง <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">เพิ่มทางลัดในเมนูเริ่มและอัปเดตแอปในตำแหน่งเดิม ตัวติดตั้งนี้ไม่มีลายเซ็นดิจิทัล Windows SmartScreen จึงอาจแสดงคำเตือน หากต้องการดำเนินการต่อ ให้คลิก “ข้อมูลเพิ่มเติม” แล้วเลือก “เรียกใช้ต่อไป”</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>รับตัวติดตั้ง</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>รับตัวติดตั้ง</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows แบบพกพา</p>
           <h3>แบบพกพา <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">แตกไฟล์ ZIP แล้วเปิดใช้ได้เลย ไม่ต้องติดตั้งหรือใช้สิทธิ์ผู้ดูแลระบบ เปิดจากแฟลชไดรฟ์ USB ได้ รุ่นนี้ก็ไม่มีลายเซ็นดิจิทัลเช่นกัน</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">รับไฟล์ ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">รับไฟล์ ZIP</a>
         </article>
         <p class="usage-note">แอปรุ่นเต็มส่งสถิติการใช้งานตามค่าเริ่มต้น โดยไม่มีเสียงหรือข้อความถอดเสียงรวมอยู่ด้วย ปิดได้ที่ วิธีใช้ → สถิติการใช้งาน</p>
         <div class="store-edition">
@@ -915,18 +933,18 @@
           </div>
           <p>คำสั่งนี้จะดาวน์โหลดแอปจาก GitHub Releases คัดลอกไปยังโฟลเดอร์แอปพลิเคชัน แล้วเปิดแอป <a href="/install-mac.sh">ดูโค้ดสคริปต์</a> macOS รุ่นใหม่อาจแสดงคำเตือนเมื่อคุณวางคำสั่งในเทอร์มินัล</p>
           <h3>ดิสก์อิมเมจ <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">แอปนี้ยังไม่ผ่านการตรวจรับรองจาก Apple ดังนั้น macOS จะบล็อกการเปิดแอปครั้งแรกหลังติดตั้งจากดิสก์อิมเมจ</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">วิธีเปิดแอปบน Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; source <span class="dl-badge" data-rec-badge hidden>แนะนำสำหรับคุณ</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">สำหรับคอมพิวเตอร์ x86_64 ที่มี glibc 2.35 ขึ้นไป เช่น Ubuntu 22.04 ทำงานบน CPU คลิกขวาที่ไฟล์ เปิดคุณสมบัติ อนุญาตให้รันเป็นโปรแกรม แล้วเปิดไฟล์</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">คู่มือ Linux และสิ่งที่ทดสอบแล้ว</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">ดาวน์โหลด AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">ดาวน์โหลด AppImage</a>
           <h3>บิลด์จาก source</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -973,7 +991,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">ราคา, ลิขสิทธิ์</th><td>ฟรี, BSD-3-Clause</td><td>ฟรี, MIT</td><td>ฟรี, MIT</td><td>ฟรี, MIT</td></tr>
             <tr><th scope="row">ดาวน์โหลด</th><td>ตัวติดตั้ง Windows และ ZIP แบบพกพา, macOS (Apple silicon, Intel); Linux ใช้ AppImage หรือจาก source</td><td>Windows: ตัวติดตั้งและ ZIP · macOS · Linux</td><td>Windows: ตัวติดตั้ง · macOS · Linux</td><td>Windows: ตัวติดตั้ง · macOS · Linux</td></tr>
-            <tr><th scope="row">การเร่งความเร็วด้วย GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">การเร่งความเร็วด้วย GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">ป้ายผู้พูด</th><td>รองรับ</td><td>ขึ้นอยู่กับเอนจิน</td><td>รองรับ</td><td>รองรับ</td></tr>
             <tr><th scope="row">แหล่งข้อมูลจาก YouTube</th><td>ดาวน์โหลดและถอดเสียง</td><td>สตรีมจาก URL</td><td>ถอดเสียงจาก URL</td><td>ถอดเสียงจาก URL</td></tr>
             <tr><th scope="row">รูปแบบส่งออก</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1006,10 +1024,11 @@ python gui.py</code></pre>
         <details><summary>แอปสามารถสร้างไฟล์ถอดเสียงในรูปแบบใดบ้าง?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX และ PDF รวมถึง oTranscribe, ELAN, InqScribe และ Express Scribe</p></div></details>
         <details><summary>แอปสามารถระบุได้ว่าใครกำลังพูดอยู่หรือไม่?</summary><div class="faq-a"><p>ได้ เลือก “ระบุผู้พูด” เพื่อใส่ป้ายกำกับแยกผู้พูด (speaker diarization) นอกจากนี้ยังมีเวลาประทับระดับคำและเลือกตัดคลิปตามช่วงเวลาได้</p></div></details>
         <details><summary>แอปสามารถถอดเสียงจากไมโครโฟนหรือเสียงระบบแบบเรียลไทม์ได้หรือไม่?</summary><div class="faq-a"><p>ได้ จากแท็บ “สด” — ใช้ไมโครโฟน เสียงระบบ หรือทั้งสองอย่างพร้อมกันบน Windows โดยแอปจะถอดเสียงทันทีที่ได้ยิน</p></div></details>
+        <details><summary>ฉันพิมพ์ด้วยเสียงในโปรแกรมอื่นได้ไหม</summary><div class="faq-a"><p>ได้ บน Windows เปิด “กดค้างเพื่อพิมพ์ด้วยเสียง” ในแท็บ “สด” กด F9 ค้างไว้แล้วพูด ข้อความจะปรากฏที่เคอร์เซอร์โดยไม่ต้องใช้อินเทอร์เน็ต</p></div></details>
         <details><summary>แอปสามารถดาวน์โหลดและถอดเสียงวิดีโอออนไลน์ เช่น จาก YouTube ได้หรือไม่?</summary><div class="faq-a"><p>ได้ สำหรับทุกเว็บไซต์ที่ yt-dlp รองรับ พร้อมขั้นตอนถอดเสียงเมื่อดาวน์โหลดเสร็จเป็นตัวเลือก</p></div></details>
         <details><summary>แอปสามารถสรุปไฟล์ถอดเสียง ดึงรายการสิ่งที่ต้องทำ หรือตอบคำถามเกี่ยวกับไฟล์ถอดเสียงได้หรือไม่?</summary><div class="faq-a"><p>ได้ ผ่านแท็บ เครื่องมือ AI ในตัวดูไฟล์ถอดเสียง: สรุป, รายการสิ่งที่ต้องทำ, ถาม-ตอบ และการแปลทีละช่วงที่เขียนเป็น SRT สองภาษา เป็นตัวเลือกที่ปิดไว้เป็นค่าเริ่มต้น</p></div></details>
         <details><summary>แอปสามารถโคลนเสียงและให้พูดข้อความใหม่ได้หรือไม่?</summary><div class="faq-a"><p>ได้ ผ่านแท็บเสริม “เสียงพูด” โดยใช้ OmniVoice (Apache-2.0) บนเครื่องของคุณเท่านั้น แท็บนี้ปิดอยู่ตามค่าเริ่มต้น เลือกใช้ได้ตอนติดตั้ง และคุณต้องยืนยันว่าได้รับอนุญาตให้โคลนเสียงอ้างอิงนั้นแล้ว</p></div></details>
-        <details><summary>สิ่งนี้ต่างจากการเรียก Whisper API โดยตรงอย่างไร?</summary><div class="faq-a"><p>โดยค่าเริ่มต้น โมเดลจะทำงานบนเครื่องของคุณผ่าน faster-whisper จึงไม่มีค่าใช้จ่าย API ต่อนาทีและไม่มีเสียงใดออกจากเครื่องของคุณ — เว้นแต่คุณจะเลือกใช้แบ็กเอนด์คลาวด์หนึ่งในสองตัวอย่างชัดแจ้ง</p></div></details>
+        <details><summary>สิ่งนี้ต่างจากการเรียก Whisper API โดยตรงอย่างไร?</summary><div class="faq-a"><p>โดยค่าเริ่มต้น โมเดลจะทำงานบนเครื่องของคุณผ่าน faster-whisper จึงไม่มีค่าใช้จ่าย API ต่อนาทีและไม่มีเสียงใดออกจากเครื่องของคุณ — เว้นแต่คุณจะเลือกใช้แบ็กเอนด์คลาวด์อย่างชัดแจ้ง</p></div></details>
         <details><summary>หลายคนบนเครือข่ายเดียวกันสามารถใช้งานแอปได้โดยไม่ต้องติดตั้งบนทุกเครื่องหรือไม่?</summary><div class="faq-a"><p>ได้ — “ใช้งานผ่านโทรศัพท์” จะเปลี่ยนเครื่องนี้ให้กลายเป็นหน้าถอดเสียงที่อุปกรณ์อื่น ๆ บนเครือข่ายเข้ามาใช้งานได้</p></div></details>
         <details><summary>แอปสามารถเปลี่ยนลิงก์วิดีโอให้เป็นวิดีโอพร้อมคำบรรยายได้หรือไม่?</summary><div class="faq-a"><p>ได้ ในแท็บ “ดาวน์โหลด” ให้เปิด “<b>ตัวเลือกเพิ่มเติม</b>” แล้วติ๊ก “<b>สร้างวิดีโอพร้อมคำบรรยาย</b>” แอปจะดาวน์โหลดวิดีโอ ถอดเสียงด้วย Whisper และฝังคำบรรยายลงในภาพด้วย ffmpeg ได้เป็นไฟล์ที่ตั้งชื่อตามวิดีโอและลงท้ายด้วย <code>-subbed.mp4</code> ไฟล์ที่ดาวน์โหลดและข้อความถอดเสียงจะถูกเก็บไว้ และไฟล์ <code>-subbed.mp4</code> ที่มีอยู่แล้วจะไม่ถูกเขียนทับเด็ดขาด</p></div></details>
         <details><summary>“ทำงานออฟไลน์” ปิดกั้นอะไรบ้าง?</summary><div class="faq-a"><p><b>ไฟล์ → ทำงานออฟไลน์</b> จะปิดกั้นฟีเจอร์ออนไลน์และการตรวจสอบอัตโนมัติ เลือก <em>ตรวจสอบออฟไลน์ตอนนี้</em> เพื่อยืนยัน คุณยังเปิดการแชร์ผ่านเครือข่ายภายในไว้ได้ เมื่อออนไลน์ แอปฉบับเต็มจะตรวจสอบการตั้งค่าและการอัปเดต รวมทั้งส่งสถิติการใช้งานด้วยตามค่าเริ่มต้น (วิธีใช้ → สถิติการใช้งาน) ส่วนแอปรุ่น Microsoft Store จะไม่ตรวจสอบการตั้งค่าหรือการอัปเดตเอง จนถึงเวอร์ชัน 2.6.0 แอปจะส่งสถิติการใช้งานก็ต่อเมื่อคุณเปิดใช้งานเท่านั้น ตั้งแต่เวอร์ชัน 2.7.0 เป็นต้นไป สถิติการใช้งานจะเปิดอยู่ตั้งแต่แรก และหากคุณเคยปิดไว้แล้วก็จะยังคงปิดอยู่</p></div></details>

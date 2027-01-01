@@ -124,7 +124,7 @@
           "name": "Preciso de uma placa de vídeo NVIDIA para usar o Whisper no Windows?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Não. Todos os modelos locais do Whisper funcionam em uma CPU de 64 bits (o faster-whisper usa int8 por padrão). A aceleração via CUDA é opcional e exige uma GPU NVIDIA compatível. Com placas de vídeo AMD ou Intel, o app usa a CPU."
+            "text": "Não. Todos os modelos locais do Whisper funcionam em uma CPU de 64 bits (o faster-whisper usa int8 por padrão). A aceleração via CUDA é opcional e exige uma GPU NVIDIA compatível. Com placas de vídeo AMD ou Intel, o app usa a CPU, a menos que você ative a opção experimental de placa de vídeo do whisper.cpp."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Preciso de uma placa de vídeo NVIDIA para usar o Whisper no Windows?</h3>
-        <div class="faq-a"><p>Não. Todos os modelos locais do Whisper funcionam em uma CPU de 64 bits (o faster-whisper usa int8 por padrão). A aceleração via CUDA é opcional e exige uma GPU NVIDIA compatível. Com placas de vídeo AMD ou Intel, o app usa a CPU.</p></div>
+        <div class="faq-a"><p>Não. Todos os modelos locais do Whisper funcionam em uma CPU de 64 bits (o faster-whisper usa int8 por padrão). A aceleração via CUDA é opcional e exige uma GPU NVIDIA compatível. Com placas de vídeo AMD ou Intel, o app usa a CPU, a menos que você ative a opção experimental de placa de vídeo do whisper.cpp.</p></div>
       </article>
       <article class="qa">
         <h3>De quanto espaço em disco o app para Windows e os modelos precisam?</h3>

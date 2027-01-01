@@ -295,8 +295,8 @@
 
       <h2>Hyvä tietää</h2>
       <ul class="know">
-        <li><b>Yksi tunniste segmenttiä kohden.</b> Kukin litteroinnin segmentti saa sen puhujan, jonka tunnistettu puhe osuu siihen eniten päällekkäin. Jos kaksi ihmistä puhuu yhden segmentin aikana tai toistensa päälle, koko segmentti saa vain yhden tunnisteen. Segmentti, johon ei kohdistu tunnistettua puhetta, jää ilman tunnistetta.</li>
-        <li><b>Yksittäisen rivin korjaaminen.</b> Uudelleennimeäminen muuttaa kaikki kyseisellä tunnisteella varustetut rivit kerralla. Katseluohjelmassa ei voi muuttaa yksittäisen rivin puhujaa, joten korjaa yksittäiset rivit käsin viedyssä Word- tai tekstitiedostossa.</li>
+        <li><b>Yksi tunniste segmenttiä kohden.</b> Kukin litteroinnin segmentti saa sen puhujan, jonka tunnistettu puhe osuu siihen eniten päällekkäin. Jos sanojen ajat ovat tiedossa, pitkä segmentti jaetaan siitä, missä puhuja vaihtuu. Jos ihmiset puhuvat toistensa päälle, segmentti saa vain yhden tunnisteen. Segmentti, johon ei kohdistu tunnistettua puhetta, jää ilman tunnistetta.</li>
+        <li><b>Yksittäisen rivin korjaaminen.</b> Uudelleennimeäminen muuttaa kaikki kyseisellä tunnisteella varustetut rivit kerralla. Jos haluat muuttaa vain yhtä riviä, napsauta sitä hiiren oikealla painikkeella ja valitse <b>Vaihda tämän rivin puhuja…</b>.</li>
         <li><b>Yleiset nimet.</b> Tunnisteet on numeroitu, ja numerointi pysyy samana yhden tiedoston sisällä, mutta ei tiedostojen välillä.</li>
         <li><b>Jos määrä vaikuttaa väärältä,</b> aseta <b>Puhujat</b> todelliseen henkilömäärään sen sijaan, että jättäisit sen valintaan Auto.</li>
         <li><b>Offline-tilassa, ilman Hugging Face -tiliä.</b> Toiminto suoritetaan omalla tietokoneellasi, ja se vaatii lisäaikaa litteroinnin lisäksi.</li>
@@ -305,7 +305,7 @@
 
       <h2>Kysymykset</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Nimeääkö se puhujat puolestani?</h3><div class="faq-a"><p>Ei suoraan. Tunnisteet ovat muotoa Speaker 00, Speaker 01 ja niin edelleen. Käytä litteroinnin katseluohjelman uudelleennimeämistoimintoa muuttaaksesi ne nimiksi.</p></div></article>
+        <article class="qa"><h3>Nimeääkö se puhujat puolestani?</h3><div class="faq-a"><p>Ei ensimmäisessä tallenteessa. Tunnisteet ovat muotoa Speaker 00, Speaker 01 ja niin edelleen. Nimeä ne uudelleen litteroinnin katseluohjelmassa. Saman projektin myöhemmissä tallenteissa sovellus voi ehdottaa nimiä äänille, jotka annat sen muistaa. Sinä vahvistat ne.</p></div></article>
         <article class="qa"><h3>Kuinka monta puhujaa se pystyy erottamaan toisistaan?</h3><div class="faq-a"><p>Jätä <b>Puhujat</b> arvoon <b>Automaattinen</b>, niin sovellus päättää määrän, tai pakota luvuksi 2–10, kun tiedät sen.</p></div></article>
         <article class="qa"><h3>Pystyykö se erottamaan toisistaan ihmiset, jotka puhuvat samaan aikaan?</h3><div class="faq-a"><p>Ei. Päällekkäistä puhetta ei jaeta: segmentti saa yhden tunnisteen sen puhujan mukaan, joka puhuu suurimman osan siitä. Tarkista kyseiset kohdat kuuntelemalla.</p></div></article>
         <article class="qa"><h3>Mitkä vientimuodot näyttävät puhujatunnisteet?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON sekä jaettava verkkosivu.</p></div></article>

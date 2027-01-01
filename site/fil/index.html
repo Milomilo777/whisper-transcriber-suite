@@ -131,13 +131,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Desktop app na nagpapatakbo ng modelong Whisper ng OpenAI nang lokal sa pamamagitan ng faster-whisper, whisper.cpp o NVIDIA Parakeet. Ni-transcribe ang audio at video patungong SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX at PDF. Mananatili ang iyong audio sa iyong computer at walang account na kailangan.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Magdikta sa ibang program",
+        "Mas mabilis sa Apple chip",
+        "Magsalin ng subtitle nang offline",
+        "Kirinki para sa siyam na wika",
+        "Maghanap sa mga recording mo",
+        "Gamitin ang mas mabilis na computer sa bahay",
+        "Lagyan ng oras ang script",
+        "Gumawa ng rough cut",
+        "Kilalanin ang mga nagbabalik na speaker",
         "Sundan",
         "Iwasto sa pakikinig",
         "TinyASR para sa 63 wika",
@@ -178,7 +187,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -313,6 +322,14 @@
     },
     {
       "@type": "Question",
+      "name": "Puwede ba akong magdikta sa ibang program?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Oo, sa Windows. I-on ang Pindutin nang matagal para magdikta sa tab na Live, pindutin nang matagal ang F9 at magsalita. Lalabas ang text sa kinaroroonan ng cursor mo, nang offline."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Maaari ba itong mag-download at mag-transcribe ng mga online na video, hal. mula sa YouTube?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -340,7 +357,7 @@
       "name": "Paano ito nagkaiba sa direktang pagtawag sa Whisper API?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Tumatakbo ang modelo nang lokal sa pamamagitan ng faster-whisper bilang default, kaya walang per-minute na gastos sa API at walang audio na lumalabas sa iyong makina — maliban kung tahasan kang mag-opt in sa isa sa dalawang cloud backends."
+        "text": "Tumatakbo ang modelo nang lokal sa pamamagitan ng faster-whisper bilang default, kaya walang per-minute na gastos sa API at walang audio na lumalabas sa iyong makina — maliban kung tahasan kang mag-opt in sa isang cloud backend."
       }
     },
     {
@@ -582,15 +599,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Libre &amp; open source · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Libre &amp; open source · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Mag-transcribe sa computer mo</span></span> <span class="line"><span class="headline">gamit ang Whisper</span></span> <span class="line"><span class="headline grad-text">nang libre at offline</span></span>
         </h1>
         <p class="hero-lede">Gawing teksto at SRT subtitles ang audio at video sa Windows, macOS o Linux. Sa sarili mong computer ginagawa ang transcription, walang kailangang account at walang audio na ina-upload.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>I-download para sa Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Tingnan ang natapos na halimbawa</a> <a class="try-link" href="/fil/try/">Subukan sa browser mo</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>I-download para sa Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Tingnan ang natapos na halimbawa</a> <a class="try-link" href="/fil/try/">Subukan sa browser mo</a>
         </div>
-        <p class="installer-note" data-installer-note>Installer <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · isang beses lang magda-download ng speech model, sa unang paggamit</p>
+        <p class="installer-note" data-installer-note>Installer <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · isang beses lang magda-download ng speech model, sa unang paggamit</p>
         <ul class="proof" aria-label="Sa isang sulyap">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Sertipikado ng Microsoft ang edisyon sa Microsoft Store. Mas kaunti ang feature nito kaysa sa buong app.</span></li>
           <li><strong data-auto="downloads">29,800+</strong> download</li>
@@ -829,6 +846,7 @@
       <div><a class="history-target" id="new-title" href="/fil/features/#new-title">Lahat ng feature</a></div>
       <div><a class="history-target" id="previous-release-title" href="/fil/features/#previous-release-title">Lahat ng feature</a></div>
       <div><a class="history-target" id="release-history-title" href="/fil/features/#release-history-title">Lahat ng feature</a></div>
+      <div><a class="history-target" id="v2-9" href="/fil/features/#v2-9">Lahat ng feature</a></div>
       <div><a class="history-target" id="v2-8" href="/fil/features/#v2-8">Lahat ng feature</a></div>
       <div><a class="history-target" id="v2-7" href="/fil/features/#v2-7">Lahat ng feature</a></div>
       <div><a class="history-target" id="v2-6" href="/fil/features/#v2-6">Lahat ng feature</a></div>
@@ -883,7 +901,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">I-download ang <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">I-download ang <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Kasama na ang lahat ng kailangan ng app. Speech model lang ang ida-download sa unang paggamit.</p>
       </header>
 
@@ -891,16 +909,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Inirerekomenda para sa iyo</span></p>
           <h3>Installer <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Nagdaragdag ito ng shortcut sa Start menu at ina-update ang app sa kasalukuyang lokasyon nito. Walang digital na lagda ang installer na ito, kaya maaaring magbabala ang Windows SmartScreen. Para magpatuloy, i-click ang Higit pang impormasyon, saka ang Patakbuhin pa rin.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Kunin ang installer</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Kunin ang installer</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">I-unzip at patakbuhin. Hindi kailangan ng pag-install o pahintulot ng administrator at puwede itong patakbuhin mula sa USB stick. Wala rin itong digital na lagda.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Kunin ang ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Kunin ang ZIP</a>
         </article>
         <p class="usage-note">Bilang default, nagpapadala ang buong app ng mga istatistika ng paggamit. Walang kasamang audio o transcript ang mga ito. I-off ito sa Tulong → Usage statistics.</p>
         <div class="store-edition">
@@ -917,18 +935,18 @@
           </div>
           <p>Ida-download ng command ang app mula sa GitHub Releases, kokopyahin ito sa Applications at bubuksan ito. <a href="/install-mac.sh">Basahin ang code ng script</a>. Maaaring magpakita ng babala ang mga mas bagong bersyon ng macOS kapag nag-paste ka ng command sa Terminal.</p>
           <h3>Imahe ng disk <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Hindi pa nasuri at naaprubahan ng Apple ang app na ito, kaya haharangin ng macOS ang unang pagbukas nito kapag nag-install ka mula sa disk image.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Paano buksan ang app sa Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; source <span class="dl-badge" data-rec-badge hidden>Inirerekomenda para sa iyo</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">Para sa mga x86_64 na computer na may glibc 2.35 o mas bago, gaya ng Ubuntu 22.04. Tumatakbo ito sa CPU. I-right-click ang file, buksan ang Properties, payagang patakbuhin ito bilang program, saka ito buksan.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Gabay sa Linux at kung ano ang nasubukan</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Kunin ang AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Kunin ang AppImage</a>
           <h3>I-build mula sa source</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -975,7 +993,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Presyo, lisensya</th><td>Libre, BSD-3-Clause</td><td>Libre, MIT</td><td>Libre, MIT</td><td>Libre, MIT</td></tr>
             <tr><th scope="row">Mga download</th><td>Windows installer at portable ZIP, macOS (Apple silicon, Intel); Linux gamit ang AppImage o mula sa source</td><td>Windows: installer at ZIP · macOS · Linux</td><td>Windows: installer · macOS · Linux</td><td>Windows: installer · macOS · Linux</td></tr>
-            <tr><th scope="row">Pagpapabilis ng GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">Pagpapabilis ng GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Mga label ng speaker</th><td>Oo</td><td>Depende sa engine</td><td>Oo</td><td>Oo</td></tr>
             <tr><th scope="row">YouTube bilang source</th><td>I-download at i-transcribe</td><td>I-stream mula sa URL</td><td>I-transcribe mula sa URL</td><td>I-transcribe mula sa URL</td></tr>
             <tr><th scope="row">Mga format sa pag-export</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1008,10 +1026,11 @@ python gui.py</code></pre>
         <details><summary>Anong mga format ng transcript ang maaaring nito'y gawin?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX at PDF, kasama ang oTranscribe, ELAN, InqScribe at Express Scribe.</p></div></details>
         <details><summary>Maaari ba nitong i-label kung sino ang nagsasalita?</summary><div class="faq-a"><p>Oo. Lagyan ng tsek ang “Tukuyin ang mga speaker” para lagyan ng label ang mga nagsasalita (speaker diarization). Puwede ka ring gumamit ng timestamp kada salita at mag-cut ayon sa saklaw ng oras.</p></div></details>
         <details><summary>Maaari ba itong mag-transcribe ng live na mikropono o system audio?</summary><div class="faq-a"><p>Oo, mula sa tab na “Live” — mikropono, system audio, o pareho nang sabay sa Windows, na tina-transcribe habang nangyayari.</p></div></details>
+        <details><summary>Puwede ba akong magdikta sa ibang program?</summary><div class="faq-a"><p>Oo, sa Windows. I-on ang Pindutin nang matagal para magdikta sa tab na Live, pindutin nang matagal ang F9 at magsalita. Lalabas ang text sa kinaroroonan ng cursor mo, nang offline.</p></div></details>
         <details><summary>Maaari ba itong mag-download at mag-transcribe ng mga online na video, hal. mula sa YouTube?</summary><div class="faq-a"><p>Oo, anumang site na sinusuportahan ng yt-dlp, na may opsyonal na hakbang na transcribe-on-finish.</p></div></details>
         <details><summary>Maaari ba itong magbuod ng isang transcript, kunin ang mga action item, o sumagot ng mga tanong tungkol dito?</summary><div class="faq-a"><p>Oo, sa pamamagitan ng opsyonal na tab ng Mga AI Tool sa viewer ng transcript: magbuod, mga action item, magtanong, at isang per-segment na translate pass na sumusulat ng bilingual na SRT. Ito ay naka-off bilang default.</p></div></details>
         <details><summary>Maaari ba itong mag-clone ng boses at paghimulin itong magsabi ng bagong text?</summary><div class="faq-a"><p>Oo, sa pamamagitan ng opsyonal na tab na “Boses”, gamit ang OmniVoice (Apache-2.0) na ganap na tumatakbo sa iyong makina. Naka-off ito bilang default; piliin ito sa pag-install, at kailangan mong kumpirmahin na may pahintulot kang i-clone ang reference na boses.</p></div></details>
-        <details><summary>Paano ito nagkaiba sa direktang pagtawag sa Whisper API?</summary><div class="faq-a"><p>Tumatakbo ang modelo nang lokal sa pamamagitan ng faster-whisper bilang default, kaya walang per-minute na gastos sa API at walang audio na lumalabas sa iyong makina — maliban kung tahasan kang mag-opt in sa isa sa dalawang cloud backends.</p></div></details>
+        <details><summary>Paano ito nagkaiba sa direktang pagtawag sa Whisper API?</summary><div class="faq-a"><p>Tumatakbo ang modelo nang lokal sa pamamagitan ng faster-whisper bilang default, kaya walang per-minute na gastos sa API at walang audio na lumalabas sa iyong makina — maliban kung tahasan kang mag-opt in sa isang cloud backend.</p></div></details>
         <details><summary>Maaari bang gamitin ng ilang tao sa parehong network ito nang walang pag-install nito sa bawat makina?</summary><div class="faq-a"><p>Oo — ginagawa ng “Access mula sa telepono” ang makinang ito na isang pahina ng transcription na magagamit ng iba pang device sa network.</p></div></details>
         <details><summary>Maaari ba nitong gawing video na may subtitle ang isang link ng video?</summary><div class="faq-a"><p>Oo. Sa tab na “I-download”, buksan ang “<b>Higit pang mga opsyon</b>” at lagyan ng tsek ang “<b>Gumawa ng video na may subtitle</b>”: ida-download ng app ang video, ita-transcribe ito gamit ang Whisper at permanenteng ilalagay ang mga subtitle sa video gamit ang ffmpeg. Ang resulta ay isang file na ipinangalan sa video at may <code>-subbed.mp4</code> sa dulo. Pinapanatili ang download at ang transcript, at hindi kailanman pinapalitan ang umiiral na <code>-subbed.mp4</code>.</p></div></details>
         <details><summary>Ano ang hinaharangan ng Gumana nang offline?</summary><div class="faq-a"><p>Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network. Kapag online, bilang default ay sinusuri rin ng kumpletong app ang mga setting at update at nagpapadala ito ng mga istatistika ng paggamit (Tulong → Usage statistics). Ang edisyon sa Microsoft Store ay hindi nagsasagawa ng sarili nitong pagsusuri ng mga setting o update. Hanggang sa bersyon 2.6.0, nagpapadala lang ito ng mga istatistika ng paggamit kung io-on mo ang mga ito. Mula sa bersyon 2.7.0, naka-on na ang mga ito sa simula pa lang, at kung in-off mo na ang mga ito dati, mananatiling naka-off ang mga ito.</p></div></details>

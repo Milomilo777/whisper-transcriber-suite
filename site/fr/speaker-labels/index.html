@@ -295,8 +295,8 @@
 
       <h2>Bon à savoir</h2>
       <ul class="know">
-        <li><b>Une étiquette par segment.</b> Chaque segment de transcription reçoit le locuteur dont les paroles détectées le chevauchent le plus. Si deux personnes parlent au sein d'un même segment ou se coupent la parole, l'ensemble du segment ne porte qu'une seule étiquette. Un segment sans aucune parole détectée ne reçoit aucune étiquette.</li>
-        <li><b>Corriger une seule ligne.</b> Renommer un locuteur modifie toutes les lignes portant cette étiquette d'un coup. Le visualiseur ne permettant pas de changer le locuteur d'une seule ligne, corrigez les lignes individuelles manuellement dans le fichier Word ou texte exporté.</li>
+        <li><b>Une étiquette par segment.</b> Chaque segment de transcription reçoit le locuteur dont les paroles détectées le chevauchent le plus. Avec l'horodatage des mots, un long segment est divisé à l'endroit où le locuteur change. Si des personnes se coupent la parole, le segment ne porte qu'une seule étiquette. Un segment sans aucune parole détectée ne reçoit aucune étiquette.</li>
+        <li><b>Corriger une seule ligne.</b> Renommer un locuteur modifie toutes les lignes portant cette étiquette d'un coup. Pour changer une seule ligne, faites un clic droit dessus et choisissez <b>Changer le locuteur de la ligne…</b>.</li>
         <li><b>Noms génériques.</b> Les étiquettes sont numérotées, et cette numérotation est cohérente au sein d'un même fichier, mais pas d'un fichier à l'autre.</li>
         <li><b>Si le décompte semble incorrect,</b> réglez <b>Locuteurs</b> sur le nombre réel d'intervenants au lieu de le laisser sur Auto.</li>
         <li><b>Hors ligne, sans compte Hugging Face.</b> Le traitement s'exécute sur votre propre ordinateur et s'ajoute au temps de transcription.</li>
@@ -305,7 +305,7 @@
 
       <h2>Questions</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Nomme-t-elle les intervenants à ma place ?</h3><div class="faq-a"><p>Pas par défaut. Les étiquettes indiquent Speaker 00, Speaker 01, etc. Utilisez l'option de renommage dans le lecteur de transcription pour leur attribuer un nom.</p></div></article>
+        <article class="qa"><h3>Nomme-t-elle les intervenants à ma place ?</h3><div class="faq-a"><p>Pas dans le premier enregistrement. Les étiquettes indiquent Speaker 00, Speaker 01, etc. Renommez-les dans le lecteur de transcription. Pour les enregistrements suivants du même projet, l'application peut suggérer le nom des voix que vous lui avez permis de mémoriser. C'est vous qui confirmez.</p></div></article>
         <article class="qa"><h3>Combien d'intervenants peut-elle distinguer ?</h3><div class="faq-a"><p>Laissez <b>Locuteurs</b> sur <b>Auto</b> et l'application décide d'elle-même, ou forcez un nombre de 2 à 10 si vous le connaissez.</p></div></article>
         <article class="qa"><h3>Peut-elle séparer les personnes qui parlent en même temps ?</h3><div class="faq-a"><p>Non. Les paroles simultanées ne sont pas séparées : chaque segment reçoit une seule étiquette, celle de l'intervenant qui en couvre la plus grande partie. Vérifiez ces passages à l'écoute.</p></div></article>
         <article class="qa"><h3>Quels exports affichent les étiquettes des intervenants ?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON et la page web partageable.</p></div></article>

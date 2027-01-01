@@ -270,7 +270,7 @@
         <div><a href="#voice">เครื่องมือสร้างเสียงพูดเสริม</a></div>
         <div><a href="#comfort">เครื่องมือทั่วไป</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">การพัฒนาแต่ละรุ่น</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">การพัฒนาแต่ละรุ่น</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“เฉพาะแอปรุ่นเต็ม” หมายถึงไม่มีใน<a href="/store/#editions">รุ่น Microsoft Store</a></p>
     <p class="film-note">วิดีโอภาษาอังกฤษพร้อมคำบรรยาย YouTube จะโหลดเมื่อคุณกดเล่น</p>
@@ -295,7 +295,9 @@
     <li><a href="#review-subtitle-quality">ตรวจสอบคุณภาพคำบรรยาย</a></li>
     <li><a href="#adjust-subtitle-line-breaks">ปรับการแบ่งบรรทัดของคำบรรยาย</a></li>
     <li><a href="#translate-subtitles">แปลคำบรรยาย</a></li>
+    <li><a href="#translate-subtitles-offline">แปลคำบรรยายแบบออฟไลน์</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
     <li><a href="#fix-the-timing">แก้เวลาแสดงคำบรรยาย</a></li>
+    <li><a href="#time-a-script">กำหนดเวลาให้สคริปต์</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
     <li>ฝังคำบรรยายลงในภาพของวิดีโอฉบับสำเนา</li>
     <li>ส่งออกเป็น SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX หรือ PDF</li>
     <li>ส่งออกไฟล์สำหรับ oTranscribe, ELAN, InqScribe หรือ Express Scribe</li>
@@ -327,8 +329,10 @@
     <li><a href="#see-why-a-line-is-flagged">ดูเหตุผลที่บรรทัดนั้นถูกทำเครื่องหมาย</a></li>
     <li>ดูจากสีว่าโมเดลมั่นใจแค่ไหนในแต่ละคำ</li>
     <li><a href="#correct-by-ear">ฟังแล้วแก้ไข</a></li>
+    <li><a href="#check-for-missing-words">ตรวจหาคำที่ขาดหาย</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
     <li>ค้นหาและแทนที่ข้อความ</li>
     <li>ลบคำฟุ่มเฟือย</li>
+    <li><a href="#make-a-rough-cut">ตัดต่อแบบคร่าว ๆ</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
     <li>แก้ไขเวลาประทับ</li>
     <li>แยกหรือรวมช่วงคำบรรยาย</li>
     <li>เปิดคำบรรยายใน Subtitle Edit (เลือกใช้ได้บน Windows) <small>เฉพาะแอปรุ่นเต็ม</small></li>
@@ -342,6 +346,7 @@
   <ul>
     <li>แยกผู้พูดในไฟล์บันทึกแบบออฟไลน์</li>
     <li>ตรวจหาจำนวนผู้พูดหรือกำหนดเอง 2 ถึง 10 คน</li>
+    <li><a href="#recognize-returning-speakers">จดจำผู้พูดที่กลับมาอีกครั้ง</a></li>
     <li>เปลี่ยนชื่อผู้พูดทั่วทั้งข้อความถอดเสียง</li>
   </ul>
 </section>
@@ -351,6 +356,7 @@
     <li>ทำคำบรรยายสดจากไมโครโฟน</li>
     <li>ทำคำบรรยายสดจากเสียงที่เล่นบน Windows</li>
     <li><a href="#show-on-phones">แสดงบนโทรศัพท์</a></li>
+    <li><a href="#dictate-into-other-programs">พิมพ์ด้วยเสียงในโปรแกรมอื่น</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
     <li>เลือกโมเดลแยกสำหรับถอดเสียงสด</li>
     <li>บันทึกข้อความหรือเก็บเสียงเป็น WAV</li>
     <li><a href="#interrupted-recordings">กู้ไฟล์บันทึกที่อัดค้าง</a></li>
@@ -360,6 +366,7 @@
   <h2>ค้นหาและแชร์</h2>
   <ul>
     <li>ค้นหาข้อความจากไฟล์ถอดเสียงที่บันทึกไว้</li>
+    <li><a href="#search-your-recordings">ค้นหาในไฟล์บันทึกของคุณ</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
     <li>ข้ามไปยังบทที่สร้างอัตโนมัติ</li>
     <li><a href="#read-and-export-paragraphs">อ่านและส่งออกย่อหน้า</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">แชร์ข้อความถอดเสียงเป็นหน้าเว็บเพจเดียว</a></li>
@@ -399,6 +406,7 @@
     <li>ใช้ faster-whisper บน CPU</li>
     <li>ใช้ CUDA บน GPU ของ NVIDIA หรือใช้ MLX บน Apple silicon <small>เฉพาะแอปรุ่นเต็ม</small></li>
     <li>เลือกลองใช้ whisper.cpp หรือ Parakeet ได้ ยกเว้นในแอป Mac แบบแพ็กเกจ <small>เฉพาะแอปรุ่นเต็ม</small></li>
+    <li><a href="#kirinki">Kirinki สำหรับเก้าภาษา</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
     <li><a href="#tinyasr">TinyASR รองรับ 63 ภาษา</a></li>
     <li><a href="/th/try/">ลองใช้ TinyASR ในเบราว์เซอร์</a>: แปลงเสียงพูดเป็นข้อความได้ 63 ภาษา ดาวน์โหลด 33 ถึง 42 MB ไม่ต้องติดตั้ง</li>
     <li>ปรับเวลาประทับระดับคำให้แม่นขึ้น (เลือกใช้ได้บน Windows หรือเมื่อรันจากซอร์สโค้ด) <small>เฉพาะแอปรุ่นเต็ม</small></li>
@@ -410,7 +418,7 @@
     <li>ทำงานออฟไลน์ได้หลังตั้งค่าโมเดล</li>
     <li>ตรวจสอบการใช้งานเครือข่าย</li>
     <li>ปิดสถิติการใช้งานได้ (รุ่น Microsoft Store จนถึงเวอร์ชัน 2.6 ปิดไว้อยู่แล้ว)</li>
-    <li>หากเลือกถอดเสียงด้วย Gemini หรือ Google Cloud แอปจะอัปโหลดเสียง <small>เฉพาะแอปรุ่นเต็ม</small></li>
+    <li>หากเลือกถอดเสียงด้วย Gemini, Google Cloud หรือ ElevenLabs แอปจะอัปโหลดเสียง <small>เฉพาะแอปรุ่นเต็ม</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -433,6 +441,7 @@
   <small>เฉพาะแอปรุ่นเต็ม</small>
   <ul>
     <li>ส่งไฟล์ผ่านลิงก์ QR บน Wi-Fi ที่เชื่อถือได้</li>
+    <li><a href="#use-a-faster-computer-at-home">ใช้คอมพิวเตอร์ที่เร็วกว่าในบ้าน</a></li>
     <li>เปิดใช้รหัสผ่านหรือ HTTPS</li>
     <li>ใช้ API จัดการงานหรือระบบถอดเสียงที่เข้ากันได้กับ OpenAI</li>
     <li><a href="#transcribe-with-an-ai-assistant">ถอดเสียงด้วยผู้ช่วย AI</a></li>
@@ -474,22 +483,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">การพัฒนาแต่ละรุ่น</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">มีอะไรใหม่ใน 2.9 <span class="h2-soft">พูด ค้นหา และแปลได้แบบออฟไลน์</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">แก้ข้อผิดพลาด 13 จุดแล้ว</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>พิมพ์ด้วยเสียงในโปรแกรมอื่น</h3>
+            <p>บน Windows กด F9 ค้างไว้แล้วพูด ข้อความจะปรากฏที่เคอร์เซอร์ ใช้งานแบบออฟไลน์ได้</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>เร็วขึ้นบนชิป Apple</h3>
+            <p>ตอนนี้แอปใช้ GPU ของ Mac แล้ว บน M2 Pro โมเดล Turbo ใช้เวลาประมาณ 15 วินาทีกับเสียงพูด 4 นาที ส่วนโปรเซสเซอร์หลักใช้เวลาประมาณ 2 นาที</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>แปลคำบรรยายแบบออฟไลน์</h3>
+            <p>TinyTranslate โมเดลขนาดเล็กจาก Telegram ช่วยร่างคำแปลให้บรรทัดที่ยังว่าง แล้วคุณตรวจและแก้ไข</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki สำหรับเก้าภาษา</h3>
+            <p>โมเดลออฟไลน์ขนาดเล็กจาก Feanor Labs สำหรับภาษาอังกฤษ สเปน ฝรั่งเศส เยอรมัน อิตาลี โปรตุเกส โปแลนด์ ญี่ปุ่น และเกาหลี ดาวน์โหลด 133 MB ครั้งเดียวใช้ได้ครบทุกภาษานี้</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>ค้นหาในไฟล์บันทึกของคุณ</h3>
+            <p>ค้นหาคำที่พูดในทั้งโฟลเดอร์ แล้วเปิดไฟล์บันทึกที่บรรทัดนั้น</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>ใช้คอมพิวเตอร์ที่เร็วกว่าในบ้าน</h3>
+            <p>จับคู่คอมพิวเตอร์สองเครื่องเพียงครั้งเดียว แล้วให้เครื่องที่เร็วกว่าทำงานในเครือข่ายที่บ้านของคุณ</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>กำหนดเวลาให้สคริปต์</h3>
+            <p>เปลี่ยนข้อความที่คุณมีอยู่แล้วให้เป็นคำบรรยายที่ตรงกับไฟล์บันทึก</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>ตัดต่อแบบคร่าว ๆ</h3>
+            <p>ตัดคำ คำเติมอย่าง “เอ่อ” หรือช่วงเงียบยาวๆ ออก แล้วบันทึกเป็นไฟล์ใหม่ ไฟล์ต้นฉบับยังคงเหมือนเดิม</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>จดจำผู้พูดที่กลับมาอีกครั้ง</h3>
+            <p>แอปแนะนำชื่อที่รู้จักจากโปรเจกต์ของคุณ โดยคุณเป็นผู้ยืนยันชื่อ</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>ตรวจหาคำที่ขาดหาย</h3>
+            <p>แอปฟังเสียงพูดที่ยังไม่มีข้อความอีกครั้ง เปิดฟังคำแนะนำแต่ละรายการก่อนนำไปใช้</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">มีอะไรใหม่ใน 2.8 <span class="h2-soft">อ่าน แก้ไข และแชร์ได้ระหว่างที่แอปกำลังถอดเสียง</span></h2>
+          <h2 id="previous-release-title">มีอะไรใหม่ใน 2.8 <span class="h2-soft">อ่าน แก้ไข และแชร์ได้ระหว่างที่แอปกำลังถอดเสียง</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">แก้ข้อผิดพลาดกว่า 300 จุดแล้ว</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>อ่านตาม</h3>
             <p>คัดลอกบรรทัดแรก ๆ ได้ขณะที่แอปยังถอดเสียงส่วนที่เหลือ คลิก <b>อ่านตาม</b> ระหว่างถอดเสียง</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>ฟังแล้วแก้ไข</h3>
             <p>ฟังเสียงของบรรทัดนั้นอีกครั้ง แก้คำ แล้วใช้แป้นพิมพ์ไปบรรทัดถัดไป หากแอปปิดกะทันหัน คุณกู้การแก้ไขที่บันทึกไว้ได้</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>แสดงบนโทรศัพท์</h3>
             <p>ใน <b>สด</b> ให้คนอื่นสแกนรหัส QR เพื่ออ่านคำบรรยายตามไปด้วย ใครที่มีลิงก์ก็อ่านได้ จึงควรใช้ Wi-Fi ที่คุณไว้ใจ</p>
           </article>
@@ -525,7 +583,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">มีอะไรใหม่ใน 2.7 <span class="h2-soft">แท็บที่ใช้ง่ายขึ้นและตัวช่วยสำหรับภาษาของคุณที่มากขึ้น</span></h2>
+          <h2>มีอะไรใหม่ใน 2.7 <span class="h2-soft">แท็บที่ใช้ง่ายขึ้นและตัวช่วยสำหรับภาษาของคุณที่มากขึ้น</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

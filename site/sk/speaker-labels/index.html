@@ -295,8 +295,8 @@
 
       <h2>Dobré vedieť</h2>
       <ul class="know">
-        <li><b>Jedno označenie na segment.</b> Každý segment prepisu získa hovoriaceho, ktorého zistená reč sa s ním najviac prekrýva. Ak v jednom segmente hovoria dvaja ľudia alebo rozprávajú cez seba, celý segment nesie jediné označenie. Segment, s ktorým sa neprekrýva žiadna zistená reč, nezíska žiadne označenie.</li>
-        <li><b>Oprava jedného riadku.</b> Premenovanie zmení naraz každý riadok s daným označením. Prehliadač neumožňuje zmeniť hovoriaceho pre jeden konkrétny riadok, preto jednotlivé riadky upravte ručne v exportovanom súbore Word alebo v textovom súbore.</li>
+        <li><b>Jedno označenie na segment.</b> Každý segment prepisu získa hovoriaceho, ktorého zistená reč sa s ním najviac prekrýva. Ak sú známe časy slov, dlhý segment sa rozdelí tam, kde sa hovoriaci mení. Ak ľudia rozprávajú cez seba, segment nesie jediné označenie. Segment, s ktorým sa neprekrýva žiadna zistená reč, nezíska žiadne označenie.</li>
+        <li><b>Oprava jedného riadku.</b> Premenovanie zmení naraz každý riadok s daným označením. Ak chcete zmeniť jeden riadok, kliknite naň pravým tlačidlom a vyberte <b>Zmeniť hovoriaceho v riadku…</b>.</li>
         <li><b>Všeobecné názvy.</b> Označenia sú číslované a tieto čísla sú stabilné v rámci jedného súboru, no nie naprieč rôznymi súbormi.</li>
         <li><b>Ak počet nesedí,</b> nastavte pole <b>Hovoriaci</b> na skutočný počet osôb namiesto možnosti Auto.</li>
         <li><b>Offline, bez účtu na Hugging Face.</b> Beží priamo na vašom počítači a vyžaduje dodatočný čas navyše k samotnému prepisu.</li>
@@ -305,7 +305,7 @@
 
       <h2>Otázky</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Pomenuje hovoriacich za mňa?</h3><div class="faq-a"><p>Nie automaticky. Označenia majú podobu Speaker 00, Speaker 01 a tak ďalej. V prehliadači prepisu použite možnosť premenovania a zmeňte ich na mená.</p></div></article>
+        <article class="qa"><h3>Pomenuje hovoriacich za mňa?</h3><div class="faq-a"><p>V prvej nahrávke nie. Označenia majú podobu Speaker 00, Speaker 01 a tak ďalej. Premenujte ich v prehliadači prepisu. Pri neskorších nahrávkach v tom istom projekte môže aplikácia navrhnúť mená k hlasom, ktoré jej dovolíte zapamätať si. Vy ich potvrdíte.</p></div></article>
         <article class="qa"><h3>Koľko hovoriacich dokáže rozlíšiť?</h3><div class="faq-a"><p>Ponechajte nastavenie <b>Hovoriaci</b> na hodnote <b>Auto</b> a aplikácia rozhodne sama, alebo zadajte číslo od 2 do 10, ak ho poznáte.</p></div></article>
         <article class="qa"><h3>Dokáže oddeliť ľudí, ktorí hovoria súčasne?</h3><div class="faq-a"><p>Nie. Prekrývajúca sa reč sa nerozdeľuje: segment dostane jedno označenie – hovoriaceho, ktorý pokrýva jeho väčšinu. Tieto pasáže si skontrolujte počúvaním.</p></div></article>
         <article class="qa"><h3>Ktoré exporty zobrazujú označenia hovoriacich?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON a zdieľateľná webová stránka.</p></div></article>

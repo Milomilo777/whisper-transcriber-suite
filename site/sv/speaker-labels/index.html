@@ -295,8 +295,8 @@
 
       <h2>Bra att veta</h2>
       <ul class="know">
-        <li><b>En etikett per segment.</b> Varje transkriberingssegment tilldelas talaren vars detekterade tal överlappar det mest. Om två personer talar inom samma segment, eller i munnen på varandra, får hela segmentet en enda etikett. Ett segment där inget detekterat tal överlappar får ingen.</li>
-        <li><b>Korrigera en enskild rad.</b> Namnbytet ändrar alla rader med den etiketten samtidigt. I visaren går det inte att ändra talare för en enstaka rad, så korrigera enstaka rader manuellt i den exporterade Word- eller textfilen.</li>
+        <li><b>En etikett per segment.</b> Varje transkriberingssegment tilldelas talaren vars detekterade tal överlappar det mest. När det finns tider för varje ord delas ett långt segment där talaren byts. Om flera talar i munnen på varandra får segmentet en enda etikett. Ett segment där inget detekterat tal överlappar får ingen.</li>
+        <li><b>Korrigera en enskild rad.</b> Namnbytet ändrar alla rader med den etiketten samtidigt. Om du bara vill ändra en rad högerklickar du på den och väljer <b>Byt talare på raden…</b>.</li>
         <li><b>Generiska namn.</b> Etiketterna är numrerade och numren är stabila inom en fil, men inte mellan olika filer.</li>
         <li><b>Om antalet verkar felaktigt,</b> ställ in <b>Talare</b> på det faktiska antalet personer istället för att lämna det på Auto.</li>
         <li><b>Offline, inget Hugging Face-konto.</b> Funktionen körs på din egen dator och tar extra tid utöver själva transkriberingen.</li>
@@ -305,7 +305,7 @@
 
       <h2>Frågor</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Namnger den talarna åt mig?</h3><div class="faq-a"><p>Inte direkt från start. Etiketterna visar Speaker 00, Speaker 01 och så vidare. Använd alternativet för att byta namn i transkriptionsvisaren för att göra om dem till namn.</p></div></article>
+        <article class="qa"><h3>Namnger den talarna åt mig?</h3><div class="faq-a"><p>Inte i den första inspelningen. Etiketterna visar Speaker 00, Speaker 01 och så vidare. Byt namn på dem i transkriptionsvisaren. För senare inspelningar i samma projekt kan appen föreslå namn på röster som du låter den komma ihåg. Du bekräftar dem.</p></div></article>
         <article class="qa"><h3>Hur många talare kan den skilja på?</h3><div class="faq-a"><p>Lämna <b>Talare</b> på <b>Auto</b> så avgör appen, eller tvinga ett antal från 2 till 10 när du vet det.</p></div></article>
         <article class="qa"><h3>Kan den separera personer som pratar samtidigt?</h3><div class="faq-a"><p>Nej. Samtidigt tal delas inte upp: ett segment får en etikett med den talare som täcker det mesta av det. Kontrollera de partierna genom att lyssna.</p></div></article>
         <article class="qa"><h3>Vilka exporter visar talaretiketterna?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON och den delbara webbsidan.</p></div></article>

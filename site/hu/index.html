@@ -131,13 +131,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Asztali alkalmazás, amely az OpenAI Whisper-modelljét helyileg futtatja a faster-whisper, whisper.cpp vagy NVIDIA Parakeet segítségével. Hangot és videót ír át SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX és PDF formátumba. A hang a számítógépeden marad, és fiók sem szükséges.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Diktálás más programokba",
+        "Gyorsabb az Apple chipjein",
+        "Feliratok fordítása offline",
+        "Kirinki kilenc nyelvhez",
+        "Keresés a felvételeidben",
+        "Gyorsabb otthoni gép használata",
+        "Szövegkönyv időzítése",
+        "Nyersvágás készítése",
+        "Visszatérő beszélők felismerése",
         "Szövegkövetés",
         "Javítás hallásra",
         "TinyASR 63 nyelvhez",
@@ -178,7 +187,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -313,6 +322,14 @@
     },
     {
       "@type": "Question",
+      "name": "Diktálhatok más programokba?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Igen, Windows rendszeren. Kapcsold be a „Diktálás lenyomva tartással” lehetőséget az „Élő” lapon, tartsd lenyomva az F9 billentyűt, és beszélj. A szöveg a kurzornál jelenik meg, offline."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Képes letölteni és átírni online videókat, például a YouTube-ról?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -340,7 +357,7 @@
       "name": "Miben különbözik ez a Whisper API közvetlen meghívásától?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Alapértelmezés szerint a modellt helyben futtatja a faster-whisper segítségével, így nincs percalapú API-költség, és semmilyen hanganyag nem hagyja el a gépedet — hacsak kifejezetten be nem kapcsolod a két felhőalapú backend egyikét."
+        "text": "Alapértelmezés szerint a modellt helyben futtatja a faster-whisper segítségével, így nincs percalapú API-költség, és semmilyen hanganyag nem hagyja el a gépedet — hacsak kifejezetten be nem kapcsolsz egy felhőalapú backendet."
       }
     },
     {
@@ -582,15 +599,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ingyenes &amp; nyílt forráskódú · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ingyenes &amp; nyílt forráskódú · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Ingyenes offline átírás</span></span> <span class="line"><span class="headline">Whisperrel</span></span> <span class="line"><span class="headline grad-text">a saját gépeden</span></span>
         </h1>
         <p class="hero-lede">Alakíts hangot és videót szöveggé és SRT-felirattá Windows, macOS vagy Linux rendszeren. A helyi átíráshoz nem kell fiók, és a hangot sem kell feltölteni.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Letöltés Windowsra</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Nézz meg egy kész példát</a> <a class="try-link" href="/hu/try/">Próbáld ki a böngészőben</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Letöltés Windowsra</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Nézz meg egy kész példát</a> <a class="try-link" href="/hu/try/">Próbáld ki a böngészőben</a>
         </div>
-        <p class="installer-note" data-installer-note>Telepítő <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · a beszédmodell egyszer, az első használatkor töltődik le</p>
+        <p class="installer-note" data-installer-note>Telepítő <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · a beszédmodell egyszer, az első használatkor töltődik le</p>
         <ul class="proof" aria-label="Áttekintés">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>A Microsoft Store kiadást a Microsoft tanúsítja. Kevesebb funkciót kínál, mint a teljes alkalmazás.</span></li>
           <li><strong data-auto="downloads">29,800+</strong> letöltés</li>
@@ -829,6 +846,7 @@
       <div><a class="history-target" id="new-title" href="/hu/features/#new-title">Összes funkció</a></div>
       <div><a class="history-target" id="previous-release-title" href="/hu/features/#previous-release-title">Összes funkció</a></div>
       <div><a class="history-target" id="release-history-title" href="/hu/features/#release-history-title">Összes funkció</a></div>
+      <div><a class="history-target" id="v2-9" href="/hu/features/#v2-9">Összes funkció</a></div>
       <div><a class="history-target" id="v2-8" href="/hu/features/#v2-8">Összes funkció</a></div>
       <div><a class="history-target" id="v2-7" href="/hu/features/#v2-7">Összes funkció</a></div>
       <div><a class="history-target" id="v2-6" href="/hu/features/#v2-6">Összes funkció</a></div>
@@ -883,7 +901,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">A <span data-auto="version">v2.8.0</span> letöltése</h2>
+        <h2 id="download-title">A <span data-auto="version">v2.9.0</span> letöltése</h2>
         <p class="section-lede">A csomagban minden benne van, ami az alkalmazáshoz kell. Az első használatkor csak a beszédmodell töltődik le.</p>
       </header>
 
@@ -891,16 +909,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Neked ajánlott</span></p>
           <h3>Telepítő <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Parancsikont ad a Start menühöz, és a meglévő telepítést a helyén frissíti. A telepítő nincs digitálisan aláírva, ezért a Windows SmartScreen figyelmeztethet. A folytatáshoz kattints a „További információ”, majd a „Futtatás mindenképpen” gombra.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>A telepítő letöltése</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>A telepítő letöltése</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Hordozható Windows</p>
           <h3>Hordozható <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Csomagold ki és futtasd. Nem kell telepíteni, rendszergazdai jog sem kell, és USB-meghajtóról is működik. Ez a változat sincs digitálisan aláírva.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">A ZIP letöltése</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">A ZIP letöltése</a>
         </article>
         <p class="usage-note">A teljes alkalmazás alapértelmezés szerint használati statisztikát küld. Ebben soha nincs hanganyag vagy átirat. A küldést a Súgó → Használati statisztika menüpontban kapcsolhatod ki.</p>
         <div class="store-edition">
@@ -917,18 +935,18 @@
           </div>
           <p>A parancs letölti az alkalmazást a GitHub Releases oldalról, az Alkalmazások mappába másolja, majd megnyitja. <a href="/install-mac.sh">Olvasd el a telepítőszkriptet</a>. Újabb macOS-verziók figyelmeztethetnek, amikor parancsot illesztesz be a Terminálba.</p>
           <h3>Lemezkép <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Az Apple nem ellenőrizte és nem hagyta jóvá ezt a kiadást, ezért a lemezképből való telepítés után a macOS blokkolja az első indítást.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Megnyitás Mac gépen</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux és forráskód <span class="dl-badge" data-rec-badge hidden>Neked ajánlott</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">x86_64-es számítógépekre, glibc 2.35 vagy újabb verzióval, például Ubuntu 22.04-re. A processzoron fut. Kattints a fájlra a jobb gombbal, nyisd meg a Tulajdonságokat, engedélyezd a programként való futtatást, majd nyisd meg a fájlt.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linuxos útmutató és amit teszteltünk</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">AppImage letöltése</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">AppImage letöltése</a>
           <h3>Fordítás forráskódból</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -975,7 +993,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Ár, licenc</th><td>Ingyenes, BSD-3-Clause</td><td>Ingyenes, MIT</td><td>Ingyenes, MIT</td><td>Ingyenes, MIT</td></tr>
             <tr><th scope="row">Letöltések</th><td>Windows-telepítő és hordozható ZIP, macOS (Apple silicon, Intel); Linux AppImage-ként vagy forráskódból</td><td>Windows: telepítő és ZIP · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td></tr>
-            <tr><th scope="row">GPU-gyorsítás</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">GPU-gyorsítás</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Beszélőcímkék</th><td>Igen</td><td>Motortól függ</td><td>Igen</td><td>Igen</td></tr>
             <tr><th scope="row">YouTube-forrás</th><td>Letöltés és átírás</td><td>Lejátszás URL-ről</td><td>Átírás URL-ről</td><td>Átírás URL-ről</td></tr>
             <tr><th scope="row">Exportálási formátumok</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1008,10 +1026,11 @@ python gui.py</code></pre>
         <details><summary>Milyen átiratformátumokat tud előállítani?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX és PDF, valamint oTranscribe, ELAN, InqScribe és Express Scribe.</p></div></details>
         <details><summary>Meg tudja jelölni, hogy ki beszél?</summary><div class="faq-a"><p>Igen. A beszélők elkülönítéséhez (diarizáció) jelöld be a „Beszélők azonosítása” opciót. Szónkénti időbélyegek és időtartomány szerinti kivágás is elérhető.</p></div></details>
         <details><summary>Át tudja írni az élő mikrofont vagy a rendszerhangot?</summary><div class="faq-a"><p>Igen, az Élő lapon — a mikrofon, a rendszer hangja vagy Windows rendszeren akár a kettő együtt, valós időben átírva.</p></div></details>
+        <details><summary>Diktálhatok más programokba?</summary><div class="faq-a"><p>Igen, Windows rendszeren. Kapcsold be a „Diktálás lenyomva tartással” lehetőséget az „Élő” lapon, tartsd lenyomva az F9 billentyűt, és beszélj. A szöveg a kurzornál jelenik meg, offline.</p></div></details>
         <details><summary>Képes letölteni és átírni online videókat, például a YouTube-ról?</summary><div class="faq-a"><p>Igen, bármely, a yt-dlp által támogatott oldalról, egy opcionális, befejezéskor lefutó átírási lépéssel.</p></div></details>
         <details><summary>Képes összefoglalni egy átiratot, kigyűjteni a teendőket, vagy válaszolni a vele kapcsolatos kérdésekre?</summary><div class="faq-a"><p>Igen, az átiratmegtekintő opcionális AI-eszközök lapján keresztül: összefoglalás, teendők, kérdésfeltevés és egy szegmensenkénti fordítási folyamat, amely kétnyelvű SRT-t hoz létre. Alapértelmezés szerint ki van kapcsolva.</p></div></details>
         <details><summary>Képes hangot klónozni, és új szöveget kimondatni vele?</summary><div class="faq-a"><p>Igen, az opcionális Hang lapon, amely az OmniVoice-t (Apache-2.0) használja teljesen a gépeden. Alapértelmezés szerint ki van kapcsolva; a telepítés során engedélyezhető, és meg kell erősítened, hogy rendelkezel engedéllyel a referenciahang klónozásához.</p></div></details>
-        <details><summary>Miben különbözik ez a Whisper API közvetlen meghívásától?</summary><div class="faq-a"><p>Alapértelmezés szerint a modellt helyben futtatja a faster-whisper segítségével, így nincs percalapú API-költség, és semmilyen hanganyag nem hagyja el a gépedet — hacsak kifejezetten be nem kapcsolod a két felhőalapú backend egyikét.</p></div></details>
+        <details><summary>Miben különbözik ez a Whisper API közvetlen meghívásától?</summary><div class="faq-a"><p>Alapértelmezés szerint a modellt helyben futtatja a faster-whisper segítségével, így nincs percalapú API-költség, és semmilyen hanganyag nem hagyja el a gépedet — hacsak kifejezetten be nem kapcsolsz egy felhőalapú backendet.</p></div></details>
         <details><summary>Használhatják többen is ugyanazon a hálózaton anélkül, hogy minden gépre telepíteni kellene?</summary><div class="faq-a"><p>Igen — a Telefonos elérés átíró oldallá alakítja ezt a gépet, amelyet a hálózat többi eszköze is használhat.</p></div></details>
         <details><summary>Képes egy videóhivatkozásból feliratos videót készíteni?</summary><div class="faq-a"><p>Igen. A Letöltés lapon nyisd meg a <b>További lehetőségek</b> részt, és jelöld be a <b>Feliratos videó készítése</b> lehetőséget: az app letölti a videót, átírja a Whisperrel, és az ffmpeg segítségével ráégeti a feliratokat. Az így készült fájl a videó nevét kapja, a végén ezzel: <code>-subbed.mp4</code>. A letöltés és az átirat megmarad, és egy már meglévő <code>-subbed.mp4</code> soha nem íródik felül.</p></div></details>
         <details><summary>Mit tilt le az Offline munka?</summary><div class="faq-a"><p>A <b>Fájl → Offline munka</b> letiltja az online funkciókat és az automatikus ellenőrzéseket. Ennek ellenőrzéséhez válassza az <em>Offline ellenőrzés most</em> lehetőséget. A helyi hálózati megosztás bekapcsolva maradhat. Internetkapcsolat esetén a teljes alkalmazás alapértelmezés szerint a beállításokat és a frissítéseket is ellenőrzi, és használati statisztikákat küld (Súgó → Használati statisztika). A Microsoft Store-kiadás saját maga nem ellenőrzi a beállításokat vagy a frissítéseket. A 2.6.0-s verzióig bezárólag csak akkor küld használati statisztikákat, ha Ön bekapcsolja őket. A 2.7.0-s verziótól a statisztika kezdettől fogva be van kapcsolva, de ha korábban már kikapcsolta, kikapcsolva marad.</p></div></details>

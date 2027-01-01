@@ -270,7 +270,7 @@
         <div><a href="#voice">オプションの音声ツール</a></div>
         <div><a href="#comfort">便利な機能</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">バージョンの歩み</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">バージョンの歩み</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">「フル版のみ」の機能は<a href="/store/#editions">Microsoft Store版</a>では使えません。</p>
     <p class="film-note">動画は英語で、字幕付きです。再生ボタンを押すとYouTubeが読み込まれます。</p>
@@ -295,7 +295,9 @@
     <li><a href="#review-subtitle-quality">字幕の品質をチェック</a></li>
     <li><a href="#adjust-subtitle-line-breaks">字幕の改行位置を調整</a></li>
     <li><a href="#translate-subtitles">字幕を翻訳</a></li>
+    <li><a href="#translate-subtitles-offline">字幕をオフラインで翻訳</a> <small>フル版のみ</small></li>
     <li><a href="#fix-the-timing">字幕の表示タイミングを修正</a></li>
+    <li><a href="#time-a-script">台本に時間を付ける</a> <small>フル版のみ</small></li>
     <li>動画のコピーに字幕を焼き込み。</li>
     <li>SRT、VTT、ASS、TXT、TSV、JSON、LRC、Markdown、DOCX、PDFで出力。</li>
     <li>oTranscribe、ELAN、InqScribe、Express Scribe用に出力。</li>
@@ -327,8 +329,10 @@
     <li><a href="#see-why-a-line-is-flagged">行に印が付いた理由を確認できます。</a></li>
     <li>単語ごとの認識の確かさを色で確認。</li>
     <li><a href="#correct-by-ear">聞いて修正</a></li>
+    <li><a href="#check-for-missing-words">抜けた言葉を確認</a> <small>フル版のみ</small></li>
     <li>テキストを検索・置換。</li>
     <li>「えー」などのつなぎ言葉を削除。</li>
+    <li><a href="#make-a-rough-cut">粗編集を作成</a> <small>フル版のみ</small></li>
     <li>タイムスタンプを修正。</li>
     <li>字幕ブロックを分割・結合。</li>
     <li>Subtitle Editで字幕を開く（オプション、Windows）。<small>フル版のみ</small></li>
@@ -342,6 +346,7 @@
   <ul>
     <li>録音の話者をオフラインで識別。</li>
     <li>話者数を自動検出、または2〜10人で指定。</li>
+    <li><a href="#recognize-returning-speakers">前にも登場した話者を認識</a></li>
     <li>同じ話者の名前を全文で一括変更。</li>
   </ul>
 </section>
@@ -351,6 +356,7 @@
     <li>マイクの音声にリアルタイムで字幕を付ける。</li>
     <li>Windowsで再生中の音声に字幕を付ける。</li>
     <li><a href="#show-on-phones">スマホに表示</a></li>
+    <li><a href="#dictate-into-other-programs">ほかのソフトに声で入力</a> <small>フル版のみ</small></li>
     <li>ライブ文字起こし専用のモデルを選択。</li>
     <li>テキストを保存、または音声をWAVで保存。</li>
     <li><a href="#interrupted-recordings">中断した録音を復元</a></li>
@@ -360,6 +366,7 @@
   <h2>検索と共有</h2>
   <ul>
     <li>保存済みの文字起こしをまとめて検索。</li>
+    <li><a href="#search-your-recordings">録音の中を検索</a> <small>フル版のみ</small></li>
     <li>自動生成されたチャプターに移動。</li>
     <li><a href="#read-and-export-paragraphs">段落単位で閲覧・エクスポート</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">文字起こしを1つのWebページとして共有</a></li>
@@ -399,6 +406,7 @@
     <li>CPUでfaster-whisperを実行。</li>
     <li>NVIDIA GPUでCUDAを、Apple SiliconでMLXを使用。<small>フル版のみ</small></li>
     <li>配布パッケージのMac版を除き、オプションのwhisper.cppやParakeetを試せます。<small>フル版のみ</small></li>
+    <li><a href="#kirinki">9言語に対応する Kirinki</a> <small>フル版のみ</small></li>
     <li><a href="#tinyasr">TinyASR が63言語に対応</a></li>
     <li><a href="/ja/try/">ブラウザーでTinyASRを試す</a>：63言語の音声を文字に変換します。ダウンロードは33～42 MB、インストールは不要です。</li>
     <li>単語のタイミングを補正（オプション、Windowsまたはソースコードからの実行時）。<small>フル版のみ</small></li>
@@ -410,7 +418,7 @@
     <li>モデルの設定後はオフラインで利用可能。</li>
     <li>ネットワーク通信を確認。</li>
     <li>使用統計の送信をオフに設定（Microsoft Store版ではバージョン2.6まで最初からオフ）。</li>
-    <li>オプションのGeminiやGoogle Cloudで文字起こしする場合は、音声がアップロードされます。<small>フル版のみ</small></li>
+    <li>オプションのGemini、Google Cloud、ElevenLabsで文字起こしする場合は、音声がアップロードされます。<small>フル版のみ</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -433,6 +441,7 @@
   <small>フル版のみ</small>
   <ul>
     <li>信頼できるWi-Fi上でQRコードのリンクからファイルを送信。</li>
+    <li><a href="#use-a-faster-computer-at-home">家にある速いパソコンを活用</a></li>
     <li>パスワードまたはHTTPSを有効化。</li>
     <li>処理を管理するAPIやOpenAI互換の文字起こしを利用。</li>
     <li><a href="#transcribe-with-an-ai-assistant">AI アシスタントで文字起こし</a></li>
@@ -474,22 +483,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">バージョンの歩み</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">2.9 の新機能。<span class="h2-soft">音声入力も、検索も、翻訳も、オフラインで。</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">13件の不具合を修正しました。</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>ほかのソフトに声で入力</h3>
+            <p>Windows では、F9 を押したまま話すだけ。カーソルの位置に文字が入力されます。オフラインで使えます。</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Apple シリコンでより速く</h3>
+            <p>アプリが Mac の GPU を使うようになりました。M2 Pro では、4分間の音声の処理にかかった時間は Turbo で約15秒でした。プロセッサーでは約2分かかりました。</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>字幕をオフラインで翻訳</h3>
+            <p>Telegram の小型モデル TinyTranslate が、まだ訳のない行を下訳します。内容を確認し、必要に応じて直してください。</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>9言語に対応する Kirinki</h3>
+            <p>Feanor Labs によるオフラインの小型モデルです。英語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語、ポーランド語、日本語、韓国語に対応。133 MB のダウンロード1回で、すべての言語を使えます。</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>録音の中を検索</h3>
+            <p>フォルダー全体から話された言葉を探し、その行から録音を開けます。</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>家にある速いパソコンを活用</h3>
+            <p>2台のパソコンを一度ペアリングすれば、家庭内ネットワークで速いほうに処理を任せられます。</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>台本に時間を付ける</h3>
+            <p>手元にある文章を、録音にぴったり合う字幕に変えられます。</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>粗編集を作成</h3>
+            <p>一部の言葉や「えーと」などのつなぎ言葉、長い間を省いて、新しい録音として保存できます。元の録音はそのまま残ります。</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>前にも登場した話者を認識</h3>
+            <p>プロジェクト内ですでに知っている名前を、アプリが候補として表示します。確定するのはあなたです。</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>抜けた言葉を確認</h3>
+            <p>文字になっていない発話を、アプリがもう一度聞き取ります。候補ごとに音声を再生して確かめてから採用できます。</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">2.8 の新機能。<span class="h2-soft">文字起こしの途中でも、読んで、直して、共有できます。</span></h2>
+          <h2 id="previous-release-title">2.8 の新機能。<span class="h2-soft">文字起こしの途中でも、読んで、直して、共有できます。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">300件を超える不具合を修正しました。</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>進行中の文を読む</h3>
             <p>残りを文字起こししている間に、できあがった最初の数行をコピーできます。処理中に<b>進行中の文を読む</b>をクリックします。</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>聞いて修正</h3>
             <p>1行ずつ聞き直して言葉を直し、キーボードで次の行に進めます。アプリが突然終了しても、保存済みの修正は復元できます。</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>スマホに表示</h3>
             <p><b>ライブ</b>では、ほかの人がQRコードを読み取って字幕をリアルタイムで読めます。リンクを知っている人なら誰でも読めるので、信頼できるWi-Fiを使ってください。</p>
           </article>
@@ -525,7 +583,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">2.7 の新機能。<span class="h2-soft">タブがよりシンプルに、使いたい言語のサポートも充実。</span></h2>
+          <h2>2.7 の新機能。<span class="h2-soft">タブがよりシンプルに、使いたい言語のサポートも充実。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

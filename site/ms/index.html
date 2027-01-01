@@ -131,13 +131,22 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Aplikasi desktop yang menjalankan Model Whisper OpenAI secara setempat melalui faster-whisper, whisper.cpp atau NVIDIA Parakeet. Transkripsi audio dan video kepada SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX dan PDF. Audio anda kekal pada komputer anda dan tiada akaun diperlukan.",
-      "softwareVersion": "2.8.0",
+      "softwareVersion": "2.9.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Imlak ke dalam program lain",
+        "Lebih pantas pada cip Apple",
+        "Terjemah sari kata di luar talian",
+        "Kirinki untuk sembilan bahasa",
+        "Cari dalam rakaman anda",
+        "Guna komputer yang lebih pantas di rumah",
+        "Tetapkan masa skrip",
+        "Buat potongan kasar",
+        "Kenali penutur yang muncul semula",
         "Ikuti teks",
         "Dengar dan betulkan",
         "TinyASR untuk 63 bahasa",
@@ -178,7 +187,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 29855
+        "userInteractionCount": 29856
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -313,6 +322,14 @@
     },
     {
       "@type": "Question",
+      "name": "Bolehkah saya mengimlak ke dalam program lain?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ya, pada Windows. Hidupkan Tahan untuk imlak dalam tab Langsung, tahan F9 dan bercakap. Teks muncul di kedudukan kursor anda, di luar talian."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Bolehkah ia memuat turun dan menranskripsi video dalam talian, cth. dari YouTube?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -340,7 +357,7 @@
       "name": "Bagaimana ini berbeza daripada memanggil API Whisper secara terus?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ia menjalankan model secara tempatan melalui faster-whisper secara lalai, jadi tiada kos API seminit dan tiada audio keluar dari mesin anda — melainkan anda memilih secara eksplisit salah satu daripada dua bahagian belakang awan."
+        "text": "Ia menjalankan model secara tempatan melalui faster-whisper secara lalai, jadi tiada kos API seminit dan tiada audio keluar dari mesin anda — melainkan anda memilih secara eksplisit bahagian belakang awan."
       }
     },
     {
@@ -582,15 +599,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Percuma &amp; sumber terbuka · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Percuma &amp; sumber terbuka · BSD-3-Clause · <span data-auto="version">v2.9.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Transkripsi dengan Whisper</span></span> <span class="line"><span class="headline">secara percuma dan luar talian</span></span> <span class="line"><span class="headline grad-text">pada komputer anda</span></span>
         </h1>
         <p class="hero-lede">Tukar audio dan video kepada teks dan sari kata SRT pada Windows, macOS atau Linux. Transkripsi pada komputer anda tidak memerlukan akaun atau memuat naik audio.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Muat turun untuk Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Lihat contoh hasil</a> <a class="try-link" href="/ms/try/">Cuba dalam pelayar</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Muat turun untuk Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Lihat contoh hasil</a> <a class="try-link" href="/ms/try/">Cuba dalam pelayar</a>
         </div>
-        <p class="installer-note" data-installer-note>Pemasang <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · model pertuturan dimuat turun sekali pada penggunaan pertama</p>
+        <p class="installer-note" data-installer-note>Pemasang <span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span> · model pertuturan dimuat turun sekali pada penggunaan pertama</p>
         <ul class="proof" aria-label="Sepintas lalu">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Edisi Microsoft Store diperakui oleh Microsoft. Edisi ini mempunyai ciri yang lebih terhad berbanding aplikasi penuh.</span></li>
           <li><strong data-auto="downloads">29,800+</strong> muat turun</li>
@@ -829,6 +846,7 @@
       <div><a class="history-target" id="new-title" href="/ms/features/#new-title">Semua ciri</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ms/features/#previous-release-title">Semua ciri</a></div>
       <div><a class="history-target" id="release-history-title" href="/ms/features/#release-history-title">Semua ciri</a></div>
+      <div><a class="history-target" id="v2-9" href="/ms/features/#v2-9">Semua ciri</a></div>
       <div><a class="history-target" id="v2-8" href="/ms/features/#v2-8">Semua ciri</a></div>
       <div><a class="history-target" id="v2-7" href="/ms/features/#v2-7">Semua ciri</a></div>
       <div><a class="history-target" id="v2-6" href="/ms/features/#v2-6">Semua ciri</a></div>
@@ -883,7 +901,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Muat turun <span data-auto="version">v2.8.0</span></h2>
+        <h2 id="download-title">Muat turun <span data-auto="version">v2.9.0</span></h2>
         <p class="section-lede">Semua yang diperlukan sudah disertakan. Hanya model pertuturan dimuat turun pada penggunaan pertama.</p>
       </header>
 
@@ -891,16 +909,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Disyorkan untuk anda</span></p>
           <h3>Pemasang <code>.exe</code></h3>
-          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~244&nbsp;MB</span></p>
           <p class="dl-desc">Menambah pintasan pada menu Mula dan mengemas kini pemasangan sedia ada di lokasi yang sama. Pemasang ini tidak ditandatangani secara digital, jadi Windows SmartScreen mungkin memaparkan amaran. Untuk meneruskan, klik Maklumat lanjut, kemudian Jalankan juga.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Dapatkan pemasang</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Installer-Windows-v2.9.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Dapatkan pemasang</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows mudah alih</p>
           <h3>Mudah alih <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~364&nbsp;MB</span></p>
           <p class="dl-desc">Ekstrak dan jalankan. Tidak perlu memasang atau mempunyai hak pentadbir. Boleh dijalankan dari pemacu USB. Versi ini juga tidak ditandatangani secara digital.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Dapatkan ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-Portable-Windows-v2.9.0.zip" rel="noopener">Dapatkan ZIP</a>
         </article>
         <p class="usage-note">Aplikasi penuh menghantar statistik penggunaan secara lalai. Statistik ini tidak pernah menyertakan audio atau transkrip. Matikan di Bantuan → Statistik penggunaan.</p>
         <div class="store-edition">
@@ -917,18 +935,18 @@
           </div>
           <p>Arahan ini memuat turun aplikasi daripada GitHub Releases, menyalinnya ke folder Applications dan membukanya. <a href="/install-mac.sh">Baca skrip</a>. Versi macOS yang lebih baharu mungkin memaparkan amaran apabila anda menampal arahan ke dalam Terminal.</p>
           <h3>Imej cakera <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~402&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~310&nbsp;MB</span></p>
           <p class="dl-desc">Apple belum menyemak atau meluluskan aplikasi ini, jadi macOS menyekat pelancaran pertama selepas anda memasangnya daripada imej cakera.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Cara membuka aplikasi pada Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; sumber <span class="dl-badge" data-rec-badge hidden>Disyorkan untuk anda</span></p>
           <h3>AppImage</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~401&nbsp;MB</span></p>
           <p class="dl-desc">Untuk komputer x86_64 dengan glibc 2.35 atau lebih baharu, seperti Ubuntu 22.04. Ia berjalan pada CPU. Klik kanan fail itu, buka Sifat, benarkan ia dijalankan sebagai program, kemudian buka.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Panduan Linux dan apa yang telah diuji</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Dapatkan AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage" rel="noopener">Dapatkan AppImage</a>
           <h3>Bina dari sumber</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -975,7 +993,7 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Harga, lesen</th><td>Percuma, BSD-3-Clause</td><td>Percuma, MIT</td><td>Percuma, MIT</td><td>Percuma, MIT</td></tr>
             <tr><th scope="row">Muat turun</th><td>Pemasang Windows dan ZIP mudah alih, macOS (Apple silicon, Intel); Linux dengan AppImage atau dari sumber</td><td>Windows: pemasang dan ZIP · macOS · Linux</td><td>Windows: pemasang · macOS · Linux</td><td>Windows: pemasang · macOS · Linux</td></tr>
-            <tr><th scope="row">Pecutan GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
+            <tr><th scope="row">Pecutan GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX); Vulkan (experimental)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Label penutur</th><td>Ya</td><td>Bergantung pada enjin</td><td>Ya</td><td>Ya</td></tr>
             <tr><th scope="row">Sumber YouTube</th><td>Muat turun dan transkripsikan</td><td>Strim daripada URL</td><td>Transkripsi daripada URL</td><td>Transkripsi daripada URL</td></tr>
             <tr><th scope="row">Format eksport</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
@@ -1008,10 +1026,11 @@ python gui.py</code></pre>
         <details><summary>Apakah format transkripsi yang boleh dihasilkannya?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX dan PDF, serta oTranscribe, ELAN, InqScribe dan Express Scribe.</p></div></details>
         <details><summary>Bolehkah ia melabel siapa yang sedang bercakap?</summary><div class="faq-a"><p>Ya. Tandakan “Kenal pasti penutur” untuk mendapatkan label penutur (diarization). Cap masa setiap perkataan dan pemotongan mengikut julat masa juga tersedia.</p></div></details>
         <details><summary>Bolehkah ia transkripsi mikrofon langsung atau audio sistem?</summary><div class="faq-a"><p>Ya, dari tab “Langsung” — mikrofon, audio sistem atau kedua-duanya sekali pada Windows, ditranskripsikan serta-merta.</p></div></details>
+        <details><summary>Bolehkah saya mengimlak ke dalam program lain?</summary><div class="faq-a"><p>Ya, pada Windows. Hidupkan Tahan untuk imlak dalam tab Langsung, tahan F9 dan bercakap. Teks muncul di kedudukan kursor anda, di luar talian.</p></div></details>
         <details><summary>Bolehkah ia memuat turun dan menranskripsi video dalam talian, cth. dari YouTube?</summary><div class="faq-a"><p>Ya, mana-mana laman yang disokong yt-dlp, dengan langkah transkripsi-selepas-tamat secara pilihan.</p></div></details>
         <details><summary>Bolehkah ia meringkaskan transkripsi, mengeluarkan item tindakan, atau menjawab soalan mengenainya?</summary><div class="faq-a"><p>Ya, melalui tab Alat AI pilihan dalam pelihat transkripsi: ringkasan, item tindakan, tanya-soalan, dan proses terjemahan setiap segmen yang menulis SRT dwibahasa. Ia dimatikan secara lalai.</p></div></details>
         <details><summary>Bolehkah ia mengklon suara dan menjadikannya menyebut teks baharu?</summary><div class="faq-a"><p>Ya, melalui tab pilihan “Suara”, menggunakan OmniVoice (Apache-2.0) sepenuhnya pada mesin anda. Dimatikan secara lalai; pilih semasa pemasangan, dan anda mesti mengesahkan bahawa anda mempunyai kebenaran untuk mengklon suara rujukan.</p></div></details>
-        <details><summary>Bagaimana ini berbeza daripada memanggil API Whisper secara terus?</summary><div class="faq-a"><p>Ia menjalankan model secara tempatan melalui faster-whisper secara lalai, jadi tiada kos API seminit dan tiada audio keluar dari mesin anda — melainkan anda memilih secara eksplisit salah satu daripada dua bahagian belakang awan.</p></div></details>
+        <details><summary>Bagaimana ini berbeza daripada memanggil API Whisper secara terus?</summary><div class="faq-a"><p>Ia menjalankan model secara tempatan melalui faster-whisper secara lalai, jadi tiada kos API seminit dan tiada audio keluar dari mesin anda — melainkan anda memilih secara eksplisit bahagian belakang awan.</p></div></details>
         <details><summary>Bolehkah beberapa orang dalam rangkaian yang sama menggunakannya tanpa memasangnya pada setiap mesin?</summary><div class="faq-a"><p>Ya — “Akses dari telefon” mengubah mesin ini menjadi halaman transkripsi yang boleh digunakan oleh peranti lain dalam rangkaian.</p></div></details>
         <details><summary>Bolehkah ia menukar pautan video kepada video dengan sari kata?</summary><div class="faq-a"><p>Ya. Pada tab “Muat turun”, buka “<b>Lebih banyak pilihan</b>” dan tandakan “<b>Buat video bersari kata</b>”: aplikasi memuat turun video, mentranskripsikannya dengan Whisper dan membenamkan sari kata ke dalam gambar dengan ffmpeg. Hasilnya ialah fail yang dinamakan sempena video itu dengan <code>-subbed.mp4</code> di hujungnya. Fail yang dimuat turun dan transkrip disimpan, dan <code>-subbed.mp4</code> sedia ada tidak akan sekali-kali diganti.</p></div></details>
         <details><summary>Apakah yang disekat oleh Kerja luar talian?</summary><div class="faq-a"><p><b>Fail → Kerja luar talian</b> menyekat ciri dalam talian dan semakan automatik. Pilih <em>Sahkan luar talian sekarang</em> untuk memastikannya. Perkongsian melalui rangkaian setempat boleh kekal aktif. Apabila dalam talian, aplikasi lengkap secara lalai turut menyemak tetapan dan kemas kini serta menghantar statistik penggunaan (Bantuan → Statistik penggunaan). Edisi Microsoft Store tidak melakukan semakan tetapan atau kemas kini sendiri. Hingga versi 2.6.0, edisi ini hanya menghantar statistik penggunaan jika anda mengaktifkannya. Mulai versi 2.7.0, statistik diaktifkan sejak awal, dan jika anda telah mematikannya sebelum ini, statistik kekal dimatikan.</p></div></details>

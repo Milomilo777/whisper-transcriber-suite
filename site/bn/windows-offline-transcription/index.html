@@ -124,7 +124,7 @@
           "name": "Windows-এ Whisper চালাতে কি NVIDIA গ্রাফিক্স কার্ড লাগবে?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "না। সব লোকাল Whisper মডেল 64-বিট CPU-তে চলে (faster-whisper ডিফল্টভাবে int8 ব্যবহার করে)। CUDA দিয়ে গতি বাড়ানো ঐচ্ছিক; এর জন্য সামঞ্জস্যপূর্ণ NVIDIA GPU লাগবে। AMD বা Intel গ্রাফিক্স থাকলে অ্যাপটি CPU ব্যবহার করে।"
+            "text": "না। সব লোকাল Whisper মডেল 64-বিট CPU-তে চলে (faster-whisper ডিফল্টভাবে int8 ব্যবহার করে)। CUDA দিয়ে গতি বাড়ানো ঐচ্ছিক; এর জন্য সামঞ্জস্যপূর্ণ NVIDIA GPU লাগবে। AMD বা Intel গ্রাফিক্স থাকলে অ্যাপটি CPU ব্যবহার করে, যদি না আপনি whisper.cpp-এর পরীক্ষামূলক গ্রাফিক্স অপশনটি চালু করেন।"
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Windows-এ Whisper চালাতে কি NVIDIA গ্রাফিক্স কার্ড লাগবে?</h3>
-        <div class="faq-a"><p>না। সব লোকাল Whisper মডেল 64-বিট CPU-তে চলে (faster-whisper ডিফল্টভাবে int8 ব্যবহার করে)। CUDA দিয়ে গতি বাড়ানো ঐচ্ছিক; এর জন্য সামঞ্জস্যপূর্ণ NVIDIA GPU লাগবে। AMD বা Intel গ্রাফিক্স থাকলে অ্যাপটি CPU ব্যবহার করে।</p></div>
+        <div class="faq-a"><p>না। সব লোকাল Whisper মডেল 64-বিট CPU-তে চলে (faster-whisper ডিফল্টভাবে int8 ব্যবহার করে)। CUDA দিয়ে গতি বাড়ানো ঐচ্ছিক; এর জন্য সামঞ্জস্যপূর্ণ NVIDIA GPU লাগবে। AMD বা Intel গ্রাফিক্স থাকলে অ্যাপটি CPU ব্যবহার করে, যদি না আপনি whisper.cpp-এর পরীক্ষামূলক গ্রাফিক্স অপশনটি চালু করেন।</p></div>
       </article>
       <article class="qa">
         <h3>Windows অ্যাপ ও মডেলগুলোর জন্য ডিস্কে কতটা জায়গা লাগবে?</h3>

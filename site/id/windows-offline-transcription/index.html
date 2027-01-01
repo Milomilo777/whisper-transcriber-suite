@@ -124,7 +124,7 @@
           "name": "Apakah saya memerlukan kartu grafis NVIDIA untuk menjalankan Whisper di Windows?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tidak. Semua model Whisper lokal dapat berjalan pada CPU 64-bit (faster-whisper menggunakan int8 secara bawaan). Akselerasi CUDA bersifat opsional dan memerlukan GPU NVIDIA yang kompatibel. Jika menggunakan grafis AMD atau Intel, aplikasi akan menggunakan CPU."
+            "text": "Tidak. Semua model Whisper lokal dapat berjalan pada CPU 64-bit (faster-whisper menggunakan int8 secara bawaan). Akselerasi CUDA bersifat opsional dan memerlukan GPU NVIDIA yang kompatibel. Jika menggunakan grafis AMD atau Intel, aplikasi akan menggunakan CPU, kecuali Anda mengaktifkan opsi grafis whisper.cpp yang masih eksperimental."
           }
         },
         {
@@ -305,7 +305,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
       </article>
       <article class="qa">
         <h3>Apakah saya memerlukan kartu grafis NVIDIA untuk menjalankan Whisper di Windows?</h3>
-        <div class="faq-a"><p>Tidak. Semua model Whisper lokal dapat berjalan pada CPU 64-bit (faster-whisper menggunakan int8 secara bawaan). Akselerasi CUDA bersifat opsional dan memerlukan GPU NVIDIA yang kompatibel. Jika menggunakan grafis AMD atau Intel, aplikasi akan menggunakan CPU.</p></div>
+        <div class="faq-a"><p>Tidak. Semua model Whisper lokal dapat berjalan pada CPU 64-bit (faster-whisper menggunakan int8 secara bawaan). Akselerasi CUDA bersifat opsional dan memerlukan GPU NVIDIA yang kompatibel. Jika menggunakan grafis AMD atau Intel, aplikasi akan menggunakan CPU, kecuali Anda mengaktifkan opsi grafis whisper.cpp yang masih eksperimental.</p></div>
       </article>
       <article class="qa">
         <h3>Berapa banyak ruang penyimpanan yang diperlukan aplikasi Windows dan modelnya?</h3>

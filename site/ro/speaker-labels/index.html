@@ -295,8 +295,8 @@
 
       <h2>Bine de știut</h2>
       <ul class="know">
-        <li><b>O singură etichetă pe segment.</b> Fiecare segment de transcriere primește vorbitorul a cărui vorbire detectată se suprapune cel mai mult peste el. Dacă două persoane vorbesc în cadrul aceluiași segment sau una peste cealaltă, întregul segment va purta o singură etichetă. Un segment peste care nu se suprapune nicio vorbire detectată nu primește nicio etichetă.</li>
-        <li><b>Corectarea unui singur rând.</b> Redenumirea modifică simultan toate rândurile cu acea etichetă. Vizualizatorul nu permite schimbarea vorbitorului pentru un singur rând, așa că ajustați manual rândurile individuale în fișierul Word sau text exportat.</li>
+        <li><b>O singură etichetă pe segment.</b> Fiecare segment de transcriere primește vorbitorul a cărui vorbire detectată se suprapune cel mai mult peste el. Când există marcaje de timp pentru cuvinte, un segment lung este împărțit acolo unde se schimbă vorbitorul. Dacă mai multe persoane vorbesc una peste cealaltă, segmentul va purta o singură etichetă. Un segment peste care nu se suprapune nicio vorbire detectată nu primește nicio etichetă.</li>
+        <li><b>Corectarea unui singur rând.</b> Redenumirea modifică simultan toate rândurile cu acea etichetă. Pentru a modifica un singur rând, faceți clic dreapta pe el și alegeți <b>Schimbați vorbitorul acestui rând…</b>.</li>
         <li><b>Nume generice.</b> Etichetele sunt numerotate, iar numerele sunt constante în cadrul aceluiași fișier, dar nu de la un fișier la altul.</li>
         <li><b>Dacă numărul pare incorect,</b> setați <b>Vorbitori</b> la numărul real de persoane în loc să-l lăsați pe Auto.</li>
         <li><b>Offline, fără cont Hugging Face.</b> Rulează pe propriul computer și necesită timp suplimentar pe lângă transcriere.</li>
@@ -305,7 +305,7 @@
 
       <h2>Întrebări</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Îmi denumește vorbitorii?</h3><div class="faq-a"><p>Nu din start. Etichetele indică Speaker 00, Speaker 01 și așa mai departe. Folosiți opțiunea de redenumire din vizualizatorul de transcrieri pentru a le transforma în nume.</p></div></article>
+        <article class="qa"><h3>Îmi denumește vorbitorii?</h3><div class="faq-a"><p>Nu în prima înregistrare. Etichetele indică Speaker 00, Speaker 01 și așa mai departe. Redenumiți-le în vizualizatorul de transcrieri. Pentru înregistrările ulterioare din același proiect, aplicația poate sugera numele vocilor pe care i-ați permis să le rețină. Dvs. le confirmați.</p></div></article>
         <article class="qa"><h3>Câți vorbitori poate distinge?</h3><div class="faq-a"><p>Lăsați <b>Vorbitori</b> pe <b>Auto</b> și aplicația decide, sau impuneți un număr de la 2 la 10 când îl cunoașteți.</p></div></article>
         <article class="qa"><h3>Poate separa persoanele care vorbesc în același timp?</h3><div class="faq-a"><p>Nu. Vorbirea suprapusă nu este separată: un segment primește o singură etichetă, cea a vorbitorului care acoperă cea mai mare parte din el. Verificați acele pasaje ascultându-le.</p></div></article>
         <article class="qa"><h3>Care exporturi afișează etichetele vorbitorilor?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON și pagina web partajabilă.</p></div></article>

@@ -272,7 +272,7 @@
         <div><a href="#voice">Alat suara opsional</a></div>
         <div><a href="#comfort">Alat sehari-hari</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Riwayat pengembangan</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Riwayat pengembangan</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Hanya versi lengkap” berarti fitur ini tidak tersedia di <a href="/store/#editions">edisi Microsoft Store</a>.</p>
     <p class="film-note">Video berbahasa Inggris dengan subtitel. YouTube dimuat saat Anda menekan tombol putar.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Periksa kualitas subtitel</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Atur pemisah baris subtitel</a></li>
     <li><a href="#translate-subtitles">Terjemahkan subtitel</a></li>
+    <li><a href="#translate-subtitles-offline">Terjemahkan subtitel secara luring</a> <small>Hanya versi lengkap</small></li>
     <li><a href="#fix-the-timing">Sesuaikan waktu tampil subtitel</a></li>
+    <li><a href="#time-a-script">Beri waktu pada naskah</a> <small>Hanya versi lengkap</small></li>
     <li>Tanamkan subtitel permanen ke salinan video.</li>
     <li>Ekspor ke SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX, atau PDF.</li>
     <li>Ekspor dalam format oTranscribe, ELAN, InqScribe, atau Express Scribe.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Lihat alasan suatu baris ditandai.</a></li>
     <li>Cek tingkat keyakinan model per kata lewat warna.</li>
     <li><a href="#correct-by-ear">Simak dan koreksi</a></li>
+    <li><a href="#check-for-missing-words">Periksa kata yang terlewat</a> <small>Hanya versi lengkap</small></li>
     <li>Cari dan ganti teks.</li>
     <li>Hapus kata pengisi.</li>
+    <li><a href="#make-a-rough-cut">Buat potongan kasar</a> <small>Hanya versi lengkap</small></li>
     <li>Koreksi stempel waktu.</li>
     <li>Pisahkan atau gabungkan segmen subtitel.</li>
     <li>Buka subtitel di Subtitle Edit (opsional, Windows). <small>Hanya versi lengkap</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Identifikasi pembicara dalam rekaman secara luring.</li>
     <li>Deteksi jumlah pembicara atau tetapkan 2 hingga 10.</li>
+    <li><a href="#recognize-returning-speakers">Kenali pembicara yang muncul lagi</a></li>
     <li>Ganti nama pembicara di seluruh transkrip.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Buat subtitel langsung dari mikrofon.</li>
     <li>Buat subtitel langsung dari audio komputer di Windows.</li>
     <li><a href="#show-on-phones">Lihat di ponsel</a></li>
+    <li><a href="#dictate-into-other-programs">Mendikte ke program lain</a> <small>Hanya versi lengkap</small></li>
     <li>Pilih model khusus transkripsi langsung.</li>
     <li>Simpan teks atau audio WAV.</li>
     <li><a href="#interrupted-recordings">Pulihkan rekaman yang terputus</a></li>
@@ -362,6 +368,7 @@
   <h2>Cari dan bagikan</h2>
   <ul>
     <li>Cari di semua transkrip tersimpan.</li>
+    <li><a href="#search-your-recordings">Cari di dalam rekaman Anda</a> <small>Hanya versi lengkap</small></li>
     <li>Lompat ke bab yang dibuat otomatis.</li>
     <li><a href="#read-and-export-paragraphs">Baca dan ekspor paragraf</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Bagikan transkrip sebagai satu halaman web</a></li>
@@ -401,6 +408,7 @@
     <li>Jalankan faster-whisper di CPU.</li>
     <li>Gunakan CUDA di GPU NVIDIA atau MLX di Apple silicon. <small>Hanya versi lengkap</small></li>
     <li>Coba whisper.cpp atau Parakeet (opsional, tidak tersedia di aplikasi Mac versi paket). <small>Hanya versi lengkap</small></li>
+    <li><a href="#kirinki">Kirinki untuk sembilan bahasa</a> <small>Hanya versi lengkap</small></li>
     <li><a href="#tinyasr">TinyASR untuk 63 bahasa</a></li>
     <li><a href="/id/try/">Coba TinyASR di browser Anda</a>: ucapan menjadi teks dalam 63 bahasa, unduhan 33 hingga 42 MB, tanpa instalasi.</li>
     <li>Perakurat waktu tiap kata (opsional, di Windows atau saat dijalankan dari kode sumber). <small>Hanya versi lengkap</small></li>
@@ -412,7 +420,7 @@
     <li>Gunakan aplikasi secara luring setelah model disiapkan.</li>
     <li>Periksa aktivitas jaringan.</li>
     <li>Nonaktifkan statistik pemakaian (sudah nonaktif di edisi Microsoft Store hingga versi 2.6).</li>
-    <li>Transkripsi opsional dengan Gemini atau Google Cloud mengunggah audio. <small>Hanya versi lengkap</small></li>
+    <li>Transkripsi opsional dengan Gemini, Google Cloud, atau ElevenLabs mengunggah audio. <small>Hanya versi lengkap</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Hanya versi lengkap</small>
   <ul>
     <li>Kirim berkas lewat tautan QR di Wi-Fi tepercaya.</li>
+    <li><a href="#use-a-faster-computer-at-home">Pakai komputer yang lebih cepat di rumah</a></li>
     <li>Aktifkan kata sandi atau HTTPS.</li>
     <li>Gunakan API untuk mengelola proses transkripsi atau antarmuka transkripsi yang kompatibel dengan OpenAI.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transkripsi dengan asisten AI</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Riwayat pengembangan</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">Apa yang baru di 2.9. <span class="h2-soft">Bicara, cari, dan terjemahkan secara luring.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">13 bug sudah diperbaiki.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Mendikte ke program lain</h3>
+            <p>Di Windows, tahan F9 dan bicaralah. Teks muncul di posisi kursor Anda. Fitur ini bekerja secara luring.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Lebih cepat di chip Apple</h3>
+            <p>Aplikasi kini memakai GPU Mac. Di M2 Pro, Turbo memerlukan sekitar 15 detik untuk 4 menit ucapan. Prosesor memerlukan sekitar 2 menit.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Terjemahkan subtitel secara luring</h3>
+            <p>TinyTranslate, model kecil dari Telegram, membuat draf terjemahan untuk baris yang masih kosong. Anda memeriksa dan menyuntingnya.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki untuk sembilan bahasa</h3>
+            <p>Model luring kecil buatan Feanor Labs untuk bahasa Inggris, Spanyol, Prancis, Jerman, Italia, Portugis, Polandia, Jepang, dan Korea. Satu unduhan 133 MB mencakup semuanya.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Cari di dalam rekaman Anda</h3>
+            <p>Temukan kata yang diucapkan di seluruh folder dan buka rekamannya tepat di baris itu.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Pakai komputer yang lebih cepat di rumah</h3>
+            <p>Pasangkan dua komputer sekali saja, lalu biarkan yang lebih cepat mengerjakan tugasnya di jaringan rumah Anda.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Beri waktu pada naskah</h3>
+            <p>Ubah teks yang sudah Anda miliki menjadi subtitel yang pas dengan rekamannya.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Buat potongan kasar</h3>
+            <p>Buang kata, kata pengisi, atau jeda panjang, lalu simpan sebagai rekaman baru. Rekaman aslinya tetap utuh.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Kenali pembicara yang muncul lagi</h3>
+            <p>Aplikasi menyarankan nama yang sudah dikenalnya dari proyek Anda. Anda yang mengonfirmasinya.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Periksa kata yang terlewat</h3>
+            <p>Aplikasi mendengarkan lagi ucapan yang belum ada teksnya. Putar setiap saran sebelum Anda menerimanya.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">Apa yang baru di 2.8. <span class="h2-soft">Baca, perbaiki, dan bagikan selagi aplikasi mengubah ucapan menjadi teks.</span></h2>
+          <h2 id="previous-release-title">Apa yang baru di 2.8. <span class="h2-soft">Baca, perbaiki, dan bagikan selagi aplikasi mengubah ucapan menjadi teks.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Lebih dari 300 bug sudah diperbaiki.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Ikuti teks</h3>
             <p>Salin beberapa baris pertama selagi aplikasi mengubah sisa rekaman menjadi teks. Klik <b>Ikuti teks</b> saat proses berlangsung.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Simak dan koreksi</h3>
             <p>Putar ulang audio untuk satu baris, perbaiki kata-katanya, lalu lanjut ke baris berikutnya dengan papan ketik. Jika aplikasi tiba-tiba tertutup, Anda bisa memulihkan koreksi yang sudah disimpan.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Lihat di ponsel</h3>
             <p>Di <b>Langsung</b>, orang lain bisa memindai kode QR untuk mengikuti teks yang muncul. Siapa pun yang punya tautan bisa membacanya, jadi gunakan Wi-Fi yang Anda percayai.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">Apa yang baru di 2.7. <span class="h2-soft">Tab yang lebih sederhana dan lebih banyak bantuan untuk bahasa Anda.</span></h2>
+          <h2>Apa yang baru di 2.7. <span class="h2-soft">Tab yang lebih sederhana dan lebih banyak bantuan untuk bahasa Anda.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

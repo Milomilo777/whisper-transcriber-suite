@@ -295,8 +295,8 @@
 
       <h2>Hasznos tudnivalók</h2>
       <ul class="know">
-        <li><b>Szegmensenként egy címke.</b> Az átirat minden szegmense ahhoz a beszélőhöz kerül, akinek az észlelt beszéde a leginkább átfedi azt. Ha egy szegmensen belül ketten beszélnek, vagy egymás szavába vágnak, a teljes szegmens egyetlen címkét kap. Az a szegmens, amelyet nem fed át észlelt beszéd, nem kap címkét.</li>
-        <li><b>Egyetlen sor javítása.</b> Az átnevezés az adott címkével ellátott összes sort egyszerre módosítja. A megtekintőben nincs lehetőség csak egyetlen sor beszélőjének módosítására, így az egyes sorokat manuálisan kell javítani az exportált Word- vagy szövegfájlban.</li>
+        <li><b>Szegmensenként egy címke.</b> Az átirat minden szegmense ahhoz a beszélőhöz kerül, akinek az észlelt beszéde a leginkább átfedi azt. Ha a szavak időzítése ismert, a hosszú szegmens ott válik ketté, ahol a beszélő változik. Ha többen egymás szavába vágnak, a szegmens egyetlen címkét kap. Az a szegmens, amelyet nem fed át észlelt beszéd, nem kap címkét.</li>
+        <li><b>Egyetlen sor javítása.</b> Az átnevezés az adott címkével ellátott összes sort egyszerre módosítja. Ha csak egy sort módosítanál, kattints rá jobb gombbal, és válaszd a <b>Beszélő módosítása a sorban…</b> lehetőséget.</li>
         <li><b>Általános nevek.</b> A címkék számozva vannak; a számozás egy adott fájlon belül állandó, de a különböző fájlok között már nem.</li>
         <li><b>Ha a létszám pontatlannak tűnik,</b> állítsd a <b>Beszélők</b> mezőt a személyek valós számára ahelyett, hogy Auto értéken hagynád.</li>
         <li><b>Offline, Hugging Face-fiók nélkül.</b> A saját számítógépeden fut, és az átírási időn felül további időt igényel.</li>
@@ -305,7 +305,7 @@
 
       <h2>Kérdések</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Megnevezi a beszélőket helyettem?</h3><div class="faq-a"><p>Alapból nem. A címkék Speaker 00, Speaker 01 és így tovább formában jelennek meg. Használd az átnevezési lehetőséget az átirat-megjelenítőben, hogy nevekre cseréld őket.</p></div></article>
+        <article class="qa"><h3>Megnevezi a beszélőket helyettem?</h3><div class="faq-a"><p>Az első felvételnél nem. A címkék Speaker 00, Speaker 01 és így tovább formában jelennek meg. Nevezd át őket az átirat-megjelenítőben. Ugyanannak a projektnek a későbbi felvételeinél az alkalmazás javasolhatja azoknak a hangoknak a nevét, amelyeknek a megjegyzését engedélyezted. A neveket te hagyod jóvá.</p></div></article>
         <article class="qa"><h3>Hány beszélőt tud megkülönböztetni?</h3><div class="faq-a"><p>Hagyd a <b>Beszélők</b> beállítást <b>Automatikus</b> értéken, és az alkalmazás dönt, vagy adj meg egy számot 2 és 10 között, ha tudod.</p></div></article>
         <article class="qa"><h3>Szét tudja választani az egyszerre beszélő embereket?</h3><div class="faq-a"><p>Nem. Az egymásra beszélést nem választja szét: egy szegmens egyetlen címkét kap, annak a beszélőnek a jelölését, aki a legnagyobb részét lefedi. Ellenőrizd ezeket a részeket meghallgatással.</p></div></article>
         <article class="qa"><h3>Mely exportálási formátumok mutatják a beszélők címkéit?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON és a megosztható weboldal.</p></div></article>

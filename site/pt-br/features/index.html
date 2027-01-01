@@ -272,7 +272,7 @@
         <div><a href="#voice">Ferramentas de voz opcionais</a></div>
         <div><a href="#comfort">Ferramentas do dia a dia</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Como evoluiu</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Como evoluiu</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Só no app completo” indica que o recurso está indisponível na <a href="/store/#editions">edição da Microsoft Store</a>.</p>
     <p class="film-note">Vídeos em inglês com legendas. O YouTube carrega quando você dá play.</p>
@@ -297,7 +297,9 @@
     <li><a href="#review-subtitle-quality">Revisar a qualidade das legendas</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ajustar quebras de linha das legendas</a></li>
     <li><a href="#translate-subtitles">Traduzir legendas</a></li>
+    <li><a href="#translate-subtitles-offline">Traduzir legendas offline</a> <small>Só no app completo</small></li>
     <li><a href="#fix-the-timing">Ajuste quando as legendas aparecem</a></li>
+    <li><a href="#time-a-script">Sincronizar um roteiro</a> <small>Só no app completo</small></li>
     <li>Incorpore legendas a uma cópia do vídeo.</li>
     <li>Exporte em SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX ou PDF.</li>
     <li>Exporte para oTranscribe, ELAN, InqScribe ou Express Scribe.</li>
@@ -329,8 +331,10 @@
     <li><a href="#see-why-a-line-is-flagged">Veja por que uma linha foi sinalizada.</a></li>
     <li>Veja por cores o nível de confiança em cada palavra.</li>
     <li><a href="#correct-by-ear">Corrigir de ouvido</a></li>
+    <li><a href="#check-for-missing-words">Procurar palavras que faltam</a> <small>Só no app completo</small></li>
     <li>Localize e substitua texto.</li>
     <li>Remova vícios de linguagem.</li>
+    <li><a href="#make-a-rough-cut">Fazer um corte bruto</a> <small>Só no app completo</small></li>
     <li>Corrija marcas de tempo.</li>
     <li>Divida ou junte blocos de legendas.</li>
     <li>Abra legendas no Subtitle Edit (opcional, Windows). <small>Só no app completo</small></li>
@@ -344,6 +348,7 @@
   <ul>
     <li>Identifique, sem internet, os locutores das gravações.</li>
     <li>Detecte quantos locutores há ou defina de 2 a 10.</li>
+    <li><a href="#recognize-returning-speakers">Reconhecer vozes que se repetem</a></li>
     <li>Renomeie um locutor em toda a transcrição.</li>
   </ul>
 </section>
@@ -353,6 +358,7 @@
     <li>Gere legendas ao vivo pelo microfone.</li>
     <li>Legende o áudio do computador no Windows.</li>
     <li><a href="#show-on-phones">Nos celulares</a></li>
+    <li><a href="#dictate-into-other-programs">Ditar em outros programas</a> <small>Só no app completo</small></li>
     <li>Escolha um modelo próprio para a transcrição ao vivo.</li>
     <li>Salve o texto ou guarde o áudio em WAV.</li>
     <li><a href="#interrupted-recordings">Recupere gravações interrompidas</a></li>
@@ -362,6 +368,7 @@
   <h2>Busca e compartilhamento</h2>
   <ul>
     <li>Pesquise nas transcrições salvas.</li>
+    <li><a href="#search-your-recordings">Pesquisar nas suas gravações</a> <small>Só no app completo</small></li>
     <li>Vá direto aos capítulos automáticos.</li>
     <li><a href="#read-and-export-paragraphs">Ler e exportar parágrafos</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Compartilhar uma transcrição como uma página da web</a></li>
@@ -401,6 +408,7 @@
     <li>Execute faster-whisper na CPU.</li>
     <li>Use CUDA em GPUs NVIDIA ou MLX em Apple silicon. <small>Só no app completo</small></li>
     <li>Teste os mecanismos opcionais whisper.cpp ou Parakeet fora da versão empacotada para Mac. <small>Só no app completo</small></li>
+    <li><a href="#kirinki">Kirinki para nove idiomas</a> <small>Só no app completo</small></li>
     <li><a href="#tinyasr">TinyASR para 63 idiomas</a></li>
     <li><a href="/pt-br/try/">Experimente o TinyASR no navegador</a>: de voz para texto em 63 idiomas, download de 33 a 42 MB, sem instalar nada.</li>
     <li>Ajuste o tempo de cada palavra (opcional, no Windows ou ao executar pelo código-fonte). <small>Só no app completo</small></li>
@@ -412,7 +420,7 @@
     <li>Funciona offline após configurar o modelo.</li>
     <li>Verifique a atividade de rede.</li>
     <li>Desative as estatísticas de uso (já desativadas na edição da Microsoft Store até a versão 2.6).</li>
-    <li>A transcrição opcional com Gemini ou Google Cloud envia o áudio. <small>Só no app completo</small></li>
+    <li>A transcrição opcional com Gemini, Google Cloud ou ElevenLabs envia o áudio. <small>Só no app completo</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -435,6 +443,7 @@
   <small>Só no app completo</small>
   <ul>
     <li>Envie arquivos por link via código QR em uma rede Wi-Fi confiável.</li>
+    <li><a href="#use-a-faster-computer-at-home">Usar um computador mais rápido em casa</a></li>
     <li>Ative uma senha ou HTTPS.</li>
     <li>Use a API de tarefas ou a transcrição compatível com OpenAI.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transcrever com um assistente de IA</a></li>
@@ -476,22 +485,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Como evoluiu</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">O que há de novo na versão 2.9? <span class="h2-soft">Fale, pesquise e traduza offline.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">13 falhas corrigidas.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Ditar em outros programas</h3>
+            <p>No Windows, segure F9 e fale. O texto aparece onde está o cursor. Funciona offline.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Mais rápido no Apple silicon</h3>
+            <p>Agora o app usa a GPU do Mac. Em um M2 Pro, o Turbo precisou de cerca de 15 segundos para 4 minutos de fala. O processador levou cerca de 2 minutos.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Traduzir legendas offline</h3>
+            <p>O TinyTranslate, um pequeno modelo do Telegram, faz uma primeira tradução das linhas vazias. Você confere e edita.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki para nove idiomas</h3>
+            <p>Um pequeno modelo offline da Feanor Labs para inglês, espanhol, francês, alemão, italiano, português, polonês, japonês e coreano. Um único download de 133 MB serve para todos.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Pesquisar nas suas gravações</h3>
+            <p>Encontre em uma pasta inteira uma palavra falada e abra a gravação naquela linha.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Usar um computador mais rápido em casa</h3>
+            <p>Pareie dois computadores uma única vez e deixe o mais rápido fazer o trabalho na sua rede doméstica.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Sincronizar um roteiro</h3>
+            <p>Transforme um texto que você já tem em legendas sincronizadas com a gravação.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Fazer um corte bruto</h3>
+            <p>Retire palavras, vícios de linguagem ou pausas longas e salve uma nova gravação. O original fica como está.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Reconhecer vozes que se repetem</h3>
+            <p>O app sugere nomes que conhece do seu projeto. Você confirma.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Procurar palavras que faltam</h3>
+            <p>O app ouve de novo as partes faladas que ficaram sem texto. Ouça cada sugestão antes de aceitá-la.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">O que há de novo na versão 2.8? <span class="h2-soft">Leia, corrija e compartilhe enquanto o app transcreve.</span></h2>
+          <h2 id="previous-release-title">O que há de novo na versão 2.8? <span class="h2-soft">Leia, corrija e compartilhe enquanto o app transcreve.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">Mais de 300 falhas corrigidas.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Acompanhar</h3>
             <p>Copie as primeiras linhas enquanto o app transcreve o restante. Clique em <b>Acompanhar</b> durante a transcrição.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Corrigir de ouvido</h3>
             <p>Ouça uma linha de novo, corrija as palavras e passe para a próxima pelo teclado. Se o app fechar de repente, você pode recuperar as correções salvas.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Nos celulares</h3>
             <p>Em <b>Ao vivo</b>, as pessoas podem escanear um código QR e acompanhar as legendas. Qualquer pessoa com o link pode ler as legendas, então use uma rede Wi-Fi de confiança.</p>
           </article>
@@ -527,7 +585,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">O que há de novo na versão 2.7? <span class="h2-soft">Abas mais simples e mais ajuda com o seu idioma.</span></h2>
+          <h2>O que há de novo na versão 2.7? <span class="h2-soft">Abas mais simples e mais ajuda com o seu idioma.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

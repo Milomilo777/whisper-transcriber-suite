@@ -270,7 +270,7 @@
         <div><a href="#voice">음성 도구(선택 사항)</a></div>
         <div><a href="#comfort">편의 기능</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">버전별 변화</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">버전별 변화</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">‘전체 버전 전용’ 기능은 <a href="/store/#editions">Microsoft Store 버전</a>에서 사용할 수 없습니다.</p>
     <p class="film-note">자막이 있는 영어 동영상입니다. 재생을 누르면 YouTube가 로드됩니다.</p>
@@ -295,7 +295,9 @@
     <li><a href="#review-subtitle-quality">자막 품질 검토</a></li>
     <li><a href="#adjust-subtitle-line-breaks">자막 줄바꿈 조정</a></li>
     <li><a href="#translate-subtitles">자막 번역</a></li>
+    <li><a href="#translate-subtitles-offline">오프라인으로 자막 번역</a> <small>전체 버전 전용</small></li>
     <li><a href="#fix-the-timing">자막 표시 시간 맞추기</a></li>
+    <li><a href="#time-a-script">대본에 시간 지정</a> <small>전체 버전 전용</small></li>
     <li>동영상 사본에 자막을 합성하세요.</li>
     <li>SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX 또는 PDF로 내보내세요.</li>
     <li>oTranscribe, ELAN, InqScribe 또는 Express Scribe용으로 내보내세요.</li>
@@ -327,8 +329,10 @@
     <li><a href="#see-why-a-line-is-flagged">줄에 플래그가 지정된 이유를 확인하세요.</a></li>
     <li>색상으로 단어별 인식 신뢰도를 확인하세요.</li>
     <li><a href="#correct-by-ear">듣고 수정</a></li>
+    <li><a href="#check-for-missing-words">누락된 말 확인</a> <small>전체 버전 전용</small></li>
     <li>텍스트를 찾아 바꾸세요.</li>
     <li>‘음’, ‘어’ 같은 군더더기 말을 제거하세요.</li>
+    <li><a href="#make-a-rough-cut">가편집본 만들기</a> <small>전체 버전 전용</small></li>
     <li>타임스탬프를 수정하세요.</li>
     <li>자막 블록을 나누거나 합치세요.</li>
     <li>Subtitle Edit에서 자막을 여세요(선택 사항, Windows). <small>전체 버전 전용</small></li>
@@ -342,6 +346,7 @@
   <ul>
     <li>오프라인에서 녹음 속 화자를 구분하세요.</li>
     <li>화자 수를 자동 감지하거나 2~10명으로 설정하세요.</li>
+    <li><a href="#recognize-returning-speakers">다시 등장한 화자 알아보기</a></li>
     <li>전사본 전체에서 화자 이름을 바꾸세요.</li>
   </ul>
 </section>
@@ -351,6 +356,7 @@
     <li>마이크 소리를 실시간 자막으로 표시하세요.</li>
     <li>Windows에서 컴퓨터 소리를 실시간 자막으로 표시하세요.</li>
     <li><a href="#show-on-phones">휴대전화에 표시</a></li>
+    <li><a href="#dictate-into-other-programs">다른 프로그램에 말로 입력</a> <small>전체 버전 전용</small></li>
     <li>실시간 전사용 모델을 따로 선택하세요.</li>
     <li>텍스트를 저장하거나 WAV 오디오를 보관하세요.</li>
     <li><a href="#interrupted-recordings">중단된 녹음 복구</a></li>
@@ -360,6 +366,7 @@
   <h2>검색 및 공유</h2>
   <ul>
     <li>저장된 전사본을 한꺼번에 검색하세요.</li>
+    <li><a href="#search-your-recordings">녹음 내용 검색</a> <small>전체 버전 전용</small></li>
     <li>자동 생성된 챕터로 이동하세요.</li>
     <li><a href="#read-and-export-paragraphs">문단 단위로 읽고 내보내기</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">전사본을 단일 웹 페이지로 공유</a></li>
@@ -399,6 +406,7 @@
     <li>CPU에서 faster-whisper를 실행하세요.</li>
     <li>NVIDIA GPU에서는 CUDA를, Apple silicon에서는 MLX를 사용하세요. <small>전체 버전 전용</small></li>
     <li>배포용 Mac 앱을 제외한 환경에서 whisper.cpp 또는 Parakeet를 선택해 써 보세요. <small>전체 버전 전용</small></li>
+    <li><a href="#kirinki">9개 언어를 위한 Kirinki</a> <small>전체 버전 전용</small></li>
     <li><a href="#tinyasr">63개 언어를 지원하는 TinyASR</a></li>
     <li><a href="/ko/try/">브라우저에서 TinyASR 사용해 보기</a>: 63개 언어의 음성을 텍스트로 변환합니다. 다운로드 크기는 33~42 MB이며 설치할 필요가 없습니다.</li>
     <li>단어의 시간 위치를 보정하세요(선택 사항, Windows 또는 소스 코드로 실행 시). <small>전체 버전 전용</small></li>
@@ -410,7 +418,7 @@
     <li>모델을 설정하면 오프라인에서 전사할 수 있습니다.</li>
     <li>네트워크 활동을 확인하세요.</li>
     <li>사용 통계를 끌 수 있습니다(Store 에디션은 2.6 버전까지 기본적으로 꺼져 있음).</li>
-    <li>Gemini 또는 Google Cloud 전사를 선택하면 오디오가 업로드됩니다. <small>전체 버전 전용</small></li>
+    <li>Gemini, Google Cloud 또는 ElevenLabs 전사를 선택하면 오디오가 업로드됩니다. <small>전체 버전 전용</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -433,6 +441,7 @@
   <small>전체 버전 전용</small>
   <ul>
     <li>신뢰할 수 있는 Wi-Fi에서 QR 링크로 파일을 보내세요.</li>
+    <li><a href="#use-a-faster-computer-at-home">집에 있는 더 빠른 컴퓨터 활용</a></li>
     <li>비밀번호를 설정하거나 HTTPS를 켜세요.</li>
     <li>작업 관리 API 또는 OpenAI 호환 전사 인터페이스를 사용하세요.</li>
     <li><a href="#transcribe-with-an-ai-assistant">AI 도우미로 전사하기</a></li>
@@ -474,22 +483,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">버전별 변화</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">2.9의 새로운 기능. <span class="h2-soft">말로 입력하고, 검색하고, 번역하세요. 모두 오프라인으로.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">오류 13개를 고쳤습니다.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>다른 프로그램에 말로 입력</h3>
+            <p>Windows에서 F9를 누른 채 말하세요. 커서 위치에 텍스트가 입력됩니다. 오프라인으로 작동합니다.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Apple 실리콘에서 더 빠르게</h3>
+            <p>이제 앱이 Mac의 GPU를 사용합니다. M2 Pro에서 4분 분량의 음성을 처리하는 데 Turbo로 약 15초가 걸렸습니다. 프로세서로는 약 2분이 걸렸습니다.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>오프라인으로 자막 번역</h3>
+            <p>Telegram의 소형 모델 TinyTranslate가 비어 있는 줄의 번역 초안을 만듭니다. 확인하고 다듬는 일은 직접 하시면 됩니다.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>9개 언어를 위한 Kirinki</h3>
+            <p>Feanor Labs가 만든 소형 오프라인 모델로 영어, 스페인어, 프랑스어, 독일어, 이탈리아어, 포르투갈어, 폴란드어, 일본어, 한국어를 지원합니다. 133 MB 파일 하나만 내려받으면 모두 쓸 수 있습니다.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>녹음 내용 검색</h3>
+            <p>폴더 전체에서 말한 단어를 찾아 해당 줄에서 바로 녹음을 여세요.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>집에 있는 더 빠른 컴퓨터 활용</h3>
+            <p>컴퓨터 두 대를 한 번만 연결해 두면 홈 네트워크에서 더 빠른 컴퓨터에 작업을 맡길 수 있습니다.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>대본에 시간 지정</h3>
+            <p>이미 가지고 있는 글을 녹음에 맞는 자막으로 만드세요.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>가편집본 만들기</h3>
+            <p>단어나 ‘음’, ‘어’ 같은 군더더기 말, 긴 침묵을 빼고 새 녹음으로 저장하세요. 원본은 그대로 남습니다.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>다시 등장한 화자 알아보기</h3>
+            <p>앱이 프로젝트에서 이미 알고 있는 이름을 제안합니다. 확정은 사용자가 직접 합니다.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>누락된 말 확인</h3>
+            <p>텍스트가 없는 말소리를 앱이 다시 듣습니다. 제안마다 먼저 재생해 들어 보고 적용하세요.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">2.8의 새로운 기능. <span class="h2-soft">전사 중에도 읽고, 고치고, 공유할 수 있어요.</span></h2>
+          <h2 id="previous-release-title">2.8의 새로운 기능. <span class="h2-soft">전사 중에도 읽고, 고치고, 공유할 수 있어요.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">오류를 300개 넘게 고쳤습니다.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>전사 중 읽기</h3>
             <p>앱이 나머지 내용을 전사하는 동안 앞부분의 몇 줄을 복사할 수 있어요. 작업 중에 <b>전사 중 읽기</b>를 클릭하세요.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>듣고 수정</h3>
             <p>한 줄을 다시 듣고 단어를 고친 뒤 키보드로 다음 줄로 넘어가세요. 앱이 갑자기 종료돼도 저장한 수정 내용은 복구할 수 있어요.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>휴대전화에 표시</h3>
             <p><b>실시간</b>에서 다른 사람들이 QR 코드를 스캔해 자막을 실시간으로 읽을 수 있어요. 링크가 있는 사람은 누구나 자막을 볼 수 있으니 신뢰할 수 있는 Wi-Fi를 사용하세요.</p>
           </article>
@@ -525,7 +583,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">2.7의 새로운 기능. <span class="h2-soft">더 간단해진 탭, 더 든든해진 언어 지원.</span></h2>
+          <h2>2.7의 새로운 기능. <span class="h2-soft">더 간단해진 탭, 더 든든해진 언어 지원.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
