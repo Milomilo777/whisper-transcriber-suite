@@ -425,6 +425,84 @@ def test_disagreeing_labels_cannot_replace_text_at_end(engine, label):
     assert bool(row["words"]) == (label == "hello")
 
 
+@pytest.mark.parametrize("ratio, again", [(2.4, False), (2.5, True)])
+def test_only_a_looping_block_is_read_again(engine, monkeypatch, ratio, again):
+    e = engine
+    e.opts["words"] = False
+    monkeypatch.setattr(e.decoder, "_CHUNK_SECONDS", 2)
+    calls = []
+
+    def line(start, text, ratio=1.0):
+        return SimpleNamespace(start=start, end=start + 1, text=text, words=None, compression_ratio=ratio)
+
+    def transcribe(samples, **kw):
+        calls.append(kw)
+        if "temperature" not in kw:
+            return iter([line(0., "one"), line(1., "two")]), SimpleNamespace(language="zh")
+        second = [line(0., "one"), line(1., "no " * 9, ratio)] if len(calls) == 2 else [line(0., "same")]
+        return iter(second), SimpleNamespace(language="zh")
+
+    e.model.transcribe = transcribe
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped:
+        rows = e.decoder.decode(e.manager, audio(6 * 16000), e.opts, rev, stopped)["segments"]
+    assert [(r["start"], r["text"]) for r in rows] == [
+        (0, "same"), (2, "one"), (3, "two" if again else "no " * 9), (4, "same")]
+    first = dict(task="transcribe", language="zh", temperature=0.0, word_timestamps=False)
+    retry = {k: v for k, v in first.items() if k != "temperature"}
+    assert calls == [first | {"language": None}, first, *([retry] if again else []), first]
+
+
+def test_cancel_stops_the_second_reading(engine):
+    e = engine
+    row = SimpleNamespace(start=0., end=1., text="no", words=None, compression_ratio=9.)
+    read = []
+
+    def transcribe(samples, **kw):
+        def rows():
+            for n in range(3):
+                if "temperature" not in kw:
+                    read.append(n)
+                    e.manager.cancel_lan()
+                yield row
+        return rows(), SimpleNamespace(language="zh")
+
+    e.model.transcribe = transcribe
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped, pytest.raises(RuntimeError):
+        e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)
+    assert read == [0]
+
+
+def test_cancel_between_two_tries_of_one_window(engine, monkeypatch):
+    """The second reading may try one window six times. Each try asks first."""
+    e = engine
+    tries = []
+
+    class Library(_Model):
+        def transcribe(self, samples, **kw):
+            def rows():
+                for _ in range(1 if "temperature" in kw else 6):
+                    tries.append(self.model.generate("features", beam_size=5))
+                yield SimpleNamespace(start=0., end=1., text="no", words=None, compression_ratio=9.)
+            return rows(), SimpleNamespace(language="zh")
+
+    def generate(features, *, beam_size):
+        if len(tries) == 2:
+            e.manager.cancel_lan()
+        return features, beam_size
+
+    fields = dict(vars(e.model))
+    del fields["transcribe"]
+    fields["model"].generate = generate
+    monkeypatch.setattr(e.transcriber, "MODEL", Library(**fields))
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped, pytest.raises(RuntimeError):
+        e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)
+    assert tries == [("features", 5)] * 3
+    assert e.transcriber.MODEL.model.generate is generate  # The shared model is untouched.
+
+
 @pytest.mark.parametrize("edge", [0, 1])
 def test_digital_silence_keeps_original_clocks(engine, monkeypatch, edge):
     e = engine

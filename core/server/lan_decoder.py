@@ -24,6 +24,8 @@ _MAX_SECONDS = 7200
 _MAX_SEGMENTS = 30000
 _MAX_WORDS = 150000
 _IDLE_CHECK = 1.0
+# faster-whisper's own default limit (compression_ratio_threshold).
+_LOOP_RATIO = 2.4
 
 
 def _watch_weights(manager: JobManager, model: weakref.ReferenceType[Any]) -> None:
@@ -181,6 +183,20 @@ def capabilities(manager: JobManager, options: dict[str, Any]) -> str:
         return revision
 
 
+class _Stoppable:
+    """The loaded weights, asking before every try. One window may need several."""
+
+    def __init__(self, weights: Any, check: Callable[[], None]) -> None:
+        self._weights, self._check = weights, check
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._weights, name)
+
+    def generate(self, *args: Any, **kwargs: Any) -> Any:
+        self._check()
+        return self._weights.generate(*args, **kwargs)
+
+
 def _span(item: Any, offset: float) -> tuple[float, float]:
     start, end = float(item.start), float(item.end)
     if not (math.isfinite(start) and math.isfinite(end) and 0 <= start <= end):
@@ -209,6 +225,7 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
         # Silence the library on our private view only.
         model = copy.copy(loaded)
         model.logger = logging.Logger("private", level=logging.CRITICAL + 1)
+        model.model = _Stoppable(loaded.model, check)
         file.seek(0)
         try:
             wav = wave.open(file, "rb")
@@ -241,9 +258,9 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
                 # wire result. Detect it on one second and ignore any text.
                 left = int(signal.argmax()) // _RATE * _RATE
                 right = min(count, _RATE) if silent else count - int(signal[::-1].argmax()) // _RATE * _RATE
+                task = "translate" if options["translate"] else "transcribe"
                 items, info = model.transcribe(
-                    samples[left:right], language=language or None,
-                    task="translate" if options["translate"] else "transcribe",
+                    samples[left:right], language=language or None, task=task,
                     # Sampling fallback produces a different transcript on a repeat run.
                     temperature=0.0, word_timestamps=options["words"],
                 )
@@ -253,8 +270,19 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
                 language = info.language
                 if silent:
                     continue
-                offset = (first + left) / _RATE
+                heard: Any = []
                 for item in items:
+                    check()
+                    if getattr(item, "compression_ratio", 0) > _LOOP_RATIO:
+                        # Small models can repeat one word to the end of the block.
+                        # Read only such a block again, with the library's own
+                        # fallback, as a local run does.
+                        heard = model.transcribe(samples[left:right], language=language, task=task,
+                                                 word_timestamps=options["words"])[0]
+                        break
+                    heard.append(item)
+                offset = (first + left) / _RATE
+                for item in heard:
                     check()
                     if len(segments) >= _MAX_SEGMENTS:
                         raise ValueError("Speech result too large")
