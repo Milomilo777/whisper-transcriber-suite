@@ -43,7 +43,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-12-12",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "name": "Vibe vs Whisper Transcriber Suite: free alternative",
       "url": "https://whisper-transcriber-suite.com/compare/vibe/",
       "inLanguage": "en"
@@ -56,7 +56,7 @@
           "name": "Which app is better for AMD or Intel GPUs vs NVIDIA GPUs?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Vibe uses Vulkan for GPU acceleration, which makes it a strong fit if you want Vulkan support rather than CUDA. Whisper Transcriber Suite accelerates NVIDIA GPUs through CUDA (with one-click cuBLAS setup when needed) and Apple Silicon Macs through MLX, while AMD and Intel GPUs run on the CPU."
+            "text": "Vibe uses Vulkan for GPU acceleration, which makes it a strong fit if you want Vulkan support rather than CUDA. Whisper Transcriber Suite accelerates NVIDIA GPUs through CUDA (with one-click cuBLAS setup when needed) and Apple Silicon Macs through MLX, while AMD and Intel GPUs run on the CPU unless you try the experimental whisper.cpp graphics option on Windows or Linux."
           }
         },
         {
@@ -80,7 +80,7 @@
           "name": "Do my recordings stay on my computer in Whisper Transcriber Suite?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "With the default local engines, your audio and transcripts stay on your computer. Usage statistics (no file names, audio or transcript text) are on by default in the full app and can be turned off under Help → Usage statistics. Two optional cloud engines stay off unless you enable them, and File → Work offline stops automatic requests and blocks online app features."
+            "text": "With the default local engines, your audio and transcripts stay on your computer. Usage statistics (no file names, audio or transcript text) are on by default in the full app and can be turned off under Help → Usage statistics. Three optional cloud engines stay off unless you enable them, and File → Work offline stops automatic requests and blocks online app features."
           }
         }
       ]
@@ -134,7 +134,7 @@
           <tr><th scope="row">PDF export</th><td>Yes</td><td>Yes</td></tr>
           <tr><th scope="row">YouTube input</th><td>Download and transcribe (yt-dlp bundled)</td><td>Transcribe from URL</td></tr>
           <tr><th scope="row">Local HTTP API and MCP</th><td>JSON API, OpenAI-compatible route, LAN web UI and MCP with clip selection for local files</td><td>OpenAI-compatible local HTTP API via vibe-server; MCP unverified</td></tr>
-          <tr><th scope="row">Live audio</th><td>Microphone (all platforms), system audio (Windows), both together (Windows), caption window and recovery of interrupted recordings</td><td>Microphone and system audio recording for transcription</td></tr>
+          <tr><th scope="row">Live audio</th><td>Microphone (all platforms), system audio (Windows), both together (Windows), dictation into other programs (Windows), caption window and recovery of interrupted recordings</td><td>Microphone and system audio recording for transcription</td></tr>
         </tbody>
       </table>
     </div>
@@ -143,7 +143,7 @@
     <h2>When Vibe is the better choice</h2>
     <p>Vibe is an MIT-licensed transcription app with packages for Windows, macOS and Linux.</p>
     <ul>
-      <li><strong>Vulkan GPU acceleration and CoreML.</strong> Vibe uses Vulkan for GPU acceleration (and CoreML on Apple Silicon per project docs), making it an appealing choice when you prefer Vulkan or run non-NVIDIA graphics hardware. Whisper Transcriber Suite accelerates NVIDIA GPUs via CUDA and Apple Silicon Macs via MLX, while AMD and Intel GPUs run on the CPU.</li>
+      <li><strong>Vulkan GPU acceleration and CoreML.</strong> Vibe uses Vulkan for GPU acceleration (and CoreML on Apple Silicon per project docs), making it an appealing choice when you prefer Vulkan or run non-NVIDIA graphics hardware. Whisper Transcriber Suite accelerates NVIDIA GPUs via CUDA and Apple Silicon Macs via MLX, while AMD and Intel GPUs run on the CPU unless you try the experimental whisper.cpp graphics option on Windows or Linux.</li>
       <li><strong>Native Linux packages (.deb and .rpm).</strong> Vibe ships DEB and RPM packages for Debian/Ubuntu and Fedora/RHEL-based Linux desktops. Whisper Transcriber Suite has no DEB or RPM. It offers an x86_64 AppImage, CPU only, or an install script for source.</li>
       <li><strong>Documented Windows installer signing.</strong> Vibe’s current release notes list signed Windows builds. Windows may show SmartScreen for the unsigned Whisper Transcriber Suite installer.</li>
       <li><strong>A lighter, focused interface.</strong> Vibe combines batch transcription, speaker labels and document export in one desktop app. Its separate local runner exposes an OpenAI-compatible HTTP API.</li>
@@ -153,7 +153,7 @@
     <p>Whisper Transcriber Suite is a strong Vibe alternative when you run long batches, work on Windows machines without admin rights, need subtitle quality checks, or automate jobs over a local network:</p>
     <ul>
       <li><strong>Windows Portable ZIP and resumable batch queue.</strong> Run the Windows x64 Portable ZIP from any folder or USB drive without admin rights. Queue many files or a folder with pause, resume, live speed and time-left readouts, checkpoint recovery for interrupted <code>faster-whisper</code> runs, a watched folder, and named presets.</li>
-      <li><strong>NVIDIA CUDA and Apple Silicon MLX engines.</strong> Pick between <code>faster-whisper</code> (CUDA or CPU), MLX Whisper on Apple Silicon, <code>whisper.cpp</code>, and NVIDIA Parakeet TDT v3—with one-click <strong>Install GPU support</strong> if NVIDIA's cuBLAS library is missing on Windows.</li>
+      <li><strong>NVIDIA CUDA and Apple Silicon MLX engines.</strong> Pick between <code>faster-whisper</code> (CUDA or CPU), MLX Whisper on Apple Silicon, <code>whisper.cpp</code>, NVIDIA Parakeet TDT v3, and the small engines TinyASR and Kirinki—with one-click <strong>Install GPU support</strong> if NVIDIA's cuBLAS library is missing on Windows.</li>
       <li><strong>14 export formats including PDF, ASS, and research formats.</strong> Beyond SRT, VTT, and DOCX, export PDF (with right-to-left script joining for Persian, Arabic, and Urdu), styled ASS subtitles with karaoke timing, TSV, TXT, JSON, LRC, Markdown, oTranscribe, ELAN, InqScribe, and Express Scribe—plus an offline HTML transcript page.</li>
       <li><strong>Transcript viewer, subtitle checker, and YouTube burn-in.</strong> Use playback with VLC, speaker renaming, filler removal, timestamp edits, and an advisory subtitle quality panel (reading speed, line length, overlaps), or open the SRT in Subtitle Edit on Windows. Bundled <code>yt-dlp</code> downloads videos, reuses existing subtitles when available, and can burn subtitles into an MP4.</li>
       <li><strong>Local HTTP API, LAN phone upload, and MCP.</strong> Share a browser transcription page over Wi-Fi with a QR code, call the OpenAI-compatible <code>/v1/audio/transcriptions</code> route from scripts or Open WebUI, send webhooks or Obsidian notes on finish, or connect AI assistants via MCP.</li>
@@ -177,7 +177,7 @@
     <div class="faq-list">
       <article class="qa">
         <h3>Which app is better for AMD or Intel GPUs vs NVIDIA GPUs?</h3>
-        <div class="faq-a"><p>Vibe uses Vulkan for GPU acceleration, which makes it a strong fit if you want Vulkan support rather than CUDA. Whisper Transcriber Suite accelerates NVIDIA GPUs through CUDA (with one-click cuBLAS setup when needed) and Apple Silicon Macs through MLX, while AMD and Intel GPUs run on the CPU.</p></div>
+        <div class="faq-a"><p>Vibe uses Vulkan for GPU acceleration, which makes it a strong fit if you want Vulkan support rather than CUDA. Whisper Transcriber Suite accelerates NVIDIA GPUs through CUDA (with one-click cuBLAS setup when needed) and Apple Silicon Macs through MLX, while AMD and Intel GPUs run on the CPU unless you try the experimental whisper.cpp graphics option on Windows or Linux.</p></div>
       </article>
       <article class="qa">
         <h3>Do both Vibe and Whisper Transcriber Suite export DOCX and speaker labels?</h3>
@@ -189,7 +189,7 @@
       </article>
       <article class="qa">
         <h3>Do my recordings stay on my computer in Whisper Transcriber Suite?</h3>
-        <div class="faq-a"><p>With the default local engines, your audio and transcripts stay on your computer. Usage statistics (no file names, audio or transcript text) are on by default in the full app and can be turned off under Help → Usage statistics. Two optional cloud engines stay off unless you enable them, and File → Work offline stops automatic requests and blocks online app features.</p></div>
+        <div class="faq-a"><p>With the default local engines, your audio and transcripts stay on your computer. Usage statistics (no file names, audio or transcript text) are on by default in the full app and can be turned off under Help → Usage statistics. Three optional cloud engines stay off unless you enable them, and File → Work offline stops automatic requests and blocks online app features.</p></div>
       </article>
     </div>
 

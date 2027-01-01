@@ -17,7 +17,7 @@ Everything else is secondary to that path. (The Store edition has no link field 
 ## Principles
 
 ### 1. Recordings stay on the user's computer
-- The default engine is local. The two cloud speech engines (Gemini, Google Cloud) and a remote AI provider are
+- The default engine is local. The three cloud speech engines (Gemini, Google Cloud, ElevenLabs Scribe) and a remote AI provider are
   used only after the user picks and configures them. The optional finish webhook sends a job summary, and the transcript
   text only if the user ticks that option.
   Source: `docs/ROADMAP.md` "What the project deliberately does not do"; `README.md` "What leaves your computer".

@@ -155,7 +155,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-28",
+  "dateModified": "2027-01-01",
   "name": "All Features: Free Offline Whisper Transcription App",
   "url": "https://whisper-transcriber-suite.com/features/",
   "inLanguage": "en"
@@ -271,7 +271,7 @@
 <!-- i18n:en-only -->        <div><a href="#known-limits">Known limits</a></div>
 <!-- i18n:localized
 -->      </div>
-      <div class="versions"><a href="#whats-new">How it grew</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">How it grew</a><a translate="no" href="#v2-9">2.9</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Full app only” means unavailable in the <a href="/store/#editions">Microsoft Store edition</a>.</p>
     <p class="film-note">Videos in English with captions. YouTube loads when you press play.</p>
@@ -296,7 +296,9 @@
     <li><a href="#review-subtitle-quality">Review subtitle quality</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Adjust subtitle line breaks</a></li>
     <li><a href="#translate-subtitles">Translate subtitles</a></li>
+    <li><a href="#translate-subtitles-offline">Translate subtitles offline</a> <small>Full app only</small></li>
     <li><a href="#fix-the-timing">Fix the timing</a></li>
+    <li><a href="#time-a-script">Time a script</a> <small>Full app only</small></li>
     <li>Burn subtitles into a video copy.</li>
     <li>Export SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX or PDF.</li>
     <li>Export for oTranscribe, ELAN, InqScribe or Express Scribe.</li>
@@ -328,8 +330,10 @@
     <li><a href="#see-why-a-line-is-flagged">See why a line is flagged.</a></li>
     <li>Check word confidence by colour.</li>
     <li><a href="#correct-by-ear">Correct by ear</a></li>
+    <li><a href="#check-for-missing-words">Check for missing words</a> <small>Full app only</small></li>
     <li>Find and replace text.</li>
     <li>Remove filler words.</li>
+    <li><a href="#make-a-rough-cut">Make a rough cut</a> <small>Full app only</small></li>
     <li>Correct timestamps.</li>
     <li>Split or join subtitle cues.</li>
     <li>Open subtitles in Subtitle Edit (optional, Windows). <small>Full app only</small></li>
@@ -343,6 +347,7 @@
   <ul>
     <li>Identify speakers offline in recordings.</li>
     <li>Detect the count or set 2 to 10.</li>
+    <li><a href="#recognize-returning-speakers">Recognize returning speakers</a></li>
     <li>Rename a speaker throughout.</li>
   </ul>
 </section>
@@ -352,6 +357,7 @@
     <li>Caption a microphone.</li>
     <li>Caption computer audio on Windows.</li>
     <li><a href="#show-on-phones">Show on phones</a></li>
+    <li><a href="#dictate-into-other-programs">Dictate into other programs</a> <small>Full app only</small></li>
     <li>Choose a separate live model.</li>
     <li>Save text or keep WAV audio.</li>
     <li><a href="#interrupted-recordings">Recover interrupted recordings</a></li>
@@ -361,6 +367,7 @@
   <h2>Find and share</h2>
   <ul>
     <li>Search across saved transcripts.</li>
+    <li><a href="#search-your-recordings">Search your recordings</a> <small>Full app only</small></li>
     <li>Jump to automatic chapters.</li>
     <li><a href="#read-and-export-paragraphs">Read and export paragraphs</a></li>
     <li><a href="#share-a-transcript-as-one-web-page">Share a transcript as one web page</a></li>
@@ -400,6 +407,7 @@
     <li>Run faster-whisper on CPU.</li>
     <li>Use CUDA on NVIDIA GPUs or MLX on Apple silicon. <small>Full app only</small></li>
     <li>Try optional whisper.cpp or Parakeet outside the packaged Mac app. <small>Full app only</small></li>
+    <li><a href="#kirinki">Kirinki for nine languages</a> <small>Full app only</small></li>
     <li><a href="#tinyasr">TinyASR for 63 languages</a></li>
     <li><a href="/try/">Try TinyASR in your browser</a>: speech to text in 63 languages, a download of 33 to 42 MB, nothing to install.</li>
     <li>Refine word timing (optional, Windows or source). <small>Full app only</small></li>
@@ -411,7 +419,7 @@
     <li>Work offline after model setup.</li>
     <li>Check network activity.</li>
     <li>Turn off usage statistics (already off in the Store edition up to 2.6).</li>
-    <li>Optional Gemini and Google Cloud transcription upload audio. <small>Full app only</small></li>
+    <li>Optional Gemini, Google Cloud and ElevenLabs transcription upload audio. <small>Full app only</small></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
         <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
@@ -434,6 +442,7 @@
   <small>Full app only</small>
   <ul>
     <li>Send files by QR link on trusted Wi-Fi.</li>
+    <li><a href="#use-a-faster-computer-at-home">Use a faster computer at home</a></li>
     <li>Enable a password or HTTPS.</li>
     <li>Use the job API or OpenAI-compatible transcription.</li>
     <li><a href="#transcribe-with-an-ai-assistant">Transcribe with an AI assistant</a></li>
@@ -475,10 +484,10 @@
       <h2>Known limits</h2>
       <ul>
         <li>Windows builds are unsigned and Mac builds are not notarized. Expect a warning on first launch.</li>
-        <li>GPU acceleration works with NVIDIA cards through CUDA and on M-series Macs through MLX.</li>
+        <li>GPU acceleration works with NVIDIA cards through CUDA and on M-series Macs through MLX. On Windows and Linux, whisper.cpp can also try an AMD or Intel graphics chip (experimental).</li>
         <li>The Linux AppImage is for x86_64. It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the source install. Its built-in player plays sound without VLC; for video it needs VLC from your distribution’s packages, not the Snap or Flatpak version. With PipeWire, Live needs the package <code>pipewire-alsa</code>, which most desktops have; on Debian 13 with KDE it must be installed. Persian and Arabic file names appear with unjoined letters in reverse order in the path box and the file dialog, but the files open normally. See <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md#known-limits" rel="noopener">all known limits</a>. Linux also installs from source with a script. There is no .deb, Flatpak or Snap package.</li>
-        <li>Live captures system audio only on Windows. It does not tell individual speakers apart and does not translate.</li>
-        <li>Whisper translates only into English. Large v3 Turbo, English-only models and models trained for one language cannot translate. For other target languages, use the optional AI tools.</li>
+        <li>Live captures system audio only on Windows. It does not tell individual speakers apart while you speak and does not translate. With the microphone alone and the audio kept, it can label speakers after Stop. These labels are estimates. Dictation into other programs works on Windows only.</li>
+        <li>Whisper translates only into English. Large v3 Turbo, English-only models and models trained for one language cannot translate. For other target languages, draft subtitle lines offline with TinyTranslate, type them yourself or use the optional AI tools. Check machine drafts before you save. Small models such as TinyASR, Kirinki and TinyTranslate make more mistakes. Review names, numbers and translations.</li>
         <li>A link to one video downloads only that video, even if it belongs to a playlist. Use the playlist's own link to choose up to 200 videos at once.</li>
         <li>The web page and API handle one job at a time. Use them on trusted networks.</li>
         <li>Whisper can invent or repeat text when speech is very weak, noisy or overlapping. Quality aids reduce these errors but cannot eliminate them.</li>
@@ -491,22 +500,71 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">How it grew</h2>
-      <div data-release="2.8.0">
+      <div data-release="2.9.0">
+        <header class="section-head" id="v2-9">
+          <h2 id="new-title">What's new in 2.9. <span class="h2-soft">Speak, search and translate offline.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2027-01-01">2027-01-01</time>
+          <p class="section-lede">13 bugs fixed.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="dictate-into-other-programs" id="dictate-into-other-programs">
+            <h3>Dictate into other programs</h3>
+            <p>On Windows, hold F9 and speak. The text appears at your cursor. It works offline.</p>
+          </article>
+          <article class="new-card" data-release-feature="faster-on-apple-silicon" id="faster-on-apple-silicon">
+            <h3>Faster on Apple silicon</h3>
+            <p>The app now uses the Mac's GPU. On an M2 Pro, Turbo needed about 15 seconds for 4 minutes of speech. The processor took about 2 minutes.</p>
+          </article>
+          <article class="new-card" data-release-feature="translate-subtitles-offline" id="translate-subtitles-offline">
+            <h3>Translate subtitles offline</h3>
+            <p>TinyTranslate, a small model from Telegram, drafts the empty lines. You check and edit them.</p>
+          </article>
+          <article class="new-card" id="kirinki">
+            <h3>Kirinki for nine languages</h3>
+            <p>A small offline model by Feanor Labs for English, Spanish, French, German, Italian, Portuguese, Polish, Japanese and Korean. One 133 MB download covers them all.</p>
+          </article>
+          <article class="new-card" id="search-your-recordings">
+            <h3>Search your recordings</h3>
+            <p>Find a spoken word in a whole folder and open the recording at that line.</p>
+          </article>
+          <article class="new-card" id="use-a-faster-computer-at-home">
+            <h3>Use a faster computer at home</h3>
+            <p>Pair two computers once and let the faster one do the work in your home network.</p>
+          </article>
+          <article class="new-card" id="time-a-script">
+            <h3>Time a script</h3>
+            <p>Turn a text you already have into subtitles that fit the recording.</p>
+          </article>
+          <article class="new-card" id="make-a-rough-cut">
+            <h3>Make a rough cut</h3>
+            <p>Leave out words, filler words or long pauses and save a new recording. The original stays as it is.</p>
+          </article>
+          <article class="new-card" id="recognize-returning-speakers">
+            <h3>Recognize returning speakers</h3>
+            <p>The app suggests names it knows from your project. You confirm them.</p>
+          </article>
+          <article class="new-card" id="check-for-missing-words">
+            <h3>Check for missing words</h3>
+            <p>The app listens again to speech that has no text. Play each suggestion before you take it.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-8">
-          <h2 id="new-title">What's new in 2.8. <span class="h2-soft">Read, correct and share as you go.</span></h2>
+          <h2 id="previous-release-title">What's new in 2.8. <span class="h2-soft">Read, correct and share as you go.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
           <p class="section-lede">More than 300 bugs fixed.</p>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="read-along" id="read-along">
+          <article class="new-card" id="read-along">
             <h3>Read along</h3>
             <p>Copy the first lines while the app transcribes the rest. Click <b>Read along</b> during a job.</p>
           </article>
-          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+          <article class="new-card" id="correct-by-ear">
             <h3>Correct by ear</h3>
             <p>Replay a line, fix the words and move on with the keyboard. After a crash you can recover saved corrections.</p>
           </article>
-          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+          <article class="new-card" id="show-on-phones">
             <h3>Show on phones</h3>
             <p>In <b>Live</b>, let people scan a QR code and follow the captions. Anyone with the link can read them, so use Wi-Fi you trust.</p>
           </article>
@@ -542,7 +600,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="previous-release-title">What's new in 2.7. <span class="h2-soft">Simpler tabs and more help with your language.</span></h2>
+          <h2>What's new in 2.7. <span class="h2-soft">Simpler tabs and more help with your language.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">

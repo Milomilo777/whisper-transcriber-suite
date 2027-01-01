@@ -43,7 +43,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-12-12",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "name": "Subtitle Edit vs Whisper Transcriber Suite for subtitles",
       "url": "https://whisper-transcriber-suite.com/compare/subtitle-edit/",
       "inLanguage": "en"
@@ -134,7 +134,7 @@
           <tr><th scope="row">YouTube input</th><td>Download and transcribe (yt-dlp bundled)</td><td>Stream URL in video player via mpv and yt-dlp</td></tr>
           <tr><th scope="row">Subtitle editing focus</th><td>Transcript viewer, single-cue timing, subtitle quality checks and adjustable line breaks</td><td>Full subtitle timing and waveform editor</td></tr>
           <tr><th scope="row">Local HTTP API and MCP</th><td>JSON API, OpenAI-compatible route, LAN web UI and MCP with clip selection for local files</td><td>SeConv CLI for subtitle conversion</td></tr>
-          <tr><th scope="row">Live audio</th><td>Microphone (all platforms), system audio (Windows), both together (Windows), caption window and recovery of interrupted recordings</td><td>Microphone dictation into the text box, off by default</td></tr>
+          <tr><th scope="row">Live audio</th><td>Microphone (all platforms), system audio (Windows), both together (Windows), dictation into other programs (Windows), caption window and recovery of interrupted recordings</td><td>Microphone dictation into the text box, off by default</td></tr>
         </tbody>
       </table>
     </div>
@@ -159,7 +159,7 @@
       <li><strong>Local HTTP API, phone upload, MCP, and live audio.</strong> Share a local browser page over Wi-Fi via QR code, call the OpenAI-compatible <code>/v1/audio/transcriptions</code> route or MCP endpoint, and transcribe a live microphone or Windows system audio on the <strong>Live</strong> tab.</li>
       <li><strong>42 interface languages and Windows Portable ZIP.</strong> Menus come in 42 languages, with both a Windows installer and a Portable ZIP.</li>
     </ul>
-    <p>Trade-offs to note: Whisper Transcriber Suite's Windows builds from GitHub are unsigned and its Mac builds are not notarized (first launch prompts a warning), the Linux AppImage is for x86_64 and runs on the CPU only (Linux also installs from source via a script), and GPU acceleration is NVIDIA CUDA or Apple Silicon MLX (AMD and Intel GPUs run on CPU).</p>
+    <p>Trade-offs to note: Whisper Transcriber Suite's Windows builds from GitHub are unsigned and its Mac builds are not notarized (first launch prompts a warning), the Linux AppImage is for x86_64 and runs on the CPU only (Linux also installs from source via a script), and GPU acceleration is NVIDIA CUDA or Apple Silicon MLX (AMD and Intel GPUs run on CPU unless you try the experimental whisper.cpp graphics option).</p>
 
     <h2>Privacy and offline use</h2>
     <p>With local engines, your audio and transcripts stay on your computer. The full app sends usage statistics by default, including a random install ID and run metrics. You can turn them off under <strong>Help → Usage statistics</strong>. See <a href="/privacy/">what the app sends and how Work offline works</a>.</p>

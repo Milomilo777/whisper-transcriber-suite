@@ -50,6 +50,9 @@ To work offline with a private recording, download the model first using a
 sample file. Then turn on **File → Work offline** before opening your recording.
 See [Work offline](../WORK_OFFLINE.md) for ways to check network activity.
 
+For dictation, offline subtitle translation and the other tools added in
+2.9.0, see [What you can try in 2.9.0](../NEW_IN_2.9.md).
+
 ---
 
 ## 2. Transcribe a file (the main job)

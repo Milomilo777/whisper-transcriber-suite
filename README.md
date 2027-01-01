@@ -9,7 +9,7 @@
 [![CI](https://github.com/Milomilo777/whisper-transcriber-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/Milomilo777/whisper-transcriber-suite?label=release&color=207a80)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest)
 [![downloads](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/total.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases)
-[![v2.8.0 highlights](https://img.shields.io/badge/what%27s_new-v2.8.0-207a80)](#whats-new-in-28)
+[![v2.9.0 highlights](https://img.shields.io/badge/what%27s_new-v2.9.0-207a80)](#whats-new-in-29)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)](LICENSE)
 
 <a href="https://sourceforge.net/projects/whisper-transcriber-suite/"><img src="https://b.sf-syn.com/badge_img/4152501/oss-users-love-us-white?variant_id=sf&r=https://github.com/Milomilo777/whisper-transcriber-suite" alt="SourceForge award: Open Source users love Whisper Transcriber Suite" width="110"></a>
@@ -22,7 +22,7 @@
 
 The free Microsoft Store edition for Windows is certified by Microsoft. It has [fewer features](#download) than the full app above.
 
-[Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.8.0](#whats-new-in-28)
+[Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.9.0](#whats-new-in-29)
 
 [![Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6](https://img.youtube.com/vi/g5FNUlISvVA/maxresdefault.jpg)](https://www.youtube.com/watch?v=g5FNUlISvVA "Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6 (1:00)")
 
@@ -34,20 +34,22 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 
 </div>
 
-## What's new in 2.8
+## What's new in 2.9
 
-- **Read along.** Copy the first lines while the app transcribes the rest.
-- **Correct by ear.** Replay a line, fix the words and move on with the keyboard.
-- **Show on phones.** Scan a QR code to follow live captions on trusted Wi-Fi.
-- **TinyASR.** A small offline engine for 63 languages, 33 to 42 MB each. It did well in our Persian and Arabic tests; Whisper is better in English and German. The app shows [its error rate](docs/evaluations/tinyasr/README.md) alongside Whisper’s where available.
-- **Whole playlists.** Paste a link and choose up to 200 videos at once.
-- **Whole folders.** Include subfolders and skip recordings that already have transcripts.
-- **Translate subtitles.** Type beside the original and pick up where you left off.
-- **Fix the timing.** Match subtitles to the speech in your recording, or read one passage again with another model.
-- **Clear away music.** Separate voices first, with nothing extra to install.
-- **Linux.** The AppImage is out of beta.
+- **Dictate anywhere on Windows.** Hold F9, speak, and the text appears at your cursor. It works offline.
+- **Much faster on Apple silicon.** The app now uses the Mac's GPU. On an M2 Pro, Turbo needed about 15 seconds for 4 minutes of speech. The processor took about 2 minutes.
+- **Translate subtitles offline.** TinyTranslate, a small model from Telegram, drafts the empty lines. You [check and edit them](docs/TRANSLATE_SUBTITLES.md).
+- **Kirinki.** A small offline model by Feanor Labs for nine languages in one 133 MB download.
+- **Search your recordings.** Find a spoken word in a whole folder and open it at that line.
+- **Two computers.** Pair them once and let the faster one do the work in your home network.
+- **Time a script.** Turn a text you already have into subtitles that fit the recording.
+- **Rough cut.** Leave out words, filler words or long pauses and save a new recording.
+- **Returning speakers.** The app suggests names it knows from your project. You confirm them.
+- **More.** Picture subtitles to text, voice notes, a check for missing words, hidden private details, Chinese scripts and captions in OBS. [How to try each one](docs/NEW_IN_2.9.md).
 
-More than 300 bugs fixed. [Full changelog for 2.8.0 · 28 December 2026](docs/CHANGELOG.md#280---2026-12-28)
+Small models make more mistakes. Review names, numbers and translations. The Microsoft Store edition is still 2.8.0, so the new tools are in the [full app](#download).
+
+13 bugs fixed. [Full changelog for 2.9.0 · 1 January 2027](docs/CHANGELOG.md#290---2027-01-01)
 
 ## Features at a glance
 
@@ -57,6 +59,8 @@ More than 300 bugs fixed. [Full changelog for 2.8.0 · 28 December 2026](docs/CH
 | [Export subtitles and text](#output-formats) | Choose from 14 formats, including SRT, VTT, DOCX and PDF. |
 | [Label speakers](#speaker-labels) | See who said what without a Hugging Face account. |
 | [Follow live captions](#live-transcription) | Capture a microphone or, on Windows, system audio, or both together. |
+| [Dictate into other programs](#live-transcription) | On Windows, hold F9 and speak. The text appears at your cursor. |
+| [Translate subtitles](#languages-it-transcribes) | Type a translation or let TinyTranslate draft it offline. |
 | [Download videos](#download-videos) | Save a video or [burn subtitles into an MP4](#subtitled-video-from-a-link). |
 | [Review and edit](#transcript-viewer-and-shareable-page) | Double-click a segment in the list to hear it, correct the text and share an offline page. |
 | [Text to Voice](#text-to-voice-and-voice-cloning-optional) | Read text aloud locally with an optional voice engine. |
@@ -102,7 +106,7 @@ Latest release: **[releases page](https://github.com/Milomilo777/whisper-transcr
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac 12+ |
 | `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` | Linux x86_64 with glibc 2.35 or newer, such as Ubuntu 22.04 |
 
-The Linux AppImage: [download it for version 2.8.0](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage).
+The Linux AppImage: [download it for version 2.9.0](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage).
 It is a regular download, no longer a beta. See [how to open it and what was tested](#linux).
 Linux also runs from source: [platform/linux/README.md](platform/linux/README.md).
 
@@ -178,7 +182,8 @@ reset):
   **Open** → **Open**. On macOS 15 and newer, open **System Settings → Privacy & Security** and click
   **Open Anyway**.
 - The website has a one-line Terminal installer that picks the right `.dmg` for your Mac.
-- The Mac app runs on the CPU on Intel Macs and can use the GPU through MLX on Apple silicon.
+- The Mac app runs on the CPU on Intel Macs and uses the GPU through MLX on Apple silicon with supported models.
+  Since 2.9.0 the Apple-silicon download contains this engine. Earlier downloads left it out and used the processor.
   CUDA is unavailable on supported macOS versions. It is built without whisper.cpp and the optional
   word-timing refinement, and cannot install extra Python packages, so features that install one on first use
   (Parakeet, voice cloning) need Windows or a source install.
@@ -264,7 +269,7 @@ Two short tutorials: [install it on Windows without Python](https://youtu.be/psP
 | **Internet** | once, to download the model | |
 
 The installers carry their own Python and runtime files, so nothing else needs installing. GPU acceleration uses
-NVIDIA CUDA, and on M-series Macs the Apple-silicon GPU through MLX; AMD and Intel GPUs run on the CPU. An NVIDIA GPU needs the driver plus NVIDIA's cuBLAS
+NVIDIA CUDA, and on M-series Macs the Apple-silicon GPU through MLX; with AMD and Intel GPUs the app uses the CPU, unless you turn on the experimental whisper.cpp graphics option on Windows or Linux. An NVIDIA GPU needs the driver plus NVIDIA's cuBLAS
 library, which **Advanced → Re-detect hardware… → Install GPU support** adds with one click. RTX 50-series
 cards are supported.
 
@@ -329,7 +334,7 @@ Typical uses:
 </div>
 
 - **Local engines:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
-  (default on Windows, Linux and Intel Macs), MLX Whisper, whisper.cpp, NVIDIA Parakeet and TinyASR.
+  (default on Windows, Linux and Intel Macs), MLX Whisper, whisper.cpp, NVIDIA Parakeet, TinyASR and Kirinki.
   Whisper recognises many languages and uses an NVIDIA GPU through CUDA, or the GPU of Apple-silicon Macs through MLX, when it can,
   otherwise the CPU.
 - **The app in your language:** menus, buttons and messages in 42 languages
@@ -354,6 +359,9 @@ Typical uses:
   ([docs/SUBTITLED_VIDEO.md](docs/SUBTITLED_VIDEO.md)).
 - **Live:** transcribe a microphone, the system audio on Windows, or both together, as it
   happens ([docs/LIVE.md](docs/LIVE.md)).
+- **Dictation on Windows:** hold F9 and speak, and the text appears at your cursor in another program, offline.
+- **Offline subtitle translation:** TinyTranslate drafts the empty lines and you check them
+  ([docs/TRANSLATE_SUBTITLES.md](docs/TRANSLATE_SUBTITLES.md)).
 - **Batch queue and watched folder** for many files.
 - **Hand-offs when a job finishes** (optional, in Advanced): a Markdown note copied into an Obsidian vault
   folder, and a webhook to tools such as n8n, with an optional secret
@@ -378,7 +386,13 @@ More, in one list:
   filler-word removal, speaker renaming and timestamp editing.
 - **Convert transcripts** between formats (File → Convert transcript…), including SRT, VTT, ASS/SSA, TSV,
   JSON, oTranscribe, ELAN and InqScribe as input.
-- **Search transcripts** across your whole history, and a statistics summary of what you transcribed.
+- **Search transcripts** across your whole history or in a folder of recordings, and a statistics summary of what you transcribed.
+- **Work with a finished transcript:** check it for missing words, time a script you already have, make a rough cut of the
+  recording, hide private details in a separate copy, or save markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
+- **Picture subtitles to text:** the app reads the picture subtitles inside a film and marks doubtful lines for you to check.
+- **Two microphones, two channels:** transcribe the left and right channel separately, so both people are written down
+  when they speak at the same time.
+- **Voice notes:** one Markdown note with the recording and its text, for Obsidian and similar apps.
 - **Quality aids:** voice-activity detection, a repetition-loop guard, hallucination flagging, automatic
   chapters, a prompt and hotwords for names and spelling, an optional adaptive denoise and optional word-timing
   refinement.
@@ -394,19 +408,22 @@ including when another app is the better pick:
 
 ### Engines
 
-Pick an engine in **Advanced settings → Model & engine**. Five run on your computer, including MLX Whisper on Apple silicon.
-Two optional cloud engines exist for people who want them and stay off unless you choose them.
+Pick an engine in **Advanced settings → Model & engine**. Six run on your computer, including MLX Whisper on Apple silicon.
+Three optional cloud engines exist for people who want them and stay off unless you choose them.
 
 | Engine | Where it runs | Notes |
 |---|---|---|
 | **faster-whisper** (default) | your computer | Whisper models in [CTranslate2](https://github.com/OpenNMT/CTranslate2) form. CPU (int8) by default, NVIDIA CUDA when usable. The only engine with live speed and time left, and full resume from a checkpoint. |
-| **whisper.cpp** | your computer | For low-end CPUs. One model, `ggml-large-v3-q5_0.bin` (about 1.1 GB), fetched with a button in Advanced settings. |
+| **whisper.cpp** | your computer | For low-end CPUs. One model, `ggml-large-v3-q5_0.bin` (about 1.1 GB), fetched with a button in Advanced settings. Since 2.9.0 it can try an AMD or Intel graphics chip on Windows and Linux (experimental). The app measures both ways first. |
 | **NVIDIA Parakeet TDT v3** | your computer | `nvidia/parakeet-tdt-0.6b-v3` by default; any Hugging Face transformers speech model id or local folder also works. Its packages (a few GB) install on first use, which the Mac app and the Linux AppImage cannot do. |
 | **TinyASR** | your computer | A small engine for 63 languages by [Dmytro Karaush](https://github.com/dkaraush/tinyasr), 33 to 42 MB for one language or a small group. It did well in our Persian and Arabic tests; Whisper is better in English and German ([rates by language](docs/evaluations/tinyasr/README.md)). Pick the language yourself. No translation and no Live. |
+| **Kirinki** | your computer | A small engine by [Feanor Labs](https://huggingface.co/FeanorLabs/Kirinki-Global) for English, Spanish, French, German, Italian, Portuguese, Polish, Japanese and Korean. One download of 133 MB covers all nine. Pick the language yourself. |
 | **Gemini API** (opt-in) | Google's servers | Uploads the audio with your own free Gemini API key. No word timestamps. [docs/CLOUD_STT.md](docs/CLOUD_STT.md) |
 | **Google Cloud Speech-to-Text** (opt-in) | Google's servers | Uploads the audio with your own service account. Word timestamps, speaker labels and a cheaper batch mode. [docs/CLOUD_STT_GOOGLE.md](docs/CLOUD_STT_GOOGLE.md) |
+| **ElevenLabs Scribe** (opt-in) | ElevenLabs' servers | Uploads the audio with your own API key. The app asks before it sends a recording, for files of up to four hours. Word times and speaker labels. |
 
-Nothing ships with a cloud key. The cloud engines are the only paths that upload audio.
+Nothing ships with a cloud key. The cloud engines are the only paths that upload audio to an online service. If you pair a
+second computer, files you run there go to that computer in your home network.
 
 ### Accuracy levels
 
@@ -554,8 +571,9 @@ than the CPU ([docs/INSTALL.md](docs/INSTALL.md); how the speed is measured: [do
   faster-whisper and the multilingual models other than Large v3 Turbo and models trained for one language.
 - **Mixed-language audio (experimental):** for a recording in two languages, tick it under More options and pick
   the second language. Each stretch is written in whichever of the two it sounds like (faster-whisper only).
-- Automatic translation into languages other than English is offered only by the optional
-  [AI tools](#ai-tools-for-a-finished-transcript-optional), as a bilingual SRT.
+- Automatic translation into languages other than English: **Translate missing lines** in **Translate subtitles…** drafts
+  them on your computer with TinyTranslate, a small free model from Telegram. Check the drafts before you save. The optional
+  [AI tools](#ai-tools-for-a-finished-transcript-optional) write a bilingual SRT.
 - **File → Translate subtitles…** lets you type a translation beside an SRT, WebVTT or transcript JSON
   without a model. **Ctrl+Enter** (**Command+Return** on Mac) keeps a line and advances. A moved file finds its draft. Editing the
   source starts a new version that can reuse unchanged lines. **Save** creates a separate language-coded
@@ -765,7 +783,10 @@ leave **Auto**.
 - Rename a speaker to a real name in the transcript viewer (right-click the speaker), and every line changes.
 - The transcript is saved before the speaker step, and that step runs in its own process, so a problem there
   can never lose a finished transcript. Speaker labels reach the end of long recordings.
-- It adds processing time, and it is not available in Live.
+- It adds processing time. In Live, labels come after **Stop**, when you use the microphone alone and keep the audio.
+- **Returning speakers:** let the app remember a voice for one project. In the next recording, right-click a line and choose
+  **Suggest names**, play the samples and confirm the names. It stores a voice profile, not the audio, on your computer.
+- With word times, a long line that holds several voices is divided where the speaker changes.
 
 Guide with screenshots: [transcripts with speaker labels](https://whisper-transcriber-suite.com/speaker-labels/).
 
@@ -855,8 +876,14 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
 - After a crash or power cut, open **Live** to find [interrupted recordings](docs/LIVE.md#recover-an-interrupted-recording),
   read any saved text and make a copy of the available audio, even with **Keep the audio** off.
 - By default, the app asks the computer to stay awake during recording, live sessions, transcription and downloads while letting the screen turn off.
-- Live does not tell individual speakers apart (with **Microphone + computer sound** it only marks each line
-  **Me** or **Computer**) and does not translate, and it is not a dictation tool: text appears per utterance.
+- **Hold to dictate** (Windows) types into other programs: put the cursor in a text box, hold **F9** and speak. It works
+  offline and never types into password fields it can recognize ([how it works](docs/LIVE.md#hold-to-dictate-windows-since-290)).
+- **Show words as I speak** under **More options** shows draft words when faster-whisper runs on an NVIDIA GPU with CUDA. The
+  final text replaces them. Otherwise text appears per utterance.
+- **Send captions to OBS** puts live captions into your own stream on the same computer.
+- Live does not tell individual speakers apart while you speak (with **Microphone + computer sound** it only marks each line
+  **Me** or **Computer**) and does not translate. With a microphone alone, turn on **Keep the audio** and **Label speakers
+  after Stop** to get a separate file with estimated speaker labels.
 
 ## Text to Voice and voice cloning (optional)
 
@@ -924,6 +951,10 @@ and engine chosen in its settings ([docs/SERVER.md](docs/SERVER.md)).
 - It has no user accounts and no encryption by default: use it on **trusted networks only**, never on the
   open internet. Optional HTTPS uses a self-signed certificate that browsers warn about once.
 - Jobs run one at a time. Uploads are capped at 512 MB by default; a link job may download up to 4 GB.
+- **Two computers at home:** on the faster one choose **Let my other computer use this one**, and paste the code into
+  **Transcribe → More options → Pair computer…** on the other. Files you run there are transcribed by the faster computer,
+  and the results are saved where you started.
+- **Live speech from a browser or script** is off until you allow it ([docs/API.md](docs/API.md)).
 
 ### The API
 
@@ -994,7 +1025,8 @@ The app does use the network for:
   files, deleted when you turn the statistics off), never the file's name. Turn them off under
   **Help → Usage statistics**.
 
-Cloud speech engines (Gemini API or Google Cloud Speech-to-Text) receive audio when you choose them.
+Cloud speech engines (Gemini API, Google Cloud Speech-to-Text or ElevenLabs Scribe) receive audio when you choose them.
+A computer you paired in your home network receives the audio of the files you run on it.
 A remote AI provider can receive transcript text when you use it. The optional desktop finish webhook
 also sends transcript text if you select **Also send the transcript text**, even with a local engine and AI off.
 **File → Work offline** blocks outgoing online requests. It leaves local caption sharing available.
@@ -1009,7 +1041,7 @@ link can read it. Use **Stop sharing** to end access. Text already displayed can
 | Usage statistics (on from the start; in the Microsoft Store edition from 2.7.0, off before) | after each transcription that ends in the app (finished, failed or cancelled) and after a failed model or video download | Help → Usage statistics |
 | Model and component downloads | the first time each one is needed | Work offline refuses them |
 | Video downloads, subtitles, yt-dlp updates | when you start them | Work offline |
-| Cloud engines (audio to Google) | only if you pick one | do not pick them |
+| Cloud engines (audio to Google or ElevenLabs) | only if you pick one | do not pick them |
 | Remote AI provider (transcript text) | only if you set one up | keep the AI tools off or local |
 | Desktop finish webhook (job details and output file names, plus transcript text if selected) | after a successful desktop transcription if you set a web address | clear **Advanced → App behaviour → Notify a web address** or use Work offline |
 | Report a problem (the text you write, app version and system) | when you send it | Work offline |
@@ -1090,27 +1122,30 @@ and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 | Windows | installer and portable ZIP | installer and ZIP | installer | yes | installers | Microsoft Store |
 | macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel, notarized | Apple silicon | Apple silicon | Apple silicon |
 | Linux | AppImage or from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
-| GPU | NVIDIA CUDA, Apple silicon (MLX) | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
+| GPU | NVIDIA CUDA, Apple silicon (MLX), AMD and Intel (experimental) | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
 
 **Pick this app** for one tool that combines file transcription, a live microphone (and system audio on
-Windows), video downloads, a watched folder, 14 output formats and a local-network mode with an
+Windows), dictation into other programs on Windows, offline subtitle translation, video downloads, a watched folder, 14 output formats and a local-network mode with an
 OpenAI-compatible API; or for a Windows portable ZIP, or an Intel Mac on macOS 12.
 
 **Pick another app** if you need a code-signed Windows installer (Vibe), a notarized Mac app (Subtitle Edit, Vibe), AMD
-or Intel GPU acceleration (Vibe, Subtitle Edit, Buzz), a .deb, .rpm, Flatpak or Snap package for Linux (Buzz, Vibe, Subtitle Edit, aTrain),
+or Intel GPU acceleration that is past the experimental stage (Vibe, Subtitle Edit, Buzz), a .deb, .rpm, Flatpak or Snap package for Linux (Buzz, Vibe, Subtitle Edit, aTrain),
 output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with many engines (Subtitle Edit).
 
 ## Known limits
 
 - Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
+  On Windows and Linux, whisper.cpp can also try an AMD or Intel graphics chip (experimental).
 - The Linux AppImage is for x86_64 only, runs on the CPU only and comes without voice cloning, Parakeet, the Persian Nemotron
   model, Google Cloud Speech-to-Text and the optional word-timing refinement. There is no .deb, Flatpak or
   Snap package; the other way is to install from source with a script.
-- Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
-  microphone and computer sound together it only marks each line Me or Computer) and does not translate.
+- Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart while you speak (with
+  microphone and computer sound together it only marks each line Me or Computer) and does not translate. Labels after **Stop** are estimates.
+- Dictation into other programs works on Windows only.
 - Whisper's own translation is to English only (and not with Large v3 Turbo, English-only models or a model trained for one
-  language). For other languages, translate by hand or use the optional AI tools for a bilingual SRT.
+  language). For other languages, draft subtitle lines offline with TinyTranslate, translate by hand or use the optional AI tools for a bilingual SRT.
+- Small models such as TinyASR, Kirinki and TinyTranslate make more mistakes. Review names, numbers and translations.
 - A link to one video selects only that video, even in a playlist. Use the playlist link itself to choose up to 200 at once.
 - The web page and API run one job at a time and are meant for trusted networks.
 - Whisper can still invent or repeat text on very weak, noisy or overlapping speech; the quality aids reduce
@@ -1132,8 +1167,9 @@ app off the network and shows whether any connection is open.
 
 ### Does it upload my audio or video anywhere?
 
-No, not by default. faster-whisper, MLX Whisper, whisper.cpp, NVIDIA Parakeet and TinyASR all run on your computer. Audio leaves only
-if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text).
+No, not by default. faster-whisper, MLX Whisper, whisper.cpp, NVIDIA Parakeet, TinyASR and Kirinki all run on your computer. Audio leaves only
+if you pick one of the three optional cloud engines (Gemini API, Google Cloud Speech-to-Text or ElevenLabs Scribe).
+If you pair a second computer, files you run there go to that computer in your home network.
 A remote AI provider can receive transcript text when you use it. The optional desktop finish webhook
 also sends transcript text if you select **Also send the transcript text**. This setting is separate
 from the server's job webhook.
@@ -1168,7 +1204,7 @@ Windows 10 or 11 (64-bit), macOS 12 (Intel) or 14 (Apple silicon) or newer, or L
 
 No. Every model runs on the CPU. An NVIDIA GPU with CUDA makes it about 10 to 20 times faster;
 **Advanced → Re-detect hardware…** sets it up and installs NVIDIA's cuBLAS library with one click if it is
-missing.
+missing. On Apple silicon the app uses the Mac's GPU with supported models.
 
 ### How fast is it?
 
@@ -1203,7 +1239,8 @@ your language, the app offers to use them instead.
 ### Can it label who is speaking?
 
 Yes. Tick **Identify speakers**, and pick the number of speakers if you know it. It runs offline with no Hugging
-Face account. Rename speakers to real names in the transcript viewer.
+Face account. Rename speakers to real names in the transcript viewer. In the next recording of the same project the app can suggest the
+names of voices you let it remember, and you confirm them.
 
 ### Can it make SRT subtitles?
 
@@ -1219,13 +1256,24 @@ job, or right-click any finished job in the Queue → **Burn subtitles into vide
 ### Can it translate?
 
 Into English, yes, in the same pass (**Output: English translation**, not with Large v3 Turbo or a model trained for one language). Into other
-languages, you can translate by hand in **Translate subtitles…** or use the optional AI tools, which write a bilingual SRT.
+languages, you can translate by hand in **Translate subtitles…**, let TinyTranslate draft the empty lines offline there, or use
+the optional AI tools, which write a bilingual SRT.
 
 ### Can it transcribe a live microphone or system audio?
 
 Yes, on the **Live** tab: a microphone on every platform, or the system audio on Windows, or both together
 with each line marked Me or Computer. Use a small model for
 real time.
+
+### Can I dictate into other programs?
+
+Yes, on Windows. Turn on **Hold to dictate** on the **Live** tab, put the cursor in a text box of another program, hold **F9**
+and speak. The text appears at your cursor. It works offline and never types into password fields it can recognize.
+
+### Can I use two computers together?
+
+Yes. Pair two computers at home once, then run files from the weaker one on the faster one. The results are saved where you
+started, and nothing leaves your home network.
 
 ### Can it handle long recordings?
 
@@ -1255,7 +1303,7 @@ library and Open WebUI) and an MCP endpoint for AI assistants, all served from y
 
 Yes. There are `.dmg` files for Apple silicon (macOS 14 or newer) and for Intel Macs (macOS 12 or newer). The
 app is not notarized, so you approve it once on first launch. It runs on the CPU on Intel Macs.
-On Apple silicon it can use the GPU through MLX or run on the CPU.
+On Apple silicon it uses the GPU through MLX with supported models. You can also run it on the CPU.
 
 ### Does it work on Linux?
 
@@ -1372,7 +1420,9 @@ More: [docs/INSTALL.md](docs/INSTALL.md). Still stuck? **Advanced → Re-detect 
 |---|---|
 | [INSTALL.md](docs/INSTALL.md) | Install on every system, first launch, troubleshooting |
 | [CONFIG.md](docs/CONFIG.md) | Every setting with its default, and every network connection |
-| [LIVE.md](docs/LIVE.md) | Live microphone and system-audio transcription |
+| [NEW_IN_2.9.md](docs/NEW_IN_2.9.md) | Where to find each tool that is new in 2.9 |
+| [LIVE.md](docs/LIVE.md) | Live microphone and system-audio transcription, and dictation on Windows |
+| [TRANSLATE_SUBTITLES.md](docs/TRANSLATE_SUBTITLES.md) | Translate subtitles by hand or with offline drafts |
 | [SERVER.md](docs/SERVER.md) | The web page, phone mode, the API, MCP and webhooks |
 | [SUBTITLED_VIDEO.md](docs/SUBTITLED_VIDEO.md) | Link to subtitled video |
 | [WORK_OFFLINE.md](docs/WORK_OFFLINE.md) | Work offline and how to check it |
@@ -1410,7 +1460,22 @@ Before a commit, `pyright app core` must report 0 errors and 0 warnings and
 app is built on a Mac with `bash platform/macos/build_mac.sh`
 ([docs/MACOS_BUILD_NOTES.md](docs/MACOS_BUILD_NOTES.md)).
 
-- [What's new in 2.8](#whats-new-in-28) · [What's new in 2.7](#whats-new-in-27) · [What's new in 2.6](#whats-new-in-26) · [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+- [What's new in 2.9](#whats-new-in-29) · [What's new in 2.8](#whats-new-in-28) · [What's new in 2.7](#whats-new-in-27) · [What's new in 2.6](#whats-new-in-26) · [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+
+## What's new in 2.8
+
+- **Read along.** Copy the first lines while the app transcribes the rest.
+- **Correct by ear.** Replay a line, fix the words and move on with the keyboard.
+- **Show on phones.** Scan a QR code to follow live captions on trusted Wi-Fi.
+- **TinyASR.** A small offline engine for 63 languages, 33 to 42 MB each. It did well in our Persian and Arabic tests; Whisper is better in English and German. The app shows [its error rate](docs/evaluations/tinyasr/README.md) alongside Whisper’s where available.
+- **Whole playlists.** Paste a link and choose up to 200 videos at once.
+- **Whole folders.** Include subfolders and skip recordings that already have transcripts.
+- **Translate subtitles.** Type beside the original and pick up where you left off.
+- **Fix the timing.** Match subtitles to the speech in your recording, or read one passage again with another model.
+- **Clear away music.** Separate voices first, with nothing extra to install.
+- **Linux.** The AppImage is out of beta.
+
+More than 300 bugs fixed. [Full changelog for 2.8.0 · 28 December 2026](docs/CHANGELOG.md#280---2026-12-28)
 
 ## What's new in 2.7
 

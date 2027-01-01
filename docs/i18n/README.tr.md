@@ -129,7 +129,7 @@ En son sürüm: **[Sürümler sayfası (releases)](https://github.com/Milomilo77
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Apple Silicon (M serisi çip) kullanan Mac'ler, macOS 14 veya daha yenisi. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel işlemcili Mac'ler, macOS 12 veya daha yenisi. |
 
-Linux (x86_64, glibc 2.35+): [AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage). Kaynak kodundan da çalıştırılabilir: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage). Kaynak kodundan da çalıştırılabilir: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 Birlikte gelen FFmpeg, bir GPL derlemesidir. İlgili kaynak kodu her sürüme 
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` dosyaları olarak eklenmiştir; kesin bağlantılar
