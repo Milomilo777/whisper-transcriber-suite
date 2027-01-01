@@ -846,7 +846,7 @@
     "Install AI model…": "Asenna tekoälymalli…",
     "Install GPU support": "Asenna GPU-tuki",
     "Install GPU support…": "Asenna GPU-tuki…",
-    "Install Tesseract with this language to read subtitles offline.": "Asenna Tesseract tällä kielellä, niin voit lukea tekstityksiä offline-tilassa.",
+    "Install Tesseract with this language to read subtitles offline.": "Asenna Tesseract ja sen tuki tälle kielelle, niin voit lukea tekstityksiä offline-tilassa.",
     "Install YouTube helper": "Asenna YouTube-apuohjelma",
     "Install failed": "Asennus epäonnistui",
     "Install the speaker models first.": "Asenna ensin puhujantunnistusmallit.",

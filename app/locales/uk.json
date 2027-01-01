@@ -2375,7 +2375,7 @@
     "Work offline (also in the File menu)": "Працювати офлайн (також у меню «Файл»)",
     "Work offline is on, so the app makes no network connection.": "Режим «Працювати офлайн» увімкнено, тому застосунок не встановлює мережевих з'єднань.",
     "Work offline is on.": "Увімкнено автономний режим.",
-    "Work offline is on. Missing files: {files}": "Увімкнено автономний режим. Бракує файлів: {files}",
+    "Work offline is on. Missing files: {files}": "Увімкнено режим «Працювати офлайн». Бракує файлів: {files}",
     "Work offline: Network log of this window since {time}": "Працювати офлайн: журнал мережі цього вікна з {time}",
     "Work offline: WARNING, this app has {n} open connection to another computer ({connection}). See the Network log.": [
       "Працювати офлайн: ПОПЕРЕДЖЕННЯ, цей застосунок має {n} відкрите з'єднання з іншим комп'ютером ({connection}). Див. журнал мережі.",

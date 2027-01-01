@@ -2170,7 +2170,7 @@
       "Se encontró una tarea sin terminar para este texto y esta voz. Partes terminadas: {done} de {n}. Continúe la tarea o empiece de nuevo.",
       "Se encontró una tarea sin terminar para este texto y esta voz. Partes terminadas: {done} de {n}. Continúe la tarea o empiece de nuevo."
     ],
-    "Unknown": "Desconocido",
+    "Unknown": "Desconocida",
     "Unknown language": "Idioma desconocido",
     "Unknown language (general)": "Idioma desconocido (general)",
     "Unreadable": "Ilegible",

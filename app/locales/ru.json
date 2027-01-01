@@ -2375,7 +2375,7 @@
     "Work offline (also in the File menu)": "Работать офлайн (также в меню «Файл»)",
     "Work offline is on, so the app makes no network connection.": "Режим «Работать офлайн» включён, поэтому приложение не устанавливает сетевых соединений.",
     "Work offline is on.": "Включён автономный режим.",
-    "Work offline is on. Missing files: {files}": "Включён автономный режим. Не хватает файлов: {files}",
+    "Work offline is on. Missing files: {files}": "Включён режим «Работать офлайн». Не хватает файлов: {files}",
     "Work offline: Network log of this window since {time}": "Работать офлайн: журнал сети этого окна с {time}",
     "Work offline: WARNING, this app has {n} open connection to another computer ({connection}). See the Network log.": [
       "Работать офлайн: ПРЕДУПРЕЖДЕНИЕ, у этого приложения {n} открытое соединение с другим компьютером ({connection}). См. журнал сети.",
