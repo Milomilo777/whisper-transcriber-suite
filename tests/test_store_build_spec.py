@@ -135,6 +135,8 @@ class StoreBuildTests(unittest.TestCase):
             self.assertIn("sherpa_onnx", kwargs["excludes"])
             self.assertIn("segno", kwargs["excludes"])
             self.assertIn("torch", kwargs["excludes"])
+            # "Time a script" spells numbers with this module.
+            self.assertNotIn("core.tts_tinyava", kwargs["excludes"])
             for name in ("app.widgets.smtv_tab", "app.widgets.book_panel"):
                 self.assertNotIn(name, kwargs["excludes"])
             self.assertEqual(kwargs["hiddenimports"],
