@@ -25,6 +25,7 @@ def viewer(tmp_path, monkeypatch):
         root = tk.Tk()
     except tk.TclError as e:  # pragma: no cover - no display
         pytest.skip(f"no Tk display: {e}")
+    scaling = root.tk.call("tk", "scaling")  # X11 keeps it for the next root
     root.app_config = {"viewer_reading_view": False}  # type: ignore[attr-defined]
     monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, "no player in this test"))
     monkeypatch.setattr(rtl_layout, "active", lambda: True)
@@ -35,6 +36,7 @@ def viewer(tmp_path, monkeypatch):
     yield window
     window._dirty = False
     window._on_close()
+    root.tk.call("tk", "scaling", scaling)
     root.destroy()
 
 

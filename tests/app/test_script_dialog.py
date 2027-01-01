@@ -20,6 +20,7 @@ def _isolate_transcriber_globals():
 def test_script_dialog(tmp_path, monkeypatch, locale, scale, theme):
     root = tk.Tk()
     before = i18n.current_language(), tokens.current_theme()
+    scaling = root.tk.call("tk", "scaling")  # X11 keeps it for the next root
     errors = []
     root.report_callback_exception = lambda *a: errors.append(a)
     try:
@@ -115,4 +116,5 @@ def test_script_dialog(tmp_path, monkeypatch, locale, scale, theme):
     finally:
         i18n.set_language(before[0])
         tokens.set_theme(before[1])
+        root.tk.call("tk", "scaling", scaling)
         root.destroy()

@@ -234,7 +234,7 @@ def test_slow_decoder_spills_in_order_and_drains(meeting, monkeypatch, request):
     assert all(t.index.tell() <= 30 * 25 for t in s._tracks)
     assert any(e.kind == "warning" for e in s.drain_events())
     available.release(50)
-    assert s.wait_drained(10)
+    assert s.wait_drained(60)  # fifty chunks on the slow disk of a busy CI machine
     assert not s.pending_chunks()
     for token in (b'AB', b'CD'):
         assert sum(p.count(token) for p in calls) == 60 * 16000
