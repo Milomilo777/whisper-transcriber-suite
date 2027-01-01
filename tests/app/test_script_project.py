@@ -242,3 +242,20 @@ def test_wrong_greeting_no_state(inputs):
     with pytest.raises(subject.NoMatch):
         job.place([dict(word="Good evening", start=0, end=.5)])
     assert not job.state.exists()
+
+
+def test_state_fits_a_store_profile_on_windows(inputs):
+    job = load(inputs)
+    # A Store profile can take 138 characters before this path.
+    assert len(str(job.state.relative_to(inputs[0]))) < 259 - 138 - 30
+
+
+def test_state_with_the_first_long_names_is_still_found(inputs):
+    job = load(inputs)
+    job.place([])
+    job.edit(0, (0, 500))
+    batch = subject._digest(subject.json.dumps([*map(subject.os.path.normcase, inputs[1:]), None]).encode())
+    old = job.state.parent.with_name(batch)
+    job.state.parent.rename(old)
+    (old / job.state.name).rename(old / (job.key + ".json"))
+    assert load(inputs).marks[0] == (0, 500)

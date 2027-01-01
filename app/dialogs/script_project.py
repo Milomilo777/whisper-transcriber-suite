@@ -62,9 +62,12 @@ class Project:
         self.lines = timing.parse(data)
         self.verify()
         batch = _digest(json.dumps([*map(os.path.normcase, self.paths), track]).encode())
-        folder = root / "script-timing" / batch
         self.key = _digest(repr((self.stamps, duration, 1)).encode())
-        self.state = folder / (self.key + ".json")
+        # Two full names pass the 259 characters of Windows inside a Store profile. 2.9.0 wrote them elsewhere.
+        folder, name = root / "script-timing" / batch, self.key
+        if not folder.exists():
+            folder, name = folder.with_name(batch[:32]), name[:32]
+        self.state = folder / (name + ".json")
         self.stamp = files.file_stamp(str(self.state))
         self.changed = self.stamp is None and folder.exists() and any(folder.glob("*.json"))
         self.marks: list[timing.Mark] = []
