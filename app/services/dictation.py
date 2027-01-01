@@ -63,6 +63,7 @@ class Microphone:
         self.damaged = False
         self.recording = True
         self.stream.start()
+        self.last = time.monotonic()  # Opening a Bluetooth headset can take over a second.
 
     def finish(self) -> bytes:
         self.recording = False
@@ -174,7 +175,8 @@ class Session:
         if target.generation < 0 or not target.window:
             return
         target.reason = "timeout"
-        if not self._probe.acquire(False):
+        # A hold and a delivery can ask at the same moment. Only a hung program is a timeout.
+        if not self._probe.acquire(timeout=1.5):
             return
         try:
             stamp, reason = win.field(target.window)
@@ -326,6 +328,7 @@ class Session:
                     desk.show(self.labels["listen"])
                     shown = self.labels["listen"]
                     self.mic.start()
+                    last = time.monotonic()
                 else:
                     ticket = None
                     note, until = self.labels["busy"], now + 3
