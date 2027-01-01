@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+
+- Unsaved transcript edits and a timed script can be recovered when the settings folder has a very long path. The names of the recovery files are shorter now; older files are still read.
+
 ## [2.9.0] - 2027-01-01
 
 ### Added
