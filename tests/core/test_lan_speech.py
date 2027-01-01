@@ -121,6 +121,14 @@ def test_response_framing(response):
         lan._reply(response, 1024)
 
 
+def test_long_decode_sends_many_pulses():
+    """A pulse every 10 s for about forty minutes."""
+    pulse = b"HTTP/1.1 100 Continue\r\n\r\n"
+    assert lan._reply(Socket(pulse * 250 + http().response), 1024) == {}
+    with pytest.raises(lan.http.client.HTTPException):
+        lan._reply(Socket(pulse * 250), 1024)
+
+
 def connection(monkeypatch, sock):
     monkeypatch.setattr(lan.socket, "socket", lambda *a: sock)
     monkeypatch.setattr(lan.ssl.SSLContext, "wrap_socket", lambda *a: sock)

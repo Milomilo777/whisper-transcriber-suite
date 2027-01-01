@@ -212,7 +212,16 @@ def unique_fields(items: list[tuple[str, Any]]) -> dict[str, Any]:
 def _reply(sock: ssl.SSLSocket, limit: int) -> dict[str, Any]:
     from app.i18n import _
     with http.client.HTTPResponse(sock) as response:
-        response.begin()
+        while True:
+            try:
+                response.begin()
+                break
+            except http.client.HTTPException as error:
+                # Python 3.12.16 gives up after 100 interim replies. With a pulse
+                # every 10 s that is a decode of 17 minutes, so go on reading.
+                # Any other bad framing is a subclass. check() still stops us.
+                if type(error) is not http.client.HTTPException:
+                    raise
         if response.status == 409:
             raise _Busy(_("Speech server busy. Try later."))
         if response.status == 422:
