@@ -11,6 +11,7 @@ class SpacingTests(unittest.TestCase):
         desk = object.__new__(win.Desktop)
         desk.user, desk.note, desk.vk, desk.activity, desk._input_tick = Mock(), None, 120, 0, 10
         desk.user.PeekMessageW.return_value = False
+        desk.user.GetAsyncKeyState.return_value = 0
         desk.generation, desk.target = 1, Mock()
         return desk
 
@@ -53,6 +54,20 @@ class SpacingTests(unittest.TestCase):
         desk.activity += 1
         say("after editing", window=(4, 5, 6))
         self.assertEqual(sent, ["one.", " two", "other field", "other window", "after editing"])
+
+    def test_release_of_the_next_hold_is_not_editing(self):
+        desk = self.desk()
+        self.press(desk, 20, 20)
+        desk.user.GetAsyncKeyState.return_value = 0x8000
+        desk.typed()  # The first text arrives while the second hold is on.
+        with patch.object(win, "input_tick", return_value=30):
+            desk.pump()
+            self.assertEqual(desk.activity, 0)
+            desk.user.GetAsyncKeyState.return_value = 0
+            self.assertFalse(desk.held())
+        with patch.object(win, "input_tick", return_value=40):
+            desk.pump()  # Editing after the release still counts.
+        self.assertEqual(desk.activity, 1)
 
 
 if __name__ == "__main__":

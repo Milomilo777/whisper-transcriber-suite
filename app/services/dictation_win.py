@@ -327,6 +327,7 @@ class Desktop:
         self.user = native.WinDLL("user32")
         self.generation = 0
         self.wake = True  # The window in front has not been asked for its field yet.
+        self.unanswered = False  # It was asked before it had one. Ask again when it has.
         self._focus_tick: int | None = None
         self.note: Any = None
         self.note_ticket: object | None = None
@@ -344,8 +345,11 @@ class Desktop:
             # window does not change where keys go. Unknown windows still count.
             root = self.user.GetAncestor(P(_args[2]), 2)
             front = self.user.GetForegroundWindow()
-            if root and front and root != front and self._process(root) != self._process(front):
-                return  # A popup of the program in front can take its keys.
+            if root and front and root != front:
+                owners = self._process(root), self._process(front)
+                if all(owners) and owners[0] != owners[1]:
+                    return  # A popup of the program in front can take its keys.
+            self.wake = self.wake or self.unanswered
         elif _args[1] == 3:
             self.wake = True
         self.generation += 1
@@ -411,7 +415,8 @@ class Desktop:
     _counted: int | None = None
 
     def typed(self) -> None:
-        self._input_tick = input_tick()
+        # While the next hold is on, its release is not editing. held() starts the comparison then.
+        self._input_tick = None if self.user.GetAsyncKeyState(self.vk) & 0x8000 else input_tick()
 
     def pump(self) -> tuple[Target | None, bool]:
         baseline = self._input_tick

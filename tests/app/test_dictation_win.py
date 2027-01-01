@@ -416,6 +416,7 @@ class SessionTests(WindowlessTests):
     def test_activity(self):
         desk = object.__new__(win.Desktop)
         desk.user = Mock()
+        desk.vk, desk.user.GetAsyncKeyState.return_value = 120, 0
         desk.user.PeekMessageW.return_value = False
         desk.activity = 0
         with patch.object(win, "input_tick", side_effect=[10, 10, 11, 12, 13]):

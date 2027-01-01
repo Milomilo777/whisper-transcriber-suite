@@ -16,6 +16,7 @@ class FocusNoiseTests(unittest.TestCase):
     def desk(self, front=100):
         desk = object.__new__(win.Desktop)
         desk.generation, desk._focus_tick = 5, None
+        desk.wake = desk.unanswered = False
         desk.user = Mock()
         desk.user.GetForegroundWindow.return_value = front
         desk.user.GetAncestor.side_effect = lambda handle, _kind: {11: 100, 22: 200, 44: 300}.get(handle.value)
@@ -26,6 +27,22 @@ class FocusNoiseTests(unittest.TestCase):
         desk = self.desk()
         desk._invalidate(None, 0x8005, 22, -4, 0, 1, 9)
         self.assertEqual((desk.generation, desk._focus_tick), (5, None))
+
+    def test_unknown_owner_counts(self):
+        for front, other in ((0, 2), (1, 0), (0, 0)):
+            desk = self.desk()
+            desk._process = {100: front, 200: other}.get
+            desk._invalidate(None, 0x8005, 22, -4, 0, 1, 9)
+            self.assertEqual((desk.generation, desk._focus_tick), (6, 9))
+
+    def test_window_without_a_field_is_asked_again(self):
+        session, desk = Session(120, Microphone(None, None), Mock(), {}), self.desk()
+        for window, answer, again in ((None, None, True), ((1, 2, 3), ((), ""), True), ((1, 2, 3), ((7,), ""), False)):
+            desk.wake = False
+            with patch.object(win, "foreground", return_value=window), patch.object(win, "field", return_value=answer):
+                session._wake(desk)
+            desk._invalidate(None, 0x8005, 11, -4, 0, 1, 9)
+            self.assertIs(desk.wake, again)
 
     def test_real_changes_still_cancel(self):
         # Same window (another field, maybe a password), another program, unknown source.
@@ -41,7 +58,7 @@ class FocusNoiseTests(unittest.TestCase):
         desk.pump.return_value = None, False
         decoder = Mock()
         decoder.is_running.side_effect = [True] * 8 + [False]
-        with patch.object(win, "unlocked", return_value=True), patch.object(win, "field", asked.append), \
+        with patch.object(win, "unlocked", return_value=True), patch.object(win, "field", lambda window: asked.append(window) or ((9,), "")), \
                 patch.object(win, "foreground", return_value=(1, 2, 3)):
             session._listen(decoder, desk)
         self.assertEqual(asked, [(1, 2, 3)])
