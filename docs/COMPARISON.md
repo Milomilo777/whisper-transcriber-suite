@@ -16,7 +16,7 @@ Vibe, Buzz, noScribe and aTrain.
   website, release files and GitHub API, all read on the date above for the
   versions in the table. Every fact has a source
   link in [Sources for the other apps](#sources-for-the-other-apps).
-- Facts about WTS describe the direct edition of v2.8.0 and were checked against this
+- Facts about WTS describe the direct edition of v2.9.0 and were checked against this
   repository's code and docs; the file behind each one is in
   [Where the WTS facts come from](#where-the-wts-facts-come-from).
 - "Not stated" means the cited source was read and says nothing on the point.
@@ -94,8 +94,8 @@ Vibe, Buzz, noScribe and aTrain.
 
 | | Whisper Transcriber Suite | Subtitle Edit | Vibe | Buzz | noScribe | aTrain |
 |---|---|---|---|---|---|---|
-| Latest stable version | v2.8.0 (2026-12-28) | v5.5.0 (2026-12-19) | v3.4.0 (2026-12-01) | v1.4.5 (2026-08-23) | v0.8 (2026-10-06) | v1.5.0 (2026-12-11) |
-| Source version | v2.8.0 (2026-12-28) | — | — | — | — | — |
+| Latest stable version | v2.9.0 (2027-01-01) | v5.5.0 (2026-12-19) | v3.4.0 (2026-12-01) | v1.4.5 (2026-08-23) | v0.8 (2026-10-06) | v1.5.0 (2026-12-11) |
+| Source version | v2.9.0 (2027-01-01) | — | — | — | — | — |
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Price | Free, no paid tier | Free; donations | Free; support link, no paid tier stated | Free, no paid tier stated | Free; donations | Free, also in the Microsoft Store |
 | Windows | 10 or 11, 64-bit: installer and portable ZIP | 10 22H2 or newer: x64 installer and zip, ARM64 zip | x64 installer | Yes (README sends Windows users to SourceForge) | Standard and CUDA installers | 10 and 11 (64-bit): Microsoft Store, or an MSIX package on Zenodo |
@@ -112,7 +112,7 @@ Vibe, Buzz, noScribe and aTrain.
 
 | Fact | Source in this repository |
 |---|---|
-| Version 2.8.0 | [`core/__init__.py`](../core/__init__.py), [`pyproject.toml`](../pyproject.toml), [CHANGELOG](CHANGELOG.md) |
+| Version 2.9.0 | [`core/__init__.py`](../core/__init__.py), [`pyproject.toml`](../pyproject.toml), [CHANGELOG](CHANGELOG.md) |
 | BSD-3-Clause licence, free | [`LICENSE`](../LICENSE) |
 | Windows 10 or 11, 64-bit; not code-signed (SmartScreen warning) | [INSTALL.md](INSTALL.md) |
 | Windows installer and portable ZIP | [BUILD.md](BUILD.md) |

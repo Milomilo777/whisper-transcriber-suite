@@ -2,7 +2,7 @@
 
 A short reading order for new contributors, then every document in this folder by purpose.
 
-**Latest desktop release · 2.8.0** · [Guide to unreleased features](UNRELEASED.md)
+**Latest desktop release · 2.9.0** · [What you can try in 2.9.0](NEW_IN_2.9.md)
 
 ## Start here
 

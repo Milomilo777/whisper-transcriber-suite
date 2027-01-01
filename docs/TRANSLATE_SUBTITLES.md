@@ -10,7 +10,7 @@ Choose the language you are writing in, or type a code such as `es` or `zh-Hans`
 The app remembers the last language you opened. You can supply the translation yourself offline,
 without a language model. The optional AI tool that makes a bilingual SRT is a separate action.
 
-## Draft empty lines with TinyTranslate (unreleased after 2.8.0)
+## Draft empty lines with TinyTranslate (since 2.9.0)
 
 Choose the original language and a different supported target language. Select **Translate missing
 lines**. Allow the required model files to download on first use. Translation runs locally and

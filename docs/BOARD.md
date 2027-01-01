@@ -1,16 +1,16 @@
 # Work board and RESUME
 
-2.8.0 is the latest release (2026-12-28, tag `v2.8.0`); its changes are listed in the [changelog](CHANGELOG.md).
+2.9.0 is the latest release (2027-01-01, tag `v2.9.0`); its changes are listed in the [changelog](CHANGELOG.md).
 New work on `master` ships with the next release.
 
-## On master since 2.8.0
+## New in 2.9.0
 
-- The [unreleased guide](UNRELEASED.md) covers the December additions, including Live, transcript editing, library search, Kirinki and TinyTranslate. See the [changelog](CHANGELOG.md#unreleased) for fixes and other changes. The 2.8.0 downloads predate this work.
-- The Microsoft Store edition 2.8.0 is live and already has the clipboard-shortcut and "Identify speakers…" repairs.
+- The [guide to 2.9.0](NEW_IN_2.9.md) shows the new tools.
+- The Microsoft Store edition is still 2.8.0.
 
 ## Open
 
-- On master, dictation into a browser was tested in Edge only, and not with the repair under full processor load.
+- Dictation into a browser was tested in Edge only, and not with the repair under full processor load.
   On Android, look in Movies as well as Downloads for subtitle files saved from the phone page.
 
 - Linux AppImage (x86_64): a regular download since 2.8.0. The first one is attached to 2.7.0, with the source of its

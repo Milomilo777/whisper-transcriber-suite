@@ -137,6 +137,7 @@ release — older versions stay published and their counts are never
 reset):
 
 [![all versions](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/total-all-versions.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases)
+[![v2.9.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.9.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.9.0)
 [![v2.8.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.8.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.8.0)
 [![v2.7.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.7.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.7.0)
 [![v2.6.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.6.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.6.0)

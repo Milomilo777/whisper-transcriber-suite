@@ -1,6 +1,6 @@
 # Roadmap
 
-What has shipped through v2.8.0, what is open, and what the project deliberately does not do.
+What has shipped through v2.9.0, what is open, and what the project deliberately does not do.
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the current shape of the code and
 [`CHANGELOG.md`](CHANGELOG.md) for what each version added.
 
@@ -82,7 +82,17 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 - **Live:** captions on phones over trusted Wi-Fi, marks with F7, and a second transcription of the recording.
 - **Linux:** the AppImage is a regular download.
 
-For work after 2.8.0, see [BOARD.md](BOARD.md).
+### Shipped in 2.9.0
+
+- **Dictation:** hold F9 and speak into another Windows program, offline.
+- **Engines:** Whisper on the GPU of Apple-silicon Macs, Kirinki for nine languages, and ElevenLabs Scribe with your own key.
+- **Subtitles:** drafts from TinyTranslate on your computer, picture subtitles turned into text, timing for a finished script.
+- **Viewer:** rough cuts, a check for missing words, timeline markers, a text copy without private details, Chinese scripts.
+- **Library:** search the words of a whole folder, voice notes, and names suggested for returning speakers.
+- **Two computers:** run files on the faster computer of a home network.
+- **Live:** draft words on NVIDIA cards, speaker labels after Stop, captions in OBS, and live speech over the local API.
+
+For work after 2.9.0, see [BOARD.md](BOARD.md).
 
 ## Open items
 
@@ -115,8 +125,8 @@ For work after 2.8.0, see [BOARD.md](BOARD.md).
 
 ### Power features (Phase 5)
 
-- **5.1b System-wide dictation hotkey**. On Windows, [Live](LIVE.md) on master can type into the focused
-  app when you hold F9 and speak. This is unreleased. Support on other systems remains open.
+- **5.1b System-wide dictation hotkey**. On Windows, [Live](LIVE.md) can type into the focused
+  app when you hold F9 and speak. It shipped in 2.9.0. Support on other systems remains open.
 
 ### CJK quality (Phase 6)
 

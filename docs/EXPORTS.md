@@ -11,7 +11,7 @@ The transcript viewer has an **Export** menu besides the usual files (SRT, VTT, 
 The two word exports need word times: keep **Per-word timestamps** on before transcribing. A word that a
 spreadsheet would calculate, because it starts with `=`, `+`, `-` or `@`, gets an apostrophe in front.
 
-## Viewer exports under development (unreleased after 2.8.0)
+## Viewer exports added in 2.9.0
 
 | Choose in Export | How to use it |
 |---|---|

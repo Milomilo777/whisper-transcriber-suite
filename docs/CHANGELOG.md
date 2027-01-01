@@ -4,6 +4,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.9.0] - 2027-01-01
+
 ### Added
 
 - Translate subtitles on your own computer with TinyTranslate, a small free model from Telegram. After a transcription, choose Translate subtitles…, then Translate missing lines. You can edit every line before you save.
@@ -22,7 +24,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Time a script you already have. Choose Export, then Time a script, and pick a text file: the app finds each line in the recording, shows the doubtful ones and saves subtitles in your own words.
 
-- Choose Kirinki, a small free offline model from Feanor Labs, for nine languages such as English, Spanish, German and Japanese. One download of 133 MB covers them all, and the Try page offers it first for these languages. Direct builds for Windows, Linux and Apple silicon can run it natively. Store and Intel Mac builds use WebAssembly.
+- Choose Kirinki, a small free offline model from Feanor Labs, for nine languages such as English, Spanish, German and Japanese. One download of 133 MB covers them all, and the Try page offers it first for these languages. It runs natively on Windows, Linux and Apple silicon, and in WebAssembly on Intel Macs. The Store edition does not include it.
 
 - Make a rough cut from the transcript: leave out words, filler words or long pauses, listen to the joins, and save a new recording with a transcript that fits it. The original recording stays as it is.
 
@@ -60,33 +62,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - The Japanese Kotoba model no longer crashes on NVIDIA cards, or when word timing is on. It gives no word times.
 
-- On Windows, TinyASR and TinyTranslate no longer set off a false virus alarm. Microsoft Defender could refuse to start them, and TinyASR jobs ended with "Access is denied".
-
-- On Apple silicon, Stop can now interrupt MLX between speech windows. Unloading the model also clears the GPU allocation cache.
-
-- Kirinki now uses native acceleration in Apple-silicon Mac builds and falls back to WebAssembly if the library cannot load.
-- A remembered name is now suggested only for the lines whose own voice supports it, in transcript review and in Live. Other people under the same speaker label no longer get that name.
-- Folder search notices a transcript with new text, or a different recording under the same name, even when size and modification time stay the same. Refresh existing preview indexes once.
-- On a Mac, voice notes and picture subtitles accept files on the local disk, and a stopped download can resume there.
-- Chinese conversion now detects Chinese text after long introductions and checks complete lines for Japanese kana.
+- On Windows, TinyASR no longer sets off a false virus alarm. Microsoft Defender could refuse to start it, and the job ended with "Access is denied".
 
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
-
-- Transcribing on another computer now waits up to three minutes through a pause in the network after the file was sent. Before, a finished transcript was thrown away after 40 seconds.
-
-- With a small model on the other computer, such as Tiny, a part that repeats the same word over and over is now read a second time. A recording without such repeats gives the same text as before.
-
-- The Live speech page in Phone access keeps its connection open, so a phone on weak Wi-Fi falls behind less often. If the microphone does stop because of that, the page keeps saying why.
 
 - On a phone, the Recent jobs list in Phone access shows the file names again and no longer makes the page wider than the screen.
 
 - Speaker names on NVIDIA cards are now about as accurate as on the processor. A long line that holds several voices is divided where the speaker changes. Before, the whole line got one name.
-
-- Transcribing on another computer no longer writes invented lines over long digital silence, and it says so when the file changed or the shared model cannot be used, before the first job.
-
-- Hold to dictate now inserts a sentence in one edit in modern Windows Notepad, which could repeat letters or punctuation.
-
-- Hold to dictate now also types the first sentence in a newly opened browser, is not stopped by other programs in the background, and keeps the space between two sentences.
 
 - A fresh install no longer takes python-bidi 0.7, which changed how Persian, Arabic and Hebrew marks are ordered in PDF files and on Linux.
 

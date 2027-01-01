@@ -1,7 +1,7 @@
-# What you can try after 2.8.0
+# What you can try in 2.9.0
 
-**Unreleased.** The latest desktop download is **2.8.0**. These instructions cover newer source builds.
-Available controls depend on the platform, edition and installed models. For release dates see the
+These instructions cover the tools that are new in **2.9.0**.
+Available controls depend on the platform, edition and installed models. For all changes see the
 [changelog](CHANGELOG.md).
 
 ## Transcribe a file

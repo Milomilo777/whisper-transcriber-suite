@@ -30,7 +30,7 @@ Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
    text at exit in the download folder or the app's data folder. Check
    the log for the file location.
 
-### Optional Live controls (unreleased after 2.8.0)
+### Optional Live controls (since 2.9.0)
 
 - Under **More options**, enable **Show words as I speak** with faster-whisper running on NVIDIA CUDA.
   Download Tiny if prompted (about 75 MB). Wait for the final line before copying a quotation.
@@ -42,7 +42,7 @@ Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
   For other scripts, use **Start overlay and copy link** and paste the link into an OBS Browser
   Source. Everyone sees the overlay in the picture. Use **Stop sending** when finished.
 
-### Hold to dictate (Windows, unreleased after 2.8.0)
+### Hold to dictate (Windows, since 2.9.0)
 
 To type in another program, turn on **Hold to dictate**, put the cursor in a
 text box, hold **F9** and speak. Release the key to finish. Dictation skips

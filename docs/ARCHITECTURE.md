@@ -180,7 +180,7 @@ Inside the same download thread, before the media phase, when `task.subtitles_en
 
 Typing in the URL field debounces 800 ms (`FormatService.schedule_lookup`), then a `format-lookup` daemon thread runs `yt-dlp --dump-single-json --no-playlist` and posts `("formats", url, info)` or `("error", url, message)` to `format_events`. `FormatService.poll` fills the audio and video combos from `info["formats"]` and captures `current_video_language` from `info["language"]` (falling back to the first key of `info["automatic_captions"]`) for "Automatic" subtitle resolution. A result for a URL that is no longer in the field is dropped.
 
-### New processing paths (unreleased since 2.8.0)
+### New processing paths (since 2.9.0)
 
 Paths below are relative to `core/` unless they start with `app/`.
 
