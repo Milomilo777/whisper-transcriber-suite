@@ -6,6 +6,22 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../../core/server/static/speech.html", import.meta.url), "utf8");
 const request = html.slice(html.indexOf("async function request"), html.indexOf("async function read"));
 
+const readAt = html.indexOf("async function read");
+const read = html.slice(readAt, html.indexOf("try {", readAt));
+
+test("a later note never hides why the microphone stopped", async () => {
+  const quiet = "Some sound was too quiet.";
+  const reply = {state: "done", finals: [], warning: quiet, next: 0, cursor: 0, more: true};
+  const context = {request: async () => reply, el: () => ({}), cursor: 0, finished: true, notice: undefined};
+  const poll = vm.runInNewContext(read + "\nread", context);
+  await poll();
+  assert.equal(context.notice, quiet);
+  context.notice = "Microphone stopped. Sender fell behind.";
+  await poll();
+  await poll();
+  assert.equal(context.notice, "Microphone stopped. Sender fell behind. " + quiet);
+});
+
 test("retry the same frame through a long host pause, but bound network failure", async () => {
   const body = new Uint8Array(2);
   let calls = 0;

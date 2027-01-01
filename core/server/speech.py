@@ -527,6 +527,12 @@ class Receiver:
     def active(self) -> bool:
         return self.current is not None and self.current.state not in TERMINAL
 
+    def open_for_more(self) -> bool:
+        """May a connection wait for its next speech request?"""
+        from ..offline import is_offline
+
+        return self.enabled and not is_offline()
+
     def busy(self) -> bool:
         from . import _ENGINE_LOCK
 

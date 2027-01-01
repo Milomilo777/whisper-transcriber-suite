@@ -150,6 +150,8 @@ print(json.loads(result.stdout)["state"], file=sys.stderr)
 
 Under `/api/speech/`, send `X-Auth-Token` on every request and
 `X-Speech-Key` on every request after start. Only audio has a request body.
+Reuse one connection if you can: a successful reply leaves it open while the
+session runs. A refusal, or the last reply of a session, closes it.
 
 | Request | Success |
 | --- | --- |

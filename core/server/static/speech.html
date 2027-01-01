@@ -108,7 +108,7 @@ el("start").onclick = async () => {
     el("label").textContent = r.draft ? "Draft · " : "";
     el("words").textContent = r.draft?.text || "";
     if (cursor) el("saved").textContent = "speech/" + r.id + "/" + r.journal;
-    if (r.warning) notice = r.warning;
+    if (r.warning && !notice?.includes(r.warning)) notice = notice ? notice + " " + r.warning : r.warning;
     if (r.error && !r.more) throw Error(r.error);
     if (r.state === "cancelled") throw Error("Cancelled");
     if (r.state === "done" && !r.more && !finished) throw Error("Host stopped receiving");
@@ -168,7 +168,9 @@ el("start").onclick = async () => {
     report(notice || "Done");
   } catch (error) {
     stopMic();
-    report(error.message);
+    // What stopped the microphone stays in front of what failed after it.
+    const reason = notice && !cancelled ? notice + " " + error.message : error.message;
+    report(reason);
     if (key && cancelled) {
       try { await request("cancel"); } catch { report("Stop unconfirmed. Check Phone access."); }
     } else if (key) {
@@ -180,7 +182,7 @@ el("start").onclick = async () => {
         const state = await read();
         if (state === "open" || state === "starting") await request("finish?seq=" + acknowledged);
         while (state !== "done" && await read() !== "done") await sleep(250);
-        report(error.message + (queue.length ? " Some audio may be unsent." : ""));
+        report(reason + (queue.length ? " Some audio may be unsent." : ""));
       } catch (problem) { report(problem.message + " Check the saved transcript."); }
     }
   } finally {

@@ -1,4 +1,6 @@
 """Local PCM ingress. Loopback only, no device or provider."""
+from contextlib import closing
+import http.client
 import json
 from pathlib import Path
 import threading
@@ -113,6 +115,22 @@ def call(srv, path, key="", block=b"", **extra):
     status, data = _request(srv, "GET" if path.startswith("read") else "POST",
                             "/api/speech/" + path, block, headers)
     return status, json.loads(data)
+
+
+def open_connection(srv):
+    return closing(http.client.HTTPConnection("127.0.0.1", srv.port, timeout=HANG_TIMEOUT))
+
+
+def ask(conn, path, key="", block=b"", **extra):
+    """One request on a connection the caller keeps. Body, then whether it stays open."""
+    conn.request("GET" if path.startswith("read") else "POST", "/api/speech/" + path, block,
+                 {"X-Auth-Token": _SHARED, "Content-Type": "application/octet-stream",
+                  "X-Speech-Key": key, **extra})
+    reply = conn.getresponse()
+    data = json.loads(reply.read())
+    assert reply.headers.get_all("Cache-Control") == ["no-store"]
+    assert reply.headers.get_all("Content-Security-Policy") == ["frame-ancestors 'none'"]
+    return reply.status, data, not reply.will_close
 
 
 def start(srv, keep=False, record=False):
@@ -264,6 +282,93 @@ def test_retry_needs_verified_journal(tmp_path, monkeypatch):
     s.stop(False)
     t.join(5)
     assert s.state == "failed" and not s.finals
+
+
+def test_session_keeps_one_connection(local, monkeypatch):
+    opened = []
+    accept = local.server.process_request
+    monkeypatch.setattr(local.server, "process_request", lambda *a: (opened.append(1), accept(*a)))
+    local.server.speech.configure(True, False)
+    with open_connection(local) as conn:
+        status, session, kept = ask(conn, "start")
+        assert status == 202 and kept
+        key = session["key"]
+        wait_for(lambda: local.server.speech.current.state == "open")
+        for n in range(20):
+            assert ask(conn, f"audio?seq={n}", key, b"ab" * 4000) == (200, {"next": n + 1}, True)
+            assert ask(conn, "read", key)[::2] == (200, True)
+        # The private headers belong to the speech replies, not to the connection.
+        conn.request("GET", "/api/health", headers={"X-Auth-Token": _SHARED})
+        reply = conn.getresponse()
+        reply.read()
+        assert reply.status == 200 and not reply.will_close
+        assert "Cache-Control" not in reply.headers and "Content-Security-Policy" not in reply.headers
+        assert ask(conn, "finish?seq=20", key)[0] == 200
+        wait_for(lambda: not local.server.speech.active())
+        assert len(opened) == 1
+        status, last, kept = ask(conn, "read", key)
+        assert last["state"] == "done" and not kept
+
+
+@pytest.mark.parametrize("path, status, extra", [
+    ("read?cursor=x", 400, {}), ("read", 403, {"X-Speech-Key": ""}), ("read", 410, {"X-Speech-Key": "a" * 64}),
+    ("read", 403, {"Origin": "https://other.invalid"}), ("audio?seq=7", 409, {}), ("audio?seq=0", 415, {"Content-Type": "text/plain"}),
+    ("finish?seq=7", 409, {}), ("start", 409, {}), ("read", 200, {"Connection": "close"}),
+])
+def test_refusal_closes_connection(local, path, status, extra):
+    key = start(local)
+    with open_connection(local) as conn:
+        assert ask(conn, "read", key)[2]
+        body = b"ab" if path.startswith("audio") else b""
+        assert ask(conn, path, **{"key": key, "block": body, **extra})[::2] == (status, False)
+
+
+@pytest.mark.parametrize("lines, status", [
+    (b"Content-Length: 8001", b"400"), (b"Content-Length: 2\r\nContent-Length: 2", b"400"),
+    (b"Transfer-Encoding: chunked", b"400"), (b"broken line\r\nContent-Length: 2", b"400"),
+])
+def test_unread_or_malformed_body_closes_connection(local, lines, status):
+    import socket
+    key = start(local)
+    with socket.create_connection(("127.0.0.1", local.port), timeout=HANG_TIMEOUT) as sock:
+        sock.sendall(b"POST /api/speech/audio?seq=0 HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Auth-Token: " + _SHARED.encode()
+                     + b"\r\nX-Speech-Key: " + key.encode() + b"\r\nContent-Type: application/octet-stream\r\n"
+                     + lines + b"\r\n\r\n")
+        reply = b""
+        while block := sock.recv(9999):
+            reply += block
+    assert reply.startswith(b"HTTP/1.1 " + status) and b"Connection: close" in reply
+
+
+def test_malformed_header_never_keeps_connection(local):
+    """A line the parser gives up at can hide the length of a body."""
+    import socket
+    key = start(local)
+    with socket.create_connection(("127.0.0.1", local.port), timeout=HANG_TIMEOUT) as sock:
+        sock.sendall(b"GET /api/speech/read HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Auth-Token: " + _SHARED.encode()
+                     + b"\r\nX-Speech-Key: " + key.encode() + b"\r\nbroken line\r\nContent-Length: 2\r\n\r\n")
+        reply = b""
+        while block := sock.recv(9999):
+            reply += block
+    assert reply.startswith(b"HTTP/1.1 200") and b"Connection: close" in reply
+
+
+@pytest.mark.parametrize("end", ["stop", "off", "offline"])
+def test_stop_or_offline_ends_idle_connection(local, monkeypatch, end):
+    key = start(local)
+    with open_connection(local) as conn:
+        assert ask(conn, "read", key)[2]
+        began = time.monotonic()
+        if end == "stop":
+            local.server.shutdown()
+            local.server.server_close()
+        elif end == "off":
+            local.server.speech.configure(False, False)
+        else:
+            monkeypatch.setattr(offline, "is_offline", lambda: True)
+        assert conn.sock.recv(1) == b""
+        assert time.monotonic() - began < 8  # Well before an idle connection times out.
+    wait_for(lambda: not local.server.active_connections())
 
 
 def test_sharing_stop_counts_active_and_closes_admission(local):

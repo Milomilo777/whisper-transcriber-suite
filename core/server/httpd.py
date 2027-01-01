@@ -1277,6 +1277,8 @@ class _DeadlineReader(io.RawIOBase):
         self.deadline: float | None = None
         # Set by the handler: has the server evicted this connection?
         self.evicted: Callable[[], bool] | None = None
+        # Ask evicted() on every system, also where shutdown() wakes a read.
+        self.watched = False
 
     def readable(self) -> bool:
         return True
@@ -1298,7 +1300,7 @@ class _DeadlineReader(io.RawIOBase):
                 sock.settimeout(want)
                 changed = True
         try:
-            if os.name == "nt":
+            if os.name == "nt" or self.watched:
                 self._wait_unless_evicted()
             return sock.recv_into(buffer)
         except _BudgetExceeded:
@@ -1726,7 +1728,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         super().setup()
         # Replace the plain buffered reader by one that honours deadlines.
         self._reader = _DeadlineReader(self.connection)
-        self._reader.evicted = lambda: self._srv.is_evicted(self.client_address)
+        self._reader.evicted = lambda: self._srv.is_evicted(self.client_address) or (
+            self._reader.watched and not self._srv.speech.open_for_more())
         self.rfile = io.BufferedReader(self._reader)
 
     def _set_deadline(self, seconds: float | None) -> None:
@@ -1763,9 +1766,12 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         finally:
             # The headers are in: the handler sets its own body budget, and
             # the connection no longer counts as pending.
+            self._reader.watched = self._private_response = False
             self._set_deadline(None)
             self._srv.release_pending(self.client_address)
 
+    # Speech replies must not be cached or framed.
+    _private_response = False
     # Refused for who sent it (origin or password), so it is not to be trusted
     # with a connection slot while its body arrives.
     _stranger = False
@@ -1782,7 +1788,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         super().send_response_only(code, message)
 
     def end_headers(self) -> None:
-        if getattr(self, "_private_response", False):
+        if self._private_response:
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         # Only a final response may announce the end of the connection: on the
@@ -2068,6 +2074,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         action = route.job_id
         tls = srv.ssl_context is not None
         self._private_response = True
+        # Each 250 ms of sound is two requests. A new TLS handshake for every one
+        # is slower than that on weak Wi-Fi, so a success may keep its connection.
+        keep = not self.close_connection and not self.headers.defects
         self.close_connection = True
         if (not srv.token.strip() or "token" in route.query
                 or len(self.headers.get_all("Origin", [])) > 1
@@ -2119,7 +2128,14 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                     return
                 status, result = receiver.request(
                     action, self.headers.get("X-Speech-Key", ""), int(value), block)
-            self._send_json_close(status, result, retry_after=1 if status == 429 else None)
+            if keep and status < 300 and receiver.active() and receiver.open_for_more():
+                self.close_connection = False
+                self._reader.watched = True
+                with contextlib.suppress(OSError):  # The body must not wait for the header's ACK.
+                    self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                self._send_json(status, result)
+            else:
+                self._send_json_close(status, result, retry_after=1 if status == 429 else None)
         finally:
             receiver.slots.release()
 
