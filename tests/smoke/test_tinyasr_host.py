@@ -1,12 +1,13 @@
 """Run the actual, isolated JS reader against an empty WebAssembly module."""
-import base64
 import hashlib
 import os
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from core.backends import tinyasr
+from core.js_runtime import script_file
 
 
 def test_deno_rechecks_bytes_before_compile(tmp_path, monkeypatch):
@@ -16,11 +17,11 @@ def test_deno_rechecks_bytes_before_compile(tmp_path, monkeypatch):
     monkeypatch.setattr(tinyasr, "SHARED", {"web/tinyasr.wasm": (len(data), hashlib.sha256(data).hexdigest())})
     cmd = tinyasr._command("fa")
     # Stop immediately after the first compile. Neither model nor network is needed.
-    source = base64.b64decode(cmd[-4].split(",")[1]).decode()
+    source = Path(cmd[-4]).read_bytes().decode()
     code, marker, _ = source.partition("const api =")
     assert marker
     code = "try {\n" + code + "\nconsole.log('ok'); } catch(e) { console.log(e.message); }"
-    cmd[-4] = "data:application/javascript;base64," + base64.b64encode(code.encode()).decode()
+    cmd[-4] = script_file(tmp_path, code)
 
     def run():
         return subprocess.check_output(
@@ -45,7 +46,7 @@ def test_host_passes_language_beam_and_final_pcm_to_engine(tmp_path, monkeypatch
     monkeypatch.setattr(tinyasr, "files", lambda language: {
         n: (len(d), hashlib.sha256(d).hexdigest()) for n, d in files.items()})
     cmd = tinyasr._command("no")
-    host = base64.b64decode(cmd[-4].split(",")[1]).decode()
+    host = Path(cmd[-4]).read_bytes().decode()
     stub = """
 const seen = [], bytes = new Uint8Array(400000);
 let nextAddress = 32, finished = false;
@@ -70,7 +71,7 @@ WebAssembly.Instance = class {
 };
 """
     code = stub + host + "\nconsole.log(JSON.stringify(seen));"
-    cmd[-4] = "data:application/javascript;base64," + base64.b64encode(code.encode()).decode()
+    cmd[-4] = script_file(tmp_path, code)
     output = subprocess.check_output(
         cmd, cwd=tmp_path, env={**os.environ, "DENO_NO_UPDATE_CHECK": "1"}, timeout=15,
         input=bytes([8]) * 320000 + bytes([7]) * 8,
@@ -127,9 +128,8 @@ WebAssembly.Instance = class {
 };
 """
     cmd = tinyasr._command("fa")
-    host = base64.b64decode(cmd[-4].split(",")[1]).decode()
-    cmd[-4] = "data:application/javascript;base64," + base64.b64encode(
-        (stub + host + "\nconsole.log(JSON.stringify(heard));").encode()).decode()
+    host = Path(cmd[-4]).read_bytes().decode()
+    cmd[-4] = script_file(tmp_path, stub + host + "\nconsole.log(JSON.stringify(heard));")
     output = subprocess.check_output(
         cmd, cwd=tmp_path, env={**os.environ, "DENO_NO_UPDATE_CHECK": "1"}, timeout=15,
         input=b"".join(bytes([n]) * 320000 for n in range(1, 19)),

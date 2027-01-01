@@ -313,6 +313,33 @@ def install_deno(
         return str(target)
 
 
+def script_file(folder: Path, source: str) -> str:
+    """``source`` as a file in ``folder``, for ``deno run``. Windows protection takes a long
+    encoded command line for malware and refuses to start the program."""
+    ensure_directory(folder)
+    data = source.encode("utf-8")
+    path = folder / f"host-{hashlib.sha256(data).hexdigest()[:16]}.mjs"
+
+    def ready() -> bool:
+        try:
+            return path.read_bytes() == data
+        except OSError:
+            return False
+
+    if not ready():
+        fd, staged = tempfile.mkstemp(prefix=".host-", suffix=".tmp", dir=folder)
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(data)
+            os.replace(staged, path)
+        except OSError:
+            if not ready():  # Another job can have written the same file first.
+                raise
+        finally:
+            Path(staged).unlink(missing_ok=True)
+    return str(path.absolute())
+
+
 def deno_version(path: str | None = None) -> str:
     """``deno --version`` first line (e.g. "deno 2.9.7 ..."), or ""."""
     import subprocess

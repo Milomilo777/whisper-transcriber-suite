@@ -1,7 +1,6 @@
 """Optional on-device subtitle drafts using the single-thread TinyTranslate web build."""
 from __future__ import annotations
 
-import base64
 import json
 import os
 import re
@@ -15,7 +14,7 @@ from pathlib import Path
 
 from core import distribution, offline, verified_download as downloads
 from core.config import user_cache_dir
-from core.js_runtime import find_deno
+from core.js_runtime import find_deno, script_file
 from core.storage import cache_root
 from core.subtitle_translate import Draft
 
@@ -496,8 +495,7 @@ def run(root: Path, draft: Draft, source: str, cancel: threading.Event, progress
     if cancel.is_set():
         return
     cmd = [deno, "run", "--no-config", "--no-lock", "--no-prompt", "--cached-only",
-           "--no-npm", "--allow-read=.", "data:application/javascript;base64," +
-           base64.b64encode(_HOST.encode()).decode(), source, language(draft.target), json.dumps(assets)]
+           "--no-npm", "--allow-read=.", script_file(root, _HOST), source, language(draft.target), json.dumps(assets)]
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     with subprocess.Popen(cmd, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, creationflags=flags,

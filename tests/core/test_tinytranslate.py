@@ -1,4 +1,5 @@
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -289,3 +290,19 @@ def test_number_context_and_fallback():
     assert tt.translate_line("۲ days", lambda s: "3 Tage" if "۲" in s else "Tage", "de") == "۲ Tage"
     assert tt.translate_line("2 / 7", lambda s: pytest.fail("numbers only"), "en") == "2 / 7"
     assert tt.translate_line("۲ days", lambda s: "3 bis 5 Tage" if "۲" in s else "Tage", "de") == "۲ Tage"
+
+
+def test_reader_is_a_file_not_a_long_command(tmp_path, monkeypatch):
+    seen = []
+
+    def start(cmd, **_):
+        seen.extend(cmd)
+        raise OSError
+
+    monkeypatch.setattr(tt, "find_deno", lambda: "deno")
+    monkeypatch.setattr(tt.subprocess, "Popen", start)
+    with pytest.raises(OSError):
+        tt.run(tmp_path, draft(tmp_path), "en", threading.Event(), lambda *_: None)
+    script = next(a for a in seen if a.endswith(".mjs"))
+    assert Path(script).parent == tmp_path and Path(script).read_bytes().decode() == tt._HOST
+    assert "base64" not in " ".join(seen)

@@ -1,7 +1,6 @@
 """Opt-in file recognition in one named language. The independent reader consumes f32le PCM."""
 from __future__ import annotations
 
-import base64
 import json
 import os
 import queue
@@ -13,7 +12,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .. import verified_download as downloads
-from ..js_runtime import find_deno
+from ..js_runtime import find_deno, script_file
 from ..language_models import TINY_LANGUAGES, tiny_language
 from ..paths import bundled_binary, user_cache_dir
 from ..storage import cache_root, ensure_directory
@@ -246,8 +245,7 @@ def _command(language: str) -> list[str]:
     if not deno:
         raise RuntimeError(_RUNTIME)
     return [deno, "run", "--no-config", "--no-lock", "--no-prompt", "--cached-only",
-            "--no-npm", "--allow-read=.", "data:application/javascript;base64," +
-            base64.b64encode(_HOST.encode()).decode(),
+            "--no-npm", "--allow-read=.", script_file(folder(), _HOST),
             json.dumps({Path(k).name: v for k, v in files(language).items()}),
             f"{TINY_LANGUAGES[language].model}.tzf.gz", TINY_LANGUAGES[language].code or language]
 

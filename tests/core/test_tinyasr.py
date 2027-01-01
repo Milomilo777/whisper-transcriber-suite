@@ -202,7 +202,6 @@ def test_fixed_download_set(monkeypatch, tmp_path):
 
 
 def test_command_and_nonowned_file(engine, monkeypatch):
-    import base64
     monkeypatch.setattr(engine, "find_deno", lambda: None)
     with pytest.raises(RuntimeError, match="Deno"):
         engine._command("no")
@@ -210,7 +209,7 @@ def test_command_and_nonowned_file(engine, monkeypatch):
     args = engine._command("no")
     assert args[:-4] == ["deno", "run", "--no-config", "--no-lock", "--no-prompt", "--cached-only",
                          "--no-npm", "--allow-read=."]
-    assert base64.b64decode(args[-4].split(",")[1]).decode() == engine._HOST
+    assert Path(args[-4]).parent == engine.folder() and Path(args[-4]).read_bytes().decode() == engine._HOST
     pin = list(engine.SHARED["LICENSE"])
     assert json.loads(args[-3]) == {"LICENSE": pin, "nl-sv-no-da-is-af.tzf.gz": pin}
     assert args[-2:] == ["nl-sv-no-da-is-af.tzf.gz", "no-Bokmål"]
@@ -562,3 +561,32 @@ def test_deno_leaves_no_copy_of_itself_in_the_profile(tmp_path):
                                "HOME": str(tmp_path), "DENO_NO_UPDATE_CHECK": "1"})
     assert done.stdout.strip() == b"1"
     assert not (tmp_path / "cache" / "node_compat_bin").exists()
+
+
+def test_reader_is_a_file_not_a_long_command(engine, monkeypatch):
+    """Windows protection refused to start a command line that carried the encoded program."""
+    monkeypatch.setattr(engine, "find_deno", lambda: "deno")
+    path = Path(engine._command("no")[-4])
+    assert "base64" not in " ".join(engine._command("no")) and path.suffix == ".mjs"
+    stamp = path.stat().st_mtime_ns
+    assert engine._command("no")[-4] == str(path) and path.stat().st_mtime_ns == stamp
+    path.write_bytes(b"changed")
+    engine._command("no")
+    assert path.read_bytes().decode() == engine._HOST
+    assert not list(path.parent.glob(".host-*"))
+
+
+def test_reader_written_by_another_job(tmp_path, monkeypatch):
+    from core import js_runtime
+
+    def other(staged, path):
+        Path(path).write_bytes(b"code")
+        raise PermissionError(5, "busy")
+
+    monkeypatch.setattr(js_runtime.os, "replace", other)
+    assert Path(js_runtime.script_file(tmp_path, "code")).read_bytes() == b"code"
+    assert len(list(tmp_path.iterdir())) == 1
+    monkeypatch.setattr(js_runtime.os, "replace", lambda *_: (_ for _ in ()).throw(PermissionError(5, "busy")))
+    with pytest.raises(PermissionError):
+        js_runtime.script_file(tmp_path, "new")
+    assert len(list(tmp_path.iterdir())) == 1
