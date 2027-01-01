@@ -108,6 +108,9 @@ def _pieces(rows: reread.Cues, blocks: Iterator[Any], begin: float = 0.,
     for a, b, index in intervals[pos:]:
         if index is None and end / _RATE - a >= 1:
             yield None, a, end / _RATE, tail[round(a*_RATE)-end:]
+        elif index is not None and round(a*_RATE) < end and b - end / _RATE <= .5:
+            # The last line can end a moment after the last decoded sample.
+            yield index, a, b, tail[round(a*_RATE)-end:]
 
 
 def _reading(decoder: Any, samples: Any, language: str) -> str:

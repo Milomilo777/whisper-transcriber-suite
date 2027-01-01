@@ -152,8 +152,9 @@ class Result:
 
 
 def stage(target: Path, data: bytes) -> None:
-    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:
-        path = Path(f.name)
+    # Not a tempfile: those are readable by one account only, and this becomes a normal document.
+    path = target.with_name(f".{os.urandom(8).hex()}.tmp")
+    with path.open("xb") as f:
         try:
             f.write(data)
             f.flush()
@@ -336,6 +337,10 @@ def _frames(path: Path, track: Track, stop: Event) -> Iterator[tuple]:
         extra = stream.codec_context.extradata or b""
         if match := re.search(rb"size:\s*(\d+)x(\d+)", extra):
             canvas = int(match[1]), int(match[2])
+        elif stream.name == "dvbsub":
+            # Without a display definition the positions count on 720 x 576 (ETSI EN 300 743),
+            # also when a channel sends a narrower picture.
+            canvas = max(canvas[0], 720), max(canvas[1], 576)
         duration = (media.duration or 0) / 1e6
         base = (media.start_time or 0) / 1e6
         for packet in media.demux(stream):
@@ -441,6 +446,16 @@ def extract(path: Path, identity: tuple[int, int, int], track: Track, stop: Even
     read_batch()
     if not result.rows:
         raise NoObjects
+    # A fade or a repeated page sends the same line again without a gap. Keep it as one cue.
+    kept: list[dict] = []
+    for row in result.rows:
+        before = next((r for r in reversed(kept[-4:]) if r["end"] == row["start"]
+                       and all(r[k] == row[k] for k in ("text", "x", "y", "forced"))), None)
+        if before:
+            before.update(end=row["end"], doubtful=before["doubtful"] and row["doubtful"])
+        else:
+            kept.append(row)
+    result.rows[:] = kept
     # Repair decoded clocks only. User edits still have to pass publish unchanged.
     for row in result.rows:
         if not 0 <= row["start"] < math.inf:

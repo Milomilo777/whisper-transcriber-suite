@@ -42,7 +42,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Try whisper.cpp on an AMD or Intel graphics chip (experimental, Windows and Linux). The app measures both ways first and suggests the chip only when it is faster. If the chip fails, the processor takes over.
 
-- Queues of local recordings up to 30 seconds long can start the next file sooner. For unchanged single-stream WAV, FLAC, MP3, Ogg and AAC files, the app can reuse the duration it read when you added the file.
+- Queues of local recordings up to 30 seconds long can start the next file sooner. For unchanged single-stream WAV, FLAC and Ogg files, the app can reuse the duration it read when you added the file.
 
 - Phone access can take live speech from a browser or from your own script and send the text back while you speak. Finished lines come from the model you chose for Live, or from Base or Tiny when the computer is busy. It is off until you allow it, and a recording is kept only when both sides agree. See docs/API.md.
 
@@ -62,7 +62,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - The Japanese Kotoba model no longer crashes on NVIDIA cards, or when word timing is on. It gives no word times.
 
-- On Windows, TinyASR no longer sets off a false virus alarm. Microsoft Defender could refuse to start it, and the job ended with "Access is denied".
+- On Windows, TinyASR no longer sets off a false virus alarm. Microsoft Defender could refuse to start it, and the job ended with "Access is denied". Its models now also move along when you change the storage folder.
 
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
 

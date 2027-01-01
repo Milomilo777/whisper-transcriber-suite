@@ -17,7 +17,7 @@ _EMAIL = re.compile(
     rf"(?<![\w.+%@-])(?:(?!\d{{7,}}\n){_LOCAL}\n)?{_LOCAL}\s{{0,4}}@\s{{0,4}}"
     rf"(?:{_LABEL}(?:\n{_LABEL})?\n?\.\n?)+{_LABEL}"
 )
-_NUMBER = re.compile(r"(?:\+\s?)?\(?\d(?:[\s().\-–‑]{0,5}\d){6,}")
+_NUMBER = re.compile(r"(?:\+\s?)?\(?\d(?:[\s().,،\-–‑]{0,5}\d){6,}")
 _DATE = re.compile(r"(\d{1,4})[-.](\d{1,2})[-.](\d{1,4})")
 _GAP = re.compile(r"\.?\s+")
 _GROUPED = re.compile(r"\d{4}(?:\s\d{4}){3}")

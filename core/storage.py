@@ -151,7 +151,7 @@ class MoveResult:
 
 
 _CACHE_DIRS = ("pylibs", "llm", "tts", "denoise", "demucs", "separation",
-               "models/picture-subtitles", "tools/llama.cpp", "tools/deno", "tools/yt-dlp")
+               "models/picture-subtitles", "kirinki", "tinyasr", "tinytranslate", "tools/llama.cpp", "tools/deno", "tools/yt-dlp")
 _LOCATION_KEYS = ("storage_folder", "hub_folder", "model_path", "ai_model_path",
                   "language_model_previous")
 

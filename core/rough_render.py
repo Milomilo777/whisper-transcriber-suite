@@ -96,13 +96,20 @@ def _input(source: Path) -> list[str]:
 def probe(source: Path, track: int | None, cancel: threading.Event) -> Info:
     args = [bundled_binary("ffprobe"), "-v", "error", "-of", "json", "-show_entries",
             "format=duration,start_time:stream=codec_type,sample_rate,channels,start_time,duration,"
-            "avg_frame_rate,r_frame_rate:stream_disposition=attached_pic,default", *_input(source)]
+            "avg_frame_rate,r_frame_rate:stream_tags=DURATION:stream_disposition=attached_pic,default",
+            *_input(source)]
     with _process(args, cancel, 60) as proc:
         assert proc.stdout
         raw = proc.stdout.read(1_000_001)
         if len(raw) > 1_000_000:
             raise ValueError("Too many streams")
     meta = json.loads(raw)
+    for stream in meta["streams"]:
+        # Matroska and WebM keep the length of a stream in a tag, counted from the start of the file.
+        clock = str(stream.get("tags", {}).get("DURATION", "")).split(":")
+        if "duration" not in stream and len(clock) == 3:
+            end = int(clock[0]) * 3600 + int(clock[1]) * 60 + float(clock[2])
+            stream["duration"] = end - float(stream.get("start_time", 0))
     audio = [s for s in meta["streams"] if s["codec_type"] == "audio"]
     if track is None:
         track = next((i for i, stream in enumerate(audio)
@@ -267,6 +274,8 @@ def render(source: Path, track: int, cuts: Cuts, output: Path, cancel: threading
     cuts = [(round(a * info.rate) / info.rate, round(b * info.rate) / info.rate)
             for a, b in cuts]
     duration = info.duration - math.fsum(b - a for a, b in cuts)
+    # Picture and sound of one recording rarely end together. Keep that difference.
+    picture = info.video_end - math.fsum(max(0., min(b, info.video_end) - a) for a, b in cuts)
     ext = output.suffix.lower()
     if ext not in (info.suffix, ".wav"):
         raise ValueError("Output format mismatch")
@@ -291,7 +300,7 @@ def render(source: Path, track: int, cuts: Cuts, output: Path, cancel: threading
     result = probe(output, 0, cancel)
     if (result.tracks != 1 or result.video != (ext == ".mp4")
             or abs(result.duration - duration) > .1
-            or (result.video and abs(result.video_end - result.duration) > info.frame + .001)):
+            or (result.video and abs(result.video_end - picture) > 2 * info.frame + .05)):
         raise ValueError("Output duration mismatch")
     _check(cancel)
     progress(1.)

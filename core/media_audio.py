@@ -206,8 +206,9 @@ def track_and_duration(source: str) -> tuple[int | None, float | None]:
     if len(streams) > 1:
         return default_audio_track(_tracks(streams)), None
     # Standalone recordings only. A playlist can change behind an unchanged file.
+    # MP3 without a header and AAC have no length: FFprobe guesses it from the first bit rate.
     fmt = data.get("format")
-    if streams and isinstance(fmt, dict) and fmt.get("format_name") in ("wav", "flac", "mp3", "ogg", "aac"):
+    if streams and isinstance(fmt, dict) and fmt.get("format_name") in ("wav", "flac", "ogg"):
         seconds = _number(fmt.get("duration"))
         if seconds and seconds <= 30:
             return None, seconds

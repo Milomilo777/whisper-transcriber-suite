@@ -267,8 +267,9 @@ class Draft:
 
     def _carry(self, source: str) -> None:
         """Seed a new version from one related draft. Never align by time alone."""
-        current = [(line.prefix, line.key_text) for line in self.lines]
-        counts = Counter(current)
+        keyed = [(line.prefix, line.key_text) for line in self.lines]
+        # Drafts from 2.8.0 and earlier hold the text without its markup.
+        plain = [(line.prefix, line.original) for line in self.lines]
         best = None
         for path in self.database.parent.glob(f"*.{self.target.lower()}.sqlite3"):
             if path == self.database:
@@ -288,7 +289,9 @@ class Draft:
                 continue
             previous = [(prefix, text) for prefix, text, _ in rows]
             old_counts = Counter(previous)
-            overlap = sum((counts & old_counts).values())
+            current = max((keyed, plain), key=lambda rows: (Counter(rows) & old_counts).total())
+            counts = Counter(current)
+            overlap = (counts & old_counts).total()
             if not same_file and 2 * overlap <= max(len(rows), len(current)):
                 continue
             score = (overlap, bool(same_file), modified)
