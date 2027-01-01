@@ -310,6 +310,16 @@ def test_session_keeps_one_connection(local, monkeypatch):
         assert last["state"] == "done" and not kept
 
 
+def test_last_reply_closes_although_the_next_session_runs(local):
+    key = start(local)
+    with open_connection(local) as conn:
+        assert ask(conn, "finish?seq=0", key)[0] == 200
+        wait_for(lambda: not local.server.speech.active())
+        start(local)
+        status, last, kept = ask(conn, "read", key)
+    assert status == 200 and last["state"] == "done" and not kept
+
+
 @pytest.mark.parametrize("path, status, extra", [
     ("read?cursor=x", 400, {}), ("read", 403, {"X-Speech-Key": ""}), ("read", 410, {"X-Speech-Key": "a" * 64}),
     ("read", 403, {"Origin": "https://other.invalid"}), ("audio?seq=7", 409, {}), ("audio?seq=0", 415, {"Content-Type": "text/plain"}),

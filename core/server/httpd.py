@@ -2067,7 +2067,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _speech(self, route: Route) -> None:
-        from .speech import allowed_peer
+        from .speech import TERMINAL, allowed_peer
 
         srv = self._srv
         receiver = srv.speech
@@ -2128,7 +2128,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                     return
                 status, result = receiver.request(
                     action, self.headers.get("X-Speech-Key", ""), int(value), block)
-            if keep and status < 300 and receiver.active() and receiver.open_for_more():
+            # A session that ended gives up its connection, also when the next one has begun.
+            ended = result.get("state") in TERMINAL or not receiver.active()
+            if keep and status < 300 and not ended and receiver.open_for_more():
                 self.close_connection = False
                 self._reader.watched = True
                 with contextlib.suppress(OSError):  # The body must not wait for the header's ACK.

@@ -22,6 +22,14 @@ test("a later note never hides why the microphone stopped", async () => {
   assert.equal(context.notice, "Microphone stopped. Sender fell behind. " + quiet);
 });
 
+test("a failed recovery keeps the reason too", () => {
+  const line = html.split("\n").find(l => l.includes("Check the saved transcript."));
+  const run = vm.runInNewContext("(notice, problem) => { let said; const report = t => said = t; try { throw problem; "
+    + line.trim() + " return said; }", {});
+  assert.equal(run("Sender fell behind.", Error("HTTP 503")), "Sender fell behind. HTTP 503 Check the saved transcript.");
+  assert.equal(run(undefined, Error("HTTP 503")), "HTTP 503 Check the saved transcript.");
+});
+
 test("retry the same frame through a long host pause, but bound network failure", async () => {
   const body = new Uint8Array(2);
   let calls = 0;

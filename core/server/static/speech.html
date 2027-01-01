@@ -183,7 +183,7 @@ el("start").onclick = async () => {
         if (state === "open" || state === "starting") await request("finish?seq=" + acknowledged);
         while (state !== "done" && await read() !== "done") await sleep(250);
         report(reason + (queue.length ? " Some audio may be unsent." : ""));
-      } catch (problem) { report(problem.message + " Check the saved transcript."); }
+      } catch (problem) { report((notice ? notice + " " : "") + problem.message + " Check the saved transcript."); }
     }
   } finally {
     stopMic();
