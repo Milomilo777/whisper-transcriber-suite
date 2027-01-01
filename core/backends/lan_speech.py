@@ -345,7 +345,8 @@ def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
                     if percent > last:
                         progress(percent)
                         last = percent
-            sock.silence = (40 if pulse else 12 * 3600) if upload else (15 if size else 6)
+            # A weak Wi-Fi link can hold a finished answer for a minute or two.
+            sock.silence = (180 if pulse else 12 * 3600) if upload else (15 if size else 6)
             sock.last_read = time.monotonic()
             sock.settimeout(.5)
             result = _reply(sock, MAX_RESULT if upload else 1024)

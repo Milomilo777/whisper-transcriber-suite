@@ -695,8 +695,53 @@ def test_sliced_reply(monkeypatch):
     assert lan._request(peer, OPTIONS, io.BytesIO(bytes(50)), 50, "a"*64,
                         lambda: False, lambda p: None, ready=True) == {}
     sock.setsockopt.assert_any_call(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-    assert 0 < sock.settimeout.call_args.args[0] <= 1 and sock.silence == 40
+    assert 0 < sock.settimeout.call_args.args[0] <= 1 and sock.silence == 180
     assert b"X-WTS-Pulse: 1" in sock.writes[0]
+
+
+@pytest.mark.parametrize("case", ["answer", "silent", "cancel"])
+def test_wait_for_answer_over_tls(tmp_path, monkeypatch, case):
+    """One pulse, then a silent link: two minutes pass, for ever does not."""
+    import socket
+    import threading
+    import time
+    cert, key = tmp_path/"cert.pem", tmp_path/"key.pem"
+    tls.generate_self_signed_cert(cert, key, hosts=["localhost"])
+    ctx = tls.build_server_ssl_context(cert, key, speech=True)
+    began = time.monotonic()
+    # A hundred seconds of the sender's clock for each real one.
+    monkeypatch.setattr(lan, "time", SimpleNamespace(
+        monotonic=lambda: (time.monotonic() - began) * 100, sleep=time.sleep))
+    monkeypatch.setattr(lan.offline, "is_offline", lambda: False)
+    over, waiting = threading.Event(), threading.Event()
+    listener = socket.create_server(("127.0.0.1", 0))
+
+    def host():
+        with listener.accept()[0] as raw, ctx.wrap_socket(raw, server_side=True) as sock:
+            with sock.makefile("rb") as sent:
+                while sent.readline() != b"\r\n":
+                    pass
+                sock.sendall(b"HTTP/1.1 100 Continue\r\nX-WTS-Pulse: 1\r\n\r\n")
+                sent.read(50)
+                sock.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
+                waiting.set()
+                over.wait(1.2 if case == "answer" else 20)
+                if case == "answer":
+                    sock.sendall(http().response)
+
+    thread = threading.Thread(target=host, daemon=True)
+    with listener:
+        thread.start()
+        peer = lan.Peer("127.0.0.1", listener.getsockname()[1], ctx.lan_pin, "b" * 64)
+        with (nullcontext() if case == "answer" else
+              pytest.raises(lan.Refused if case == "cancel" else TimeoutError)):
+            assert lan._request(peer, OPTIONS, io.BytesIO(bytes(50)), 50, "a"*64,
+                                lambda: case == "cancel" and waiting.is_set(),
+                                lambda p: None, ready=True) == {}
+        took = time.monotonic() - began
+        over.set()
+        thread.join(5)
+    assert took < dict(answer=10, silent=10, cancel=2)[case]
 
 
 @pytest.mark.parametrize("action", ["cancel", "offline", "deadline", "silent", "success"])
