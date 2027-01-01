@@ -378,3 +378,21 @@ def test_first_draft_during_expiry(source, monkeypatch):
     monkeypatch.setattr(Path, "read_bytes", racing_read)
     store.read()
     assert store.path.exists() and base.exists()
+
+
+@pytest.mark.parametrize("long", [False, True])
+def test_base_name_is_short_and_the_old_long_one_is_found(source, long):
+    original = json.loads(source.read_bytes())
+    store = vr.Recovery(str(source), file_stamp(str(source)), original)
+    store.submit(original, (0, "draft"))
+    assert store.idle.wait(5)
+    base, = store.folder.glob("*.base")
+    # A Store profile can take 155 characters before this name.
+    assert len(base.name) <= 90
+    if long:
+        base.rename(base.with_name(f"{vr._key(store.source, b'')}-{store.key}.base"))
+        again = vr.Recovery(str(source), file_stamp(str(source)), original)
+        again.preserve()
+        assert len(list(store.folder.glob("*.base"))) == 1
+    source.write_bytes(b"[]")
+    assert vr.Recovery(str(source), file_stamp(str(source))).read() == (original, (0, "draft"))

@@ -88,6 +88,13 @@ def _key(source: str, digest: bytes) -> str:
     return hashlib.sha256(os.fsencode(os.path.normcase(source)) + digest).hexdigest()
 
 
+def _base(folder: Path, source: str, key: str) -> Path:
+    """Two full names pass the 259 characters of Windows inside a Store profile. Versions up to 2.9.0 used them."""
+    name = _key(source, b"")
+    old = folder / f"{name}-{key}.base"
+    return old if old.exists() else folder / f"{name[:16]}-{key}.base"
+
+
 def _regular(path: Path) -> os.stat_result:
     info = path.stat(follow_symlinks=False)
     if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
@@ -137,7 +144,7 @@ class Recovery:
         self.baseline = original
         self.opened = raw if raw is not None or original is None else Path(source).read_bytes()
         self.base: bytes | None = None
-        self.prefix = _key(self.source, b"") + "-"
+        self.prefix = _key(self.source, b"")[:16]
         self.folder = user_data_dir() / "viewer-drafts"
         self.path = self.folder / f"{self.key}-{uuid4().hex}.draft"
         self._active: tuple[os.stat_result, bytes] | None = None
@@ -159,7 +166,7 @@ class Recovery:
         if _key(self.source, hashlib.sha256(raw).digest()) != self.key:
             return
         self.folder.mkdir(parents=True, exist_ok=True)
-        path = self.folder / (self.prefix + self.key + ".base")
+        path = _base(self.folder, self.source, self.key)
         if not path.exists():
             try:
                 write_atomically(str(path), raw, create_only=True)
@@ -195,7 +202,7 @@ class Recovery:
                     else:
                         if not stat.S_ISREG(status.st_mode):
                             continue
-                        if (self.folder / (_key(source, b"") + "-" + record["source"] + ".base")).exists():
+                        if _base(self.folder, source, record["source"]).exists():
                             continue
                         stamp = file_stamp(source)
                         if stamp is None or _key(source, stamp[2]) == record["source"]:
@@ -209,8 +216,8 @@ class Recovery:
         if found := self._read_key(self.key, self.original):
             return found
         for path in self.folder.glob(self.prefix + "*.base"):
-            key = path.stem[len(self.prefix):]
-            if not re.fullmatch("[0-9a-f]{64}", key):
+            key = path.stem[-64:]
+            if not re.fullmatch("([0-9a-f]{16}|[0-9a-f]{64})-[0-9a-f]{64}", path.stem):
                 continue
             try:
                 info = _regular(path)
@@ -317,7 +324,7 @@ class Recovery:
                     lines = [indices.get(id(row), row) for row in cues]
                     data = json.dumps({"source": self.key, "path": self.source, "pid": os.getpid(),
                                        "lines": lines, "typing": draft})
-                    base = self.folder / (self.prefix + self.key + ".base")
+                    base = _base(self.folder, self.source, self.key)
                     with transcript_locks(str(base)) if active is None else nullcontext():
                         if active is None:
                             self.preserve()
