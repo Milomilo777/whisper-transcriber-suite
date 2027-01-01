@@ -27,6 +27,8 @@ def test_caption_job_reports_disk_failure_after_writing_srt(tmp_path, monkeypatc
     monkeypatch.setattr(convert, "convert_file", failing_export)
     _svc(app)._run_caption_only_task(_task(tmp_path))
 
+    # A device check that an earlier test left running can start its own program here.
+    calls = [call for call in calls if "--sub-langs" in call]
     command, = calls
     assert Path(command[command.index("-o") + 1]).parent.parent == tmp_path
     assert raw.with_suffix(".srt").is_file()
