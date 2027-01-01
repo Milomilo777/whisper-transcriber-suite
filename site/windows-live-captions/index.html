@@ -41,7 +41,7 @@
       "url": "https://whisper-transcriber-suite.com/windows-live-captions/",
       "description": "Caption PC sound or a microphone in the Live tab, test the source before a call, save a text file and recover interrupted recordings.",
       "mainEntityOfPage": "https://whisper-transcriber-suite.com/windows-live-captions/",
-      "dateModified": "2026-12-24",
+      "dateModified": "2027-01-01",
       "about": {"@id": "https://whisper-transcriber-suite.com/#app"},
       "inLanguage": "en"
     }
@@ -82,7 +82,7 @@
     <ol>
       <li>Set <strong>Language</strong> if you know it. Short phrases can fool automatic detection. Under <strong>More options → Model</strong>, try <strong>Tiny</strong> first. Click <strong>Download</strong> if offered, wait for it to finish, then turn on <strong>File → Work offline</strong>.</li>
       <li>Tick <strong>Keep the audio</strong> if you want a WAV recording as well. Click <strong>Start listening</strong> and wait for <strong>Listening…</strong> while the model loads. Play a few spoken sentences or speak into the microphone, then pause. Check that the input meter moves and the words appear.</li>
-      <li>If the meter stays flat for system audio, make sure something is playing through the default output. If the meter moves, allow a few seconds for captions. Live processes phrases at pauses. It doesn’t type each word as you speak.</li>
+      <li>If the meter stays flat for system audio, make sure something is playing through the default output. If the meter moves, allow a few seconds for captions. Live processes phrases at pauses. It doesn’t type each word as you speak. With faster-whisper on an NVIDIA GPU, <strong>Show words as I speak</strong> under <strong>More options</strong> shows draft words first.</li>
     </ol>
 
     <h2 id="caption-window">Can I keep the captions above other programs?</h2>
@@ -90,7 +90,10 @@
 
     <h2>Save the last sentence too</h2>
     <p>Click <strong>Stop</strong> and wait for pending speech to finish. <strong>Discard rest</strong> skips what’s waiting. Choose <strong>Save transcript…</strong> to write a <code>.txt</code> file. <strong>Copy all</strong> puts text on the clipboard and leaves it marked as unsaved.</p>
-    <p>If the status line reports dropped speech, the model fell behind. Try a smaller model next time. If you kept the WAV, look in your download folder. Live says where it saved it. Transcribe it as a file to review gaps or <a href="/speaker-labels/">add speaker labels</a>. Live itself doesn’t tell individual speakers apart or translate.</p>
+    <p>If the status line reports dropped speech, the model fell behind. Try a smaller model next time. If you kept the WAV, look in your download folder. Live says where it saved it. Transcribe it as a file to review gaps or <a href="/speaker-labels/">add speaker labels</a>. With a microphone alone, turn on <strong>Keep the audio</strong> and <strong>Label speakers after Stop</strong> under <strong>More options</strong>. Live then saves a separate file with estimated speaker labels. It doesn’t tell individual speakers apart while they talk, and it doesn’t translate.</p>
+
+    <h2 id="dictate">Can I dictate into other programs?</h2>
+    <p>Yes, since version 2.9 in the full app. In <strong>Live</strong>, turn on <strong>Hold to dictate</strong>. Put the cursor in a text box of another program, hold <strong>F9</strong> and speak. Release the key to finish. It works offline and never types into password fields it can recognize. See the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/LIVE.md#hold-to-dictate-windows-since-290">dictation guide</a>.</p>
 
     <h2>After a crash</h2>
     <p>Live writes audio to a local cache even when <strong>Keep the audio</strong> is off. Reopen <strong>Live</strong> and check <strong>Interrupted recordings</strong>. Choose <strong>Open folder</strong> for saved text or <strong>Save copy for transcription…</strong> for available audio. The final moments may be missing. See the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/LIVE.md#recover-an-interrupted-recording">recovery instructions</a>.</p>

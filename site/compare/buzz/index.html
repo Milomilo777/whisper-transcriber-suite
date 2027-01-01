@@ -43,7 +43,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-12-12",
-      "dateModified": "2026-12-28",
+      "dateModified": "2027-01-01",
       "name": "Buzz alternative: Whisper Transcriber Suite vs Buzz",
       "url": "https://whisper-transcriber-suite.com/compare/buzz/",
       "inLanguage": "en"
@@ -133,7 +133,7 @@
           <tr><th scope="row">PDF export</th><td>Yes</td><td>—</td></tr>
           <tr><th scope="row">YouTube input</th><td>Download and transcribe (yt-dlp bundled)</td><td>Transcribe from URL</td></tr>
           <tr><th scope="row">Local HTTP API and MCP</th><td>JSON API, OpenAI-compatible route, LAN web UI and MCP with clip selection for local files</td><td>CLI and plugins documented</td></tr>
-          <tr><th scope="row">Live audio</th><td>Microphone (all platforms), system audio (Windows), both together (Windows), caption window and recovery of interrupted recordings</td><td>Live microphone or system audio routed through a virtual audio device</td></tr>
+          <tr><th scope="row">Live audio</th><td>Microphone (all platforms), system audio (Windows), both together (Windows), dictation into other programs (Windows), caption window and recovery of interrupted recordings</td><td>Live microphone or system audio routed through a virtual audio device</td></tr>
         </tbody>
       </table>
     </div>
@@ -143,7 +143,7 @@
     <p>Buzz is an MIT-licensed transcription app with packaged Linux builds and several local speech engines.</p>
     <ul>
       <li><strong>Packaged Linux desktop builds.</strong> Buzz publishes Flatpak, Snap, and AppImage packages. Whisper Transcriber Suite has one Linux package, an x86_64 AppImage that runs on the CPU only, and an install script for source. Buzz is simpler if you prefer Flatpak or Snap.</li>
-      <li><strong>Vulkan GPU acceleration.</strong> Buzz supports both CUDA and Vulkan, which matters if you want GPU acceleration on hardware where Vulkan supports your GPU. Whisper Transcriber Suite accelerates NVIDIA GPUs via CUDA and Apple Silicon Macs via MLX, while AMD and Intel GPUs run on the CPU.</li>
+      <li><strong>Vulkan GPU acceleration.</strong> Buzz supports both CUDA and Vulkan, which matters if you want GPU acceleration on hardware where Vulkan supports your GPU. Whisper Transcriber Suite accelerates NVIDIA GPUs via CUDA and Apple Silicon Macs via MLX, while AMD and Intel GPUs run on the CPU unless you try the experimental whisper.cpp graphics option on Windows or Linux.</li>
       <li><strong>Watch-folder and CLI-first workflows.</strong> Buzz pairs a watch folder with a command-line interface designed for scripting. Its bundled DOCX plugin can export Word documents when enabled.</li>
       <li><strong>MIT licence preference.</strong> Both licences are permissive open source, though teams already standardized on MIT may prefer Buzz's MIT licensing.</li>
     </ul>

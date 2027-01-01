@@ -138,7 +138,7 @@
       "inLanguage": "en",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-16",
-      "dateModified": "2026-12-24",
+      "dateModified": "2027-01-01",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -308,8 +308,8 @@
 
       <h2>Good to know</h2>
       <ul class="know">
-        <li><b>One label per segment.</b> Each transcript segment gets the speaker whose detected speech overlaps it most. If two people talk within one segment, or over each other, the whole segment carries a single label. A segment with no detected speech overlapping it gets none.</li>
-        <li><b>Fixing a single line.</b> Renaming changes every line with that label at once. The viewer has no way to change one line's speaker, so fix single lines by hand in the exported Word or text file.</li>
+        <li><b>One label per segment.</b> Each transcript segment gets the speaker whose detected speech overlaps it most. With word times, a long segment is divided where the speaker changes. If people talk over each other, the segment carries a single label. A segment with no detected speech overlapping it gets none.</li>
+        <li><b>Fixing a single line.</b> Renaming changes every line with that label at once. To change one line, right-click it and choose <b>Change speaker on this line…</b>.</li>
         <li><b>Generic names.</b> Labels are numbered, and the numbers are stable inside one file but not across files.</li>
         <li><b>If the count looks wrong,</b> set <b>Speakers</b> to the real number of people instead of leaving it on Auto.</li>
         <li><b>Offline, no Hugging Face account.</b> It runs on your own computer, and takes extra time on top of the transcription.</li>
@@ -318,7 +318,7 @@
 
       <h2>Questions</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Does it name the speakers for me?</h3><div class="faq-a"><p>Not out of the box. Labels read Speaker 00, Speaker 01 and so on. Use the rename option in the transcript viewer to turn them into names.</p></div></article>
+        <article class="qa"><h3>Does it name the speakers for me?</h3><div class="faq-a"><p>Not in the first recording. Labels read Speaker 00, Speaker 01 and so on. Rename them in the transcript viewer. For later recordings in the same project, the app can suggest names of voices you let it remember. You confirm them.</p></div></article>
         <article class="qa"><h3>How many speakers can it tell apart?</h3><div class="faq-a"><p>Leave <b>Speakers</b> on <b>Auto</b> and the app decides, or force a number from 2 to 10 when you know it.</p></div></article>
         <article class="qa"><h3>Can it separate people who talk at the same time?</h3><div class="faq-a"><p>No. Crosstalk is not split: a segment gets one label, the speaker who covers most of it. Check those passages by listening.</p></div></article>
         <article class="qa"><h3>Which exports show the speaker labels?</h3><div class="faq-a"><p>DOCX, PDF, SRT, VTT, TXT, Markdown, ASS, JSON and the shareable web page.</p></div></article>

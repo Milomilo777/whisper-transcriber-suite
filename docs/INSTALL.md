@@ -68,7 +68,8 @@ needs its own download on first use.
 
 On Apple silicon, look for **GPU** during transcription. To check the
 engine, open **Advanced settings… → Model & engine → More options** and look for **Apple
-silicon (MLX)**. It needs a supported model. Intel Macs use the CPU.
+silicon (MLX)**. It needs a supported model. The Apple-silicon download contains
+this engine since 2.9.0. Intel Macs use the CPU.
 
 ### On Linux
 

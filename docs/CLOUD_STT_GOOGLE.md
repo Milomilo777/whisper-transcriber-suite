@@ -2,7 +2,7 @@
 
 The Whisper Transcriber Suite is **offline by default**: every default backend runs
 on your own machine and nothing is uploaded. This optional backend is one
-of two cloud exceptions. When you select it, your audio is **uploaded to
+of three cloud exceptions. When you select it, your audio is **uploaded to
 Google** for transcription. **Do not use it for content you cannot send to
 a cloud service.**
 

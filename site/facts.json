@@ -1,11 +1,11 @@
 {
   "name": "Whisper Transcriber Suite",
   "summary": "Free, offline desktop app that transcribes audio and video locally with OpenAI Whisper models.",
-  "version": "v2.8.0",
+  "version": "v2.9.0",
   "complete_interface_catalogs": 42,
-  "released": "2026-12-28",
+  "released": "2027-01-01",
   "release_status": "published",
-  "release_features": ["read-along", "correct-by-ear", "show-on-phones"],
+  "release_features": ["dictate-into-other-programs", "faster-on-apple-silicon", "translate-subtitles-offline"],
   "artifact_verification": "verified shipping bytes",
   "microsoft_store_edition": {
     "url": "https://apps.microsoft.com/detail/9P2LJD875RBF",
@@ -55,8 +55,8 @@
   "interface_languages": 42,
   "website_languages": ["en", "de", "fr", "es", "it", "pt-br", "pt", "nl", "pl", "ru", "uk", "tr", "cs", "sk", "hu", "ro", "bg", "el", "sv", "da", "nb", "fi", "hr", "sr", "sl", "lt", "zh-cn", "zh-tw", "ja", "ko", "vi", "th", "id", "ms", "hi", "ar", "fa", "he", "lv", "ca", "bn", "fil"],
   "engines": {
-    "local": ["faster_whisper", "mlx_whisper", "whisper_cpp", "nvidia_asr", "tinyasr"],
-    "cloud_opt_in": ["cloud_stt", "google_cloud_stt"]
+    "local": ["faster_whisper", "mlx_whisper", "whisper_cpp", "nvidia_asr", "tinyasr", "kirinki"],
+    "cloud_opt_in": ["cloud_stt", "google_cloud_stt", "scribe"]
   },
   "network": {
     "offline_after_model_download": true,
@@ -79,11 +79,11 @@
     },
     "recommended_ram_gb": 8,
     "gpu_required": false,
-    "acceleration": ["NVIDIA CUDA", "Apple silicon MLX"],
-    "local_engines": ["faster-whisper", "MLX Whisper", "whisper.cpp", "NVIDIA Parakeet", "TinyASR"],
+    "acceleration": ["NVIDIA CUDA", "Apple silicon MLX", "whisper.cpp on AMD or Intel graphics (experimental, Windows and Linux)"],
+    "local_engines": ["faster-whisper", "MLX Whisper", "whisper.cpp", "NVIDIA Parakeet", "TinyASR", "Kirinki"],
     "packaged_mac_excludes": ["whisper.cpp", "NVIDIA Parakeet", "Voice cloning", "Optional word-timing refinement"],
     "speaker_labels": true,
-    "speaker_detection": "Offline for recordings, Auto or 2 to 10 speakers. Rename labels manually.",
+    "speaker_detection": "Offline for recordings, Auto or 2 to 10 speakers. Rename labels manually. Since 2.9.0 the app can suggest names of returning speakers in one project, and you confirm them.",
     "subtitles": ["SRT", "WebVTT", "ASS"],
     "youtube": "Online download via yt-dlp and local transcription. A video link selects one video. A playlist or channel link lets you choose up to 200 from the first 500 shown.",
     "whisper_speech_languages": 100,
@@ -93,6 +93,13 @@
       "Korean", "Bengali", "Tamil", "Telugu", "Marathi", "Kannada", "Finnish", "Norwegian", "Danish", "Slovak"
     ],
     "tinyasr": "Optional offline engine for 63 languages since 2.8.0, 33 to 42 MB each. Good in our Persian and Arabic tests, weaker than Whisper in English and German. The app shows the TinyASR error rate and the Whisper result where available.",
+    "kirinki": "Optional offline engine by Feanor Labs for English, Spanish, French, German, Italian, Portuguese, Polish, Japanese and Korean since 2.9.0. One 133 MB download. Not in the Microsoft Store edition.",
+    "elevenlabs_scribe": "Optional online engine since 2.9.0 with your own API key. The app asks before it sends a recording.",
+    "dictation": "Since 2.9.0 on Windows. Hold F9 and speak, and the text appears at the cursor in another program. Works offline.",
+    "subtitle_translation": "By hand, or since 2.9.0 as offline drafts with TinyTranslate, a small model from Telegram. Check the drafts before saving.",
+    "apple_silicon_gpu": "Since 2.9.0 the Apple silicon download contains the MLX engine that uses the GPU.",
+    "two_computers": "Since 2.9.0 a weaker computer can run its files on a paired faster one in the home network.",
+    "search_recordings": "Since 2.9.0 a folder of recordings can be searched by the words spoken in them.",
     "read_along": "Read and copy the draft while a recording is transcribed.",
     "captions_on_phones": "Live captions through a QR link on trusted Wi-Fi.",
     "music_separation": "Optional. Separates voices from loud music after a 30 MB model download.",
@@ -100,7 +107,7 @@
     "transcript_viewer": "Correct a sentence with a double-click, apply the same correction to new transcripts, save selected lines as an MP3 or MP4 clip, export Word and PDF. Correct by ear, transcribe a passage again, match subtitle times to the speech and translate subtitles by hand.",
     "offline_ai_tools": "Optional. Summary, action items, questions and bilingual SRT with Qwen3.5 2B after a download of about 1.3 GB. At least 6 GB of memory, on a Mac also macOS 13.3 or newer. Works best in English.",
     "offline_text_to_speech": "Optional Voice tab. Persian and English with tiny-ava after a download of about 46 MB. On Windows an installer choice, hidden in the Portable version.",
-    "live_limits": "No identification of individual speakers and no translation; with microphone and computer sound together, lines are only marked Me or Computer. System audio capture requires Windows.",
+    "live_limits": "No identification of individual speakers while you speak and no translation; with microphone and computer sound together, lines are only marked Me or Computer. Since 2.9.0 a microphone recording you keep can get estimated speaker labels after Stop. System audio capture requires Windows.",
     "privacy": "Local transcription keeps audio on the computer. File → Work offline blocks automatic requests. Cloud speech engines receive audio."
   },
   "browser_demo": {

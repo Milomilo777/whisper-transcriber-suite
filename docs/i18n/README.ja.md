@@ -121,7 +121,7 @@ Subtitle Edit、Vibe、Buzz、noScribe、aTrain との比較。他のアプリ�
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Apple シリコン搭載 Mac、macOS 14 以降。 |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac、macOS 12 以降。 |
 
-Linux (x86_64, glibc 2.35+)：[AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage)。ソースからも実行できます：[../platform/linux/README.md](../../platform/linux/README.md)。
+Linux (x86_64, glibc 2.35+)：[AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.9.0/WhisperTranscriberSuite-v2.9.0-linux-x86_64.AppImage)。ソースからも実行できます：[../platform/linux/README.md](../../platform/linux/README.md)。
 
 同梱されている FFmpeg は GPL ビルドです。対応するソースは各リリースに
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` ファイルとして添付されています。正確なリンクは
