@@ -270,10 +270,10 @@ class _SpeechSocket(ssl.SSLSocket):
 def _keepalive(sock: socket.socket) -> None:
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
     if sys.platform == "win32":
-        sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 10000, 2000))
+        sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 10000, 20000))  # 10 s + 10 probes: 210 s, over sock.silence
     else:
         for name, value in (("TCP_KEEPIDLE", 10), ("TCP_KEEPALIVE", 10),
-                            ("TCP_KEEPINTVL", 2), ("TCP_KEEPCNT", 5)):
+                            ("TCP_KEEPINTVL", 20), ("TCP_KEEPCNT", 10)):
             if hasattr(socket, name):
                 sock.setsockopt(socket.IPPROTO_TCP, getattr(socket, name), value)
 
@@ -404,11 +404,13 @@ def _check(peer: Peer, name: str, options: dict[str, Any], stream: BinaryIO, siz
     from app.i18n import _
     from core.lan_pair import _name
     tried = {peer.host}
+    wrong = False
     try:
         return peer, _request(peer, options, stream, size, "", cancelled, progress)
-    except (OSError, http.client.RemoteDisconnected, _WrongPeer):
+    except (OSError, http.client.RemoteDisconnected, _WrongPeer) as error:
         if not name:
             raise
+        wrong = isinstance(error, _WrongPeer)
     plain = re.sub(r"(?i)\.local$", "", _name(name))
     for label in (plain, plain + ".local"):
         _online(cancelled)
@@ -420,8 +422,11 @@ def _check(peer: Peer, name: str, options: dict[str, Any], stream: BinaryIO, siz
             _online(cancelled)
             try:
                 return candidate, _request(candidate, options, stream, size, "", cancelled, progress)
-            except (OSError, http.client.RemoteDisconnected, _WrongPeer):
+            except (OSError, http.client.RemoteDisconnected, _WrongPeer) as error:
+                wrong = wrong or isinstance(error, _WrongPeer)
                 continue
+    if not wrong:  # Nobody answered: switched off, asleep or another network.
+        raise Refused(_("Check the connection or pair again with a new code."))
     raise Refused(_("Pair again with a new code from Phone access."))
 
 

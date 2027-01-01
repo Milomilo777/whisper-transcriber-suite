@@ -240,13 +240,23 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
             words = size = 0
             language = options["language"]
             block = _CHUNK_SECONDS * _RATE
-            for first in range(0, total, block):
+            following = 0
+            while following < total:
+                first = following
                 check()
+                wav.setpos(first)
                 count = min(total - first, block)
                 raw = wav.readframes(count)
                 if len(raw) != count * 2:
                     raise ValueError("Incomplete speech audio")
                 samples = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+                if first + count < total and count >= 60 * _RATE:
+                    # Cut in the quietest 0.2 s of the last 30 s, not inside a word. Of equals, take the last.
+                    step = _RATE // 5
+                    power = (samples[-30 * _RATE:].reshape(-1, step) ** 2).mean(axis=1)
+                    count -= int(power[::-1].argmin()) * step + step // 2
+                    samples = samples[:count]
+                following = first + count
                 check()
                 # Long runs of digital silence can make Whisper repeat a line
                 # for minutes. Keep every nonzero sample, even at one PCM bit.

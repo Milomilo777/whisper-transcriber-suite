@@ -205,6 +205,8 @@ class Stream:
 
     def read(self, cursor: int) -> Reply:
         with self.lock:
+            if self.state == "finishing":
+                self.last = time.monotonic()  # No more frames come: a reader is the sign of life.
             if not 0 <= cursor <= len(self.finals):
                 return 410, {"gap": True, "cursor": 0}
             page = self.finals[cursor:cursor + PAGE]
@@ -459,6 +461,7 @@ def allowed_peer(address: str, shared: bool, tls: bool, starting: bool) -> bool:
 
 def launch(stream: Stream) -> None:
     from ..config import load_config
+    from ..keep_awake import keep_awake
     from ..language_prior import WHISPER_LANGUAGE_CODES
 
     try:
@@ -489,7 +492,8 @@ def launch(stream: Stream) -> None:
         if cfg.get("vad_enabled", True):
             stream.vad = dict(min_silence_duration_ms=cfg.get("vad_min_silence_ms", 500),
                               threshold=cfg.get("vad_threshold", .5), speech_pad_ms=cfg.get("vad_speech_pad_ms", 400))
-        stream.worker(choice, backup)
+        with keep_awake():
+            stream.worker(choice, backup)
     except Exception:
         stream.end("" if stream.cancel.is_set() else "Speech worker unavailable")
 

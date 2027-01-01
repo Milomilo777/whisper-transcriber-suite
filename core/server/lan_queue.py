@@ -147,6 +147,8 @@ def _respond(handler: Any, stack: ExitStack) -> None:
     except Exception:
         status = 422
     try:
+        # The client waits this long through a pause in the network.
+        handler.connection.settimeout(180)
         handler.send_response_only(status)
         handler.send_header("Content-Type", "application/json")
         handler.send_header("Content-Length", str(len(body)))
