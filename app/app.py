@@ -5882,7 +5882,8 @@ class App(tk.Tk):
 
     def update_js_runtime_prompt(self, url: str | None = None) -> None:
         """Show "Install YouTube helper" while a YouTube link is loaded and
-        yt-dlp has no JavaScript runtime (Deno) to solve YouTube's challenges."""
+        yt-dlp has no JavaScript runtime (Deno) to solve YouTube's challenges,
+        or after another feature asked for it (:meth:`offer_js_runtime`)."""
         button = getattr(self, "js_runtime_button", None)
         if button is None:
             return
@@ -5892,8 +5893,8 @@ class App(tk.Tk):
             var = getattr(self, "download_url_var", None)
             url = var.get() if var is not None else ""
         needed = bool(
-            is_youtube_url(url or "") and find_deno() is None
-            and not getattr(self, "_js_runtime_installing", False)
+            (is_youtube_url(url or "") or getattr(self, "_js_runtime_wanted", False))
+            and find_deno() is None and not getattr(self, "_js_runtime_installing", False)
         )
         try:
             packed = bool(button.winfo_manager())
@@ -5908,6 +5909,11 @@ class App(tk.Tk):
                 button.pack_forget()
         except tk.TclError:
             pass
+
+    def offer_js_runtime(self) -> None:
+        """A feature sent the user to the Download tab for Deno: show its button there."""
+        self._js_runtime_wanted = True
+        self.update_js_runtime_prompt()
 
     def install_js_runtime(self) -> None:
         """Download + verify Deno into the user cache, off the Tk thread."""

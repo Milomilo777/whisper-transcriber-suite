@@ -359,6 +359,35 @@ def test_clear_machine_keeps_current_edit(editor, monkeypatch):
     assert not any(line.machine for line in editor.draft.lines)
 
 
+def test_missing_deno_shows_its_button(editor, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.app import App
+    from core import js_runtime
+
+    events = []
+    button = ttk.Button(editor.master)
+    page = SimpleNamespace(js_runtime_button=button)
+    page.update_js_runtime_prompt = lambda url="": App.update_js_runtime_prompt(page, url)
+    editor.app_root.offer_js_runtime = lambda: App.offer_js_runtime(page)
+    found = [None]
+    monkeypatch.setattr(js_runtime, "find_deno", lambda: found[0])
+    monkeypatch.setattr(ui.tt, "find_deno", lambda: found[0])
+    monkeypatch.setattr(ui.messagebox, "showerror",
+                        lambda title, message, **kw: events.append((message, button.winfo_manager())))
+    page.update_js_runtime_prompt()
+    assert not button.winfo_manager()  # No link and no hint yet.
+    editor.origin.set("English")
+    editor.fill.invoke()
+    wait(editor)
+    assert events == [("TinyTranslate needs Deno. Install it on the Download tab.", "pack")]
+    page.update_js_runtime_prompt("https://example.org/video")
+    assert button.winfo_manager()  # Another link does not take it away.
+    found[0] = "deno"
+    page.update_js_runtime_prompt()
+    assert not button.winfo_manager()
+
+
 def test_offline_and_decline(editor, monkeypatch):
     monkeypatch.setattr(ui.tt, "missing", lambda *a: ["models/en.ttpack.gz"])
     monkeypatch.setattr(ui.tt, "install", lambda *a: pytest.fail("unexpected download"))

@@ -393,6 +393,8 @@ class Editor(tk.Toplevel):
             self._refresh(0)
             if error and not stop.is_set():
                 if isinstance(error, tt.Unavailable):
+                    if offer := getattr(self.app_root, "offer_js_runtime", None):
+                        offer()  # The install button is otherwise there for a YouTube link only.
                     message = _("TinyTranslate needs Deno. Install it on the Download tab.")
                 elif isinstance(error, offline.OfflineModeError):
                     message = _("Work offline is on. Missing files: {files}", files=", ".join(needed))
