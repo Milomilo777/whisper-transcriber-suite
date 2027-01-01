@@ -106,7 +106,8 @@ _TAGS.update({"zh-hans", "zh-hant", "es-419", "sr-latn", "sr-cyrl"})
 
 def _plain(path: Path) -> os.stat_result:
     info = path.lstat()
-    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+    # OneDrive marks its folders and resident files as reparse points too. Refuse only links and junctions.
+    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_reparse_tag", 0) & 0x20000000:
         raise ValueError
     return info
 
