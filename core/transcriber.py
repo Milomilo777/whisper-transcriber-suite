@@ -500,8 +500,9 @@ def _whisper_runner(
     memory_checked = False
     formats = getattr(task, "output_formats", None) or config.get("output_formats") or ["srt", "json"]
     subtitle_alignment = (batched and not effective_word_timestamps(config)
-                          and isinstance(formats, (list, tuple))
-                          and any(f in formats for f in ("srt", "vtt", "ass")))
+                          and (bool(config.get("diarization_enabled", False))  # names need word times too
+                               or isinstance(formats, (list, tuple))
+                               and any(f in formats for f in ("srt", "vtt", "ass"))))
     reported: set[str] = set()
 
     def hint_log(message: str) -> None:
@@ -3997,6 +3998,23 @@ def _review_script(
         logger.warning("Could not review the writing system")
 
 
+def _divide_for_speakers(segments: list[dict], turns: list) -> tuple[list[dict], list[dict]]:
+    """The lines divided where the speaker changes, and those that still need a label.
+
+    A corrected phrase stays in one line, as in :func:`_tidy_for_corrections`.
+    """
+    try:
+        from .subtitle_split import divide_at_speaker_changes
+
+        rules, _ = _corrections.parse(config.get("corrections"))
+        return divide_at_speaker_changes(
+            segments, turns, keep=lambda text: [edit[:2] for edit in _corrections.find_edits(text, rules)])
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - one name per line is still worth having
+        _check_mac_import(e)
+        logger.warning("Could not divide lines between speakers (%s)", type(e).__name__)
+        return list(segments), list(segments)
+
+
 def _run_post_pipeline(
     task: TranscriptionTask,
     segments_data: list[dict[str, Any]],
@@ -4055,7 +4073,9 @@ def _run_post_pipeline(
                     cancelled=lambda: bool(task.cancelled),
                 )
                 check_input()
-                _diar.assign_speakers_to_segments(segments_data, diar_segments)
+                divided, whole = _divide_for_speakers(segments_data, diar_segments)
+                _diar.assign_speakers_to_segments(whole, diar_segments)
+                segments_data[:] = divided
                 requested = num_speakers
             else:
                 task.speaker_labels_failed = True

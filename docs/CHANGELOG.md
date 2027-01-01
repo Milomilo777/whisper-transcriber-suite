@@ -75,6 +75,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The Live speech page in Phone access keeps its connection open, so a phone on weak Wi-Fi falls behind less often. If the microphone does stop because of that, the page keeps saying why.
 
 - On a phone, the Recent jobs list in Phone access shows the file names again and no longer makes the page wider than the screen.
+- Speaker names are now right on NVIDIA cards too. A long line that holds several voices is divided where the speaker changes. Before, the whole line got one name.
 
 - Transcribing on another computer no longer writes invented lines over long digital silence, and it says so when the file changed or the shared model cannot be used, before the first job.
 

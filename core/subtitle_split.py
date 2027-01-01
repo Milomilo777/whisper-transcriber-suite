@@ -5,7 +5,7 @@ import math
 import re
 import unicodedata
 from bisect import bisect_left, bisect_right
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from itertools import accumulate
@@ -362,6 +362,121 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
                 pieces[index] = qc._wrapped_cue(piece, lines) or piece
             offset += len(chunk)
     return pieces, edges is None
+
+
+#: Seconds of a second voice that one change of speaker inside a line must explain, by the place of
+#: the cut: after a sentence, after a clause, in a pause, between two words of one sentence.
+#: A shorter stretch is more often an overlap or an error of the speaker model than a reply.
+SPEAKER_CHANGE_COST_S = (.35, .7, .7, 1.1)
+
+
+def divide_at_speaker_changes(
+    segments: list[dict], turns: list, *, keep: Callable[[str], Iterable[tuple[int, int]]] | None = None,
+) -> tuple[list[dict], list[dict]]:
+    """Divide each line whose words belong to several speakers, and name the parts.
+
+    Returns all lines in order, and those that stay whole and still need a label. A line without
+    usable word times stays whole. ``keep`` gives the ranges of a text that no cut may divide.
+    """
+    spans: list = []
+    if len({turn.speaker for turn in turns}) > 1:
+        from core.diarization import _speech_spans
+
+        spans = _speech_spans(turns)
+    if len({span.speaker for span in spans}) < 2:
+        return list(segments), list(segments)
+    starts = [span.start for span in spans]
+    reach = list(accumulate((span.end for span in spans), max))  # an enclosing turn ends after later ones
+    out: list[dict] = []
+    whole: list[dict] = []
+    for row in segments:
+        parts = _speaker_parts(row, spans, starts, reach, keep)
+        out.extend(parts or [row])
+        if not parts:
+            whole.append(row)
+    return out, whole
+
+
+def _speaker_parts(row: dict, spans: list, starts: list[float], reach: list[float],
+                   keep: Callable[[str], Iterable[tuple[int, int]]] | None) -> list[dict]:
+    key = "words" if row.get("words") else "_subtitle_words"
+    words, text = row.get(key), row.get("text")
+    lo, hi = _clock(row.get("start")), _clock(row.get("end"))
+    if (not isinstance(words, list) or len(words) < 2 or not isinstance(text, str) or "\n" in text or "\r" in text
+            or "recognized_text" in row or row.get("translation") or row.get("unspaced_break") or not 0 <= lo < hi):
+        return []
+    near = spans[bisect_right(reach, lo):bisect_left(starts, hi)]
+    speakers = list(dict.fromkeys(span.speaker for span in near if span.end > lo))
+    if len(speakers) < 2:
+        return []
+    clocks = [(max(lo, min(hi, _clock(w.get("start")))), max(lo, min(hi, _clock(w.get("end")))))
+              if isinstance(w, dict) else (-1., -1.) for w in words]
+    edges = _word_edges({"text": text, "words": [dict(w, start=a, end=b) if isinstance(w, dict) else w
+                                                  for w, (a, b) in zip(words, clocks)]}, text, lo, hi)
+    if not edges:
+        return []
+    kept = list(keep(text)) if keep else []
+    cuts: dict[int, tuple[int, float]] = {}  # the word after the cut: its place in the text, the cost
+    for rank, places in enumerate(_cuts(text, edges)):
+        for at in places:
+            index, left, right = edges[at]
+            if (round(lo * 1000) < round(left * 1000) and round(right * 1000) < round(hi * 1000)
+                    and not any(a < at < b for a, b in kept)):
+                cuts[index] = at, SPEAKER_CHANGE_COST_S[2 if rank == 3 and right - left >= .3 else rank]
+    # The best path through the words: the speech that each word shares with its speaker, less
+    # the cost of every change. So a cut moves to a near sentence end, and a blip is no reply.
+    score = [0.] * len(speakers)
+    passed = list(accumulate((span.end for span in near), max))
+    came: list[list[int]] = []
+    first = 0
+    for index, (a, b) in enumerate(clocks):
+        best = max(range(len(speakers)), key=score.__getitem__)
+        back = list(range(len(speakers)))
+        if index in cuts:
+            changed = score[best] - cuts[index][1]
+            for s in back:
+                if changed > score[s]:
+                    score[s], back[s] = changed, best
+        came.append(back)
+        while first < len(near) and passed[first] <= a:
+            first += 1
+        for span in near[first:]:
+            if span.start >= b:
+                break
+            if span.end > a:
+                score[speakers.index(span.speaker)] += min(b, span.end) - max(a, span.start)
+    speaker = max(range(len(speakers)), key=score.__getitem__)
+    labels, places = [speakers[speaker]], []
+    for index in range(len(words) - 1, 0, -1):
+        if came[index][speaker] != speaker:
+            speaker = came[index][speaker]
+            labels.append(speakers[speaker])
+            places.append(cuts[index][0])
+    if not places:
+        return []
+    labels.reverse()
+    places.reverse()
+    plain = {k: v for k, v in row.items() if k != "_subtitle_words"}
+    try:
+        parts = _cut_at({**plain, "words": words}, places, 0)
+    except segment_ops.SegmentOpError:
+        return []
+    if any(round(part["start"] * 1000) >= round(part["end"] * 1000) for part in parts):
+        return []
+    for part, label in zip(parts, labels):
+        if key != "words":
+            part[key] = part.pop("words")
+        part["speaker"] = label
+    return parts
+
+
+def _cut_at(cue: dict, places: list[int], offset: int) -> list[dict]:
+    """Divide at every place of the original text; ``offset`` is where the text of this cue begins."""
+    if not places:
+        return [cue]
+    middle = len(places) // 2
+    left, right = segment_ops.split_viewer_cue(cue, places[middle] - offset)
+    return _cut_at(left, places[:middle], offset) + _cut_at(right, places[middle + 1:], places[middle])
 
 
 def subtitle_cues(segments: list[dict], language: str | None) -> list[dict]:

@@ -14,6 +14,12 @@ import types as _t
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def own_folder(monkeypatch, tmp_path):
+    """The task has a relative path, and its early copy is written beside it."""
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def transcriber(monkeypatch):
     """Import core.transcriber with faster_whisper stubbed (cheap to load)."""
