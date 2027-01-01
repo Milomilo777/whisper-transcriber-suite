@@ -326,6 +326,7 @@ class Desktop:
         self.vk = vk
         self.user = native.WinDLL("user32")
         self.generation = 0
+        self.wake = True  # The window in front has not been asked for its field yet.
         self._focus_tick: int | None = None
         self.note: Any = None
         self.note_ticket: object | None = None
@@ -338,8 +339,22 @@ class Desktop:
         self._registration = hotkey(self.user, vk)
 
     def _invalidate(self, *_args: Any) -> None:
+        if _args[1] == 0x8005 and _args[2]:
+            # The hook sees every program. Focus moving inside a background
+            # window does not change where keys go. Unknown windows still count.
+            root = self.user.GetAncestor(P(_args[2]), 2)
+            front = self.user.GetForegroundWindow()
+            if root and front and root != front and self._process(root) != self._process(front):
+                return  # A popup of the program in front can take its keys.
+        elif _args[1] == 3:
+            self.wake = True
         self.generation += 1
         self._focus_tick = _args[-1]
+
+    def _process(self, window: int) -> int:
+        owner = w.DWORD()
+        self.user.GetWindowThreadProcessId(P(window), ref(owner))
+        return owner.value
 
     def target(self, key_tick: int) -> Target:
         # WM_HOTKEY goes to the front of the queue. Focus events may already
@@ -352,6 +367,7 @@ class Desktop:
         self.vk = self._registration.__enter__()
         try:
             self.user.SetWinEventHook.restype = P
+            self.user.GetAncestor.restype = self.user.GetForegroundWindow.restype = P
             for event in (3, 0x8005):  # foreground, object focus
                 hook = self.user.SetWinEventHook(event, event, None, self._changed, 0, 0, 0)
                 if not hook:

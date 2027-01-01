@@ -187,6 +187,16 @@ class Session:
         finally:
             self._probe.release()
 
+    def _wake(self) -> None:
+        """Chromium builds its accessibility tree only after the first question, and then
+        reports a focus change. Ask before a hold, so that the change cannot void it.
+        The answer is dropped. A hold still takes and checks its own target."""
+        try:
+            if window := win.foreground():
+                win.field(window)
+        except OSError:
+            pass  # The hold repeats the question and reports the reason.
+
     def _deliver(self, target: win.Target, text: str, desk: win.Desktop) -> bool:
         previous, self._last = self._last, None
         if self.stop.is_set() or target.generation < 0 or not target.window or target.field is None:
@@ -258,8 +268,13 @@ class Session:
         last = time.monotonic()
         note = shown = ""
         ticket = None
+        waking: threading.Thread | None = None
         while not self.stop.wait(.015) and decoder.is_running():
             pressed, clicked = desk.pump()
+            if desk.wake and not active and not pressed and not (waking and waking.is_alive()):
+                desk.wake = False
+                waking = threading.Thread(target=self._wake, daemon=True)
+                waking.start()
             now = time.monotonic()
             gap, last = now - last, now
             accessible = win.unlocked()

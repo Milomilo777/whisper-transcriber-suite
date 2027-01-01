@@ -10,7 +10,7 @@ New work on `master` ships with the next release.
 
 ## Open
 
-- On master, check that a second hold of F9 delivers dictation to the same browser field under load.
+- On master, dictation into a browser was tested in Edge only, and not with the repair under full processor load.
   On Android, look in Movies as well as Downloads for subtitle files saved from the phone page.
 
 - Linux AppImage (x86_64): a regular download since 2.8.0. The first one is attached to 2.7.0, with the source of its
