@@ -305,3 +305,26 @@ def test_division_never_lowers_the_time_with_the_right_voice(case):
         return
     for name in {t.speaker for t in turns}:
         assert heard(parts) > heard([dict(row, speaker=name)])
+
+
+@pytest.mark.parametrize("word", ["Ja.", "\u0628\u0644\u0647.", "\u306f\u3044\u3002"])
+def test_short_reply_beside_a_divided_line_survives(word):
+    from core.loop_guard import collapse_micro_cues
+
+    def timed(a, b, text):
+        return dict(word=text, start=a, end=b, probability=.9)
+
+    rows = [dict(start=0., end=.24, text=word, _subtitle_words=[timed(0., .24, word)]),
+            dict(start=.24, end=2.6, text=word + " Nein.", _subtitle_words=[timed(.24, 1.2, word), timed(1.2, 2.6, "Nein.")])]
+    turns = [Turn(0, 1.2, "A"), Turn(1.2, 2.6, "B")]
+    out, whole = divide_at_speaker_changes(rows, turns)
+    assign_speakers_to_segments(whole, turns)
+    assert [r["text"] for r in collapse_micro_cues(out)] == [word, word, "Nein."]
+
+
+def test_measured_times_move_with_a_late_track():
+    row = line("One two three. Four five six.")
+    moved = copy.deepcopy(row)
+    tr._move_to_media_timeline({"segments": [moved]}, 10.)
+    assert [w["start"] for w in moved["_subtitle_words"]] == pytest.approx([w["start"] + 10 for w in row["_subtitle_words"]])
+    assert len(divided(moved, (10, 11.2, "A"), (11.2, 19, "B"))) == 2

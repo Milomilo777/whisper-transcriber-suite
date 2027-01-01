@@ -256,6 +256,9 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
                         right and following and following[3][:len(cue[3])] == cue[3]
                         and adjacent(cue, following, 0))
                     words = cue[0].get("words") or []
+                    if not words and cue[0].get("speaker"):
+                        # A line divided between speakers keeps its measured times under this key.
+                        words = cue[0].get("_subtitle_words") or []
                     if not isinstance(words, (list, tuple)):
                         words = [None]
                     timed = any(isinstance(w, dict) and isinstance(w.get("start"), (int, float))

@@ -1956,8 +1956,9 @@ def _offset_segments(segments_data: list[dict[str, Any]], offset: float) -> None
             d["end"] = float(d.get("end", 0.0)) + offset
         except (TypeError, ValueError):
             continue
-        words = d.get("words")
-        if isinstance(words, list):
+        for words in (d.get("words"), d.get("_subtitle_words")):
+            if not isinstance(words, list):
+                continue
             for w in words:
                 try:
                     w["start"] = float(w.get("start", 0.0)) + offset
