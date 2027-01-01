@@ -218,6 +218,7 @@ class Session:
                 return -1
             return desk.generation if not self.stop.is_set() else -1
 
+        desk._input_tick = None  # Our own keys are not editing. typed() starts the comparison again.
         identity = target.window, target.generation, target.field or verified.field, desk.activity
         first = next((ch for ch in text if ch.isalpha()), "")
         if previous == identity and not _UNSPACED.match(first):

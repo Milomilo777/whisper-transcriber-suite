@@ -408,6 +408,8 @@ class Desktop:
         user.SetWindowTextW(self.note, message)
         user.ShowWindow(self.note, 4)  # SW_SHOWNOACTIVATE
 
+    _counted: int | None = None
+
     def typed(self) -> None:
         self._input_tick = input_tick()
 
@@ -415,11 +417,12 @@ class Desktop:
         baseline = self._input_tick
         tick = input_tick() if baseline is not None else None
         msg = w.MSG()
-        pressed = None
+        pressed = key_tick = None
         clicked = False
         while self.user.PeekMessageW(ref(msg), None, 0, 0, 1):
             if msg.message == 0x312 and msg.wParam == 1:
-                pressed = self.target(msg.time)
+                key_tick = msg.time
+                pressed = self.target(key_tick)
             elif msg.message == 0x201 and self.note and msg.hWnd == self.note.value:
                 self._down_ticket = self.note_ticket
             elif msg.message == 0x202 and self.note and msg.hWnd == self.note.value:
@@ -430,8 +433,12 @@ class Desktop:
         # The hotkey itself counts as input. Stop comparing at the next hold.
         if pressed:
             self._input_tick = None
+            # The key itself can reach the input clock one pass before its message.
+            self.activity -= self._counted == key_tick
+            self._counted = None
         elif tick != baseline and baseline == self._input_tick:
             self.activity += 1
+            self._counted = tick
             self._input_tick = None
         return pressed, clicked
 
