@@ -36,7 +36,9 @@ class Job:
         # A new revision gets its own name. Never replace a mismatched or malformed list.
         key = [1, stamp[2].hex(), self.digest, self.identity, self.track, self.info.duration]
         self.key = hashlib.sha256(json.dumps(key).encode()).hexdigest()
-        self.side = path.with_name(f"{path.stem[:80]}.{self.key[:16]}.rough-cut")
+        # Linux limits a name to 255 bytes, and one Chinese or Thai character takes three.
+        stem = path.stem[:80].encode("utf-8", "surrogateescape")[:228].decode("utf-8", "ignore")
+        self.side = path.with_name(f"{stem}.{self.key[:16]}.rough-cut")
         self.side_stamp = viewer_exports.file_stamp(str(self.side))
         self.omitted: set[int] = set()
         if self.side_stamp is not None:

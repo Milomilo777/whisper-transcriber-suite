@@ -5155,6 +5155,7 @@ class TranscriptViewer(tk.Toplevel):
 
         path, stamp, cues = self.json_path, self._disk_stamp, self.segments
         if not stamp or not cues:
+            notify(self, _("Save the transcript first."), "warning")
             return
 
         def snapshot() -> str:
@@ -5336,7 +5337,9 @@ class TranscriptViewer(tk.Toplevel):
         if (ear := self.__dict__.get("_ear")) and ear.has_changes():
             self._keep_open_for_cue_draft()
             return
-        if not self._dirty:
+        # A subtitle opened from the library has no JSON yet: its first Save must write one.
+        unsaved_import = getattr(self, "_defer_media", False) and self._disk_stamp is None and self.segments
+        if not self._dirty and not unsaved_import:
             return
         # Both questions pump Tk. An edit can replace the entire revision
         # while either one is open. Do not let its answer approve new text.
@@ -5404,9 +5407,11 @@ class TranscriptViewer(tk.Toplevel):
         self._mark_unsaved()
         self._saved_segments = self.segments
         self._disk_stamp = written_stamp
-        if watch := self.__dict__.get("_recovery"):
+        # A subtitle opened from the library had no file to watch until this Save.
+        if (watch := self.__dict__.get("_recovery")) or getattr(self, "_defer_media", False):
             self._opened_bytes = payload_s.encode("utf-8")
-            watch.close()
+            if watch:
+                watch.close()
             self._recovery = viewer_recovery.Watch(self)
         if old_text := viewer_exports.not_rebuilt_notice(self.json_path):
             notify(self, old_text, "warning")  # first: the result below then stays on screen

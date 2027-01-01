@@ -12871,7 +12871,7 @@ class App(tk.Tk):
             # Capture the selected model and language only after Quick start settles.
             if not self._closing:
                 self.after(mac_native.DRAIN_POLL_MS, lambda: self.open_paths(
-                    items, empty_payload=empty_payload, require_media=require_media))
+                    items, empty_payload=empty_payload, require_media=require_media, manual=manual))
             return
         choices = batch_choices(self, manual=manual)
         # A batch queues independently and cannot supersede a pending single pick.

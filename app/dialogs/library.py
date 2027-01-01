@@ -26,6 +26,9 @@ def prepare_hit(hit: lib.Hit):
     path = hit.json_path
     side = hit.pair.side
     source = str(hit.pair.media)
+    target = path + ".json"
+    if Path(target).is_file():  # An earlier Save wrote the corrections here. Never hide them.
+        return target, replace(prepare_transcript(target, None), media=source, linked=True, library=True)
     if side.suffix.lower() == ".json":
         prepared = prepare_transcript(path, None)
         if prepared.raw.decode("utf-8-sig").lstrip().startswith("["):
@@ -34,7 +37,6 @@ def prepare_hit(hit: lib.Hit):
     else:
         raw = side.read_bytes()
     imported = json.dumps(lib.segments(side, raw), ensure_ascii=False).encode()
-    target = path + ".json"
     return target, PreparedTranscript(imported, None, target, None, [], True, source, None, library=True)
 
 

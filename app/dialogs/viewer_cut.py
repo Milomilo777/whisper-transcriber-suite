@@ -253,6 +253,7 @@ class CutView(ttk.Frame):
     def _run(self, work: Callable, done: Callable, path: str = "", saving: bool = False) -> None:
         self.cancel.clear()
         self.busy = True
+        self.copying = bool(path) and not saving
         self.fraction = 0
         self.bar.start()
         for widget in self.controls:
@@ -276,12 +277,17 @@ class CutView(ttk.Frame):
             self.after(200, report)
 
         def finish() -> None:
-            self.busy = False
+            self.busy = self.copying = False
             value = result[0]
             if isinstance(value, tuple) and not path and (self.closed or self.cancel.is_set()):
                 threading.Thread(target=value[2], daemon=True).start()
                 value = InterruptedError()
             if self.closed:
+                # Save a copy went on after the window closed.
+                if path and not saving and not isinstance(value, InterruptedError):
+                    failed = isinstance(value, Exception)
+                    notify(self.viewer.master, _("Could not make the cut. Check the recording and transcript.")
+                           if failed else _("Saved {name}", name=str(value[0])), "warning" if failed else "info")
                 return
             self.bar.stop()
             self.bar.configure(value=0)
@@ -381,5 +387,6 @@ class CutView(ttk.Frame):
 
     def _destroyed(self, event: Any) -> None:
         self.closed = True
-        self.cancel.set()
+        if not getattr(self, "copying", False):
+            self.cancel.set()
         self._stop()

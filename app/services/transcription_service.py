@@ -4334,6 +4334,10 @@ class TranscriptionService:
             scribe = worker.get("spawn_backend") == "scribe" and not getattr(t, "resume", False)
             approved_seconds = 0
             if scribe:
+                scope = (t.file_path, t.audio_track, t.clip_start, t.clip_end, t.media_seconds)
+                if (kept := getattr(self, "_scribe_kept", None)) and kept[0][0] is t and kept[1] == scope:
+                    approval = kept[0]
+                self._scribe_kept = None
                 if not approval or approval[0] is not t:
                     if not getattr(self, "_asking_scribe", None):
                         self._schedule_scribe(worker, t)
@@ -4452,6 +4456,8 @@ class TranscriptionService:
                             )
                         # Leave status='waiting' so the next dispatch
                         # tick picks it up again.
+                        if scribe and approval:
+                            self._scribe_kept = approval, scope  # the same Yes, for the same part of the file
                         continue
                     logger.error("history insert failed %d time(s); running the task without a row: %s",
                                  failures, type(e).__name__)
