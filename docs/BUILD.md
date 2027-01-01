@@ -6,7 +6,7 @@ its matching `.AppImage.zsync` update file. Diagnostics are a separate Actions a
 See [Linux build and checks](../platform/linux/README.md#building-and-checking-the-image).
 
 **Release file names** keep the installer, Portable ZIP, Mac disk images and Linux AppImage
-in this order when sorted alphabetically without regard to case.
+in the download table order below. Alphabetical file lists put Linux before macOS.
 
 | Order | File |
 |---|---|
@@ -369,7 +369,9 @@ The Linux AppImage workflow builds `libkirinki.so` on Ubuntu 22.04 x86-64.
 Both stage the library and `native-NOTICE` beside `core/backends/kirinki/run.mjs`.
 Keep all WebAssembly (WASM) files and notices. The Store packager rejects
 native Kirinki libraries under both download policies. Build Store and macOS
-from separate clean checkouts. Both use WASM. No compiler is needed to run from source.
+from separate clean checkouts. The Store and Intel Mac builds use WASM. The Apple silicon
+workflow stages and tests `libkirinki.dylib` with a macOS 14.0 deployment target
+and checks the library inside the finished app. No compiler is needed to run from source.
 
 Use Python 3.11 with tarfile extraction filters or newer, curl and a clean
 checkout. Set `RUNNER_TEMP` to an existing temporary directory. The
@@ -405,7 +407,7 @@ The test requires native startup, restart and an exact, nonempty match
 with WASM on six seconds of the bundled English sample. At runtime the
 Deno worker alone gets FFI permission for that library. Native code can
 access OS resources outside Deno's permissions. Load only trusted builds.
-A missing or unloadable library or a CPU without AVX2, FMA or F16C falls
+A missing or unloadable library or an x86-64 CPU without AVX2, FMA or F16C falls
 back to WASM. SmartScreen may warn about a new or unsigned download.
 Antivirus software may block or quarantine the unsigned DLL, leaving
 Kirinki slower. Scan the finished package and investigate detections.
@@ -413,8 +415,7 @@ Kirinki slower. Scan the finished package and investigate detections.
 For a standalone experiment use
 `python tools/kirinki/native.py <SDK.tar.gz> <compiler> <fresh-output>`
 with LLVM-MinGW as above, GCC 15.2.0 for development on Linux or LLVM
-20.1.7 on each native Mac architecture. Mac acceleration remains disabled
-pending a supervised hardware test. The AVX-512 VNNI tier widens
+20.1.7 on each native Mac architecture. The AVX-512 VNNI tier widens
 floating-point products without quantizing inputs to integers.
 
 ## llama.cpp runtime pins

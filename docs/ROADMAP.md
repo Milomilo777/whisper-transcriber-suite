@@ -22,7 +22,7 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 | 2-oTranscribe — format compatibility | **Done** | `.otr` import and export, ELAN, InqScribe, Express Scribe; in-app editor (see Phase 4) | — |
 | 3 — yt-dlp as a serious downloader | **Partly done** | JSON progress, SQLite history with crash resume, SponsorBlock categories, cookies from the browser, auto-transcribe after download, own yt-dlp updater, 3.8 per-task speed limit | 3.4 extra yt-dlp arguments, 3.7 parallel downloads, 3.8 scheduler, 3.9 simple mode |
 | 4 — editor and viewer | **Mostly done** | Transcript viewer with click-to-seek, edit-back with timestamps, speaker rename, filler-word removal per language, word-confidence colours, 4.6 subtitle quality panel and line break suggestions, reading view, MP3 and MP4 clips, Word and PDF export | 4.3 gap/silence panel |
-| 5 — power features | **Done** except 5.1b | Speaker diarization (sherpa-onnx), vocal separation, Live tab (microphone and system audio), local HTTP API (stdlib `core/server/`, OpenAI-compatible routes, MCP), CLI (`gui.py transcribe` / `serve`), Windows installer and Portable ZIP, macOS DMG, update check (notify only, by design), pluggable backends, text to speech (Kokoro, tiny-ava for Persian and English, OmniVoice voice cloning) | 5.1b system-wide dictation hotkey |
+| 5 — power features | **Done** except 5.1b | Speaker diarization (sherpa-onnx), vocal separation, Live tab (microphone and system audio), local HTTP API (stdlib `core/server/`, OpenAI-compatible routes, MCP), CLI (`gui.py transcribe` / `serve`), Windows installer and Portable ZIP, macOS DMG, update check (notify only, by design), pluggable backends, text to speech (Kokoro, tiny-ava for Persian and English, OmniVoice voice cloning) | 5.1b dictation outside Windows (Windows support on master) |
 | 6 — CJK polish | **Partly done** | Backends incl. NVIDIA Parakeet and whisper.cpp; hallucination flags and a repetition-loop guard; stable-ts alignment (opt-in) | 6.2 Chinese punctuation, 6.3 width-aware CJK line splitting in the writers, 6.4 Simplified/Traditional, 6.5 CJK numerals, 6.8 sound-event tags, SenseVoice backend |
 | 7 — hardening and operations | **Ongoing** | 42 interface languages (2.1.0), 7.6 language-specialised models; design decisions in [`DECISIONS.md`](DECISIONS.md) | 7.6 additional models and desktop per-file routing |
 
@@ -115,8 +115,8 @@ For work after 2.8.0, see [BOARD.md](BOARD.md).
 
 ### Power features (Phase 5)
 
-- **5.1b System-wide dictation hotkey** (XL). Press a global hotkey, speak, and the text is typed into the
-  focused app. A separate product mode; needs its own design.
+- **5.1b System-wide dictation hotkey**. On Windows, [Live](LIVE.md) on master can type into the focused
+  app when you hold F9 and speak. This is unreleased. Support on other systems remains open.
 
 ### CJK quality (Phase 6)
 

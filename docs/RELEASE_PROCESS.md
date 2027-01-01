@@ -288,7 +288,7 @@ the final release notes from Step 3 and the exact checked assets together.
 * One `WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe`
 * One `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip`
 * Each shipping Mac disk image (`WhisperTranscriberSuite-vX.Y.Z-macOS-<arch>.dmg`)
-* The Linux AppImage, when the release has one (`WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage`)
+* The Linux AppImage, when the release has one (`WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage`) and its matching `.AppImage.zsync` update file
 * The corresponding FFmpeg source from Step 7b
 
 Verify the draft's filenames, sizes, links, migration notes and badges.

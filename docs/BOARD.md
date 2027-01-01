@@ -10,6 +10,9 @@ New work on `master` ships with the next release.
 
 ## Open
 
+- On master, check that a second hold of F9 delivers dictation to the same browser field under load.
+  On Android, look in Movies as well as Downloads for subtitle files saved from the phone page.
+
 - Linux AppImage (x86_64): a regular download since 2.8.0. The first one is attached to 2.7.0, with the source of its
   FFmpeg build. Test builds were checked by hand on an Ubuntu 26.04 GNOME laptop and on virtual machines with
   Ubuntu 22.04 and 24.04, Linux Mint 22.3, Debian 13 KDE and Fedora 45. Its
