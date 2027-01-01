@@ -43,7 +43,7 @@ def test_killed_worker_cannot_claim_a_second_windows_finished_clip(endpoint_case
         shown = []
         _kill(monkeypatch, whole, history=db, show_last_result=shown.append,
               note_job_success=Mock(), offer_first_file_result=Mock())
-        rows = db.list_transcriptions()
+        rows = db.list_transcriptions(by_id=True)
         assert rows[0]["output_paths"] == clip.output_paths
         assert rows[1]["status"] == "error", ("claimed clip", rows[1]["output_paths"] == clip.output_paths)
         assert not rows[1]["output_paths"] and not shown
